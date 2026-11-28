@@ -284,7 +284,9 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - `npm run voice-bench-gemini` (Gemini Live comparison, raw WebSocket): written, **not run** (needs `GEMINI_API_KEY`).
 - Not done (on purpose): the server-side voice worker (LiveKit + Anam plugin) from the plan; it needs LiveKit keys and an
   always-on host, not Vercel.
-- ~~Deepgram key with the Member role~~: done (new key in `.env`, browser tokens work).
+- ~~Deepgram key with the Member role~~: done (new key in `.env`, browser tokens work). Set on Vercel (production and
+  preview) with `node scripts/vercel-env.mjs` and redeployed: the hosted site has fast answers too (every hosted voice
+  interview uses Deepgram, about $0.006 a minute from the $200 free credit).
 
 ### Sun 29 Nov: new Deepgram and Gemini keys, measured live
 - **Deepgram in the browser works** (short-lived bearer token): final words 200–230 ms after Finalize, interim words
