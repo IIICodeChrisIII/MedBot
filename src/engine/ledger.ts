@@ -167,10 +167,10 @@ export async function checkUtterance(
       if (cl.kind === 'harmless_detail' && cl.key && cl.value) {
         const key = cl.key.toLowerCase().replace(/[^a-z0-9_]+/g, '_').slice(0, 40);
         const prev = known.get(key);
-        if (prev && normalize(prev.value) !== normalize(cl.value)) {
-          flags.push({ turn: args.turn, t: args.t, type: 'contradiction', text: `said ${key} = "${cl.value}", earlier "${prev.value}"` });
-          corrections.push(`Earlier you said ${key.replace(/_/g, ' ')} was "${prev.value}". Stick to that.`);
-        } else if (!prev) {
+        // Same key again: keep the first value. Real conflicts come back from the model as kind 'contradiction'.
+        if (prev) {
+          continue;
+        } else {
           const e = { key, value: cl.value, turn: args.turn };
           newEntries.push(e);
           known.set(key, e);

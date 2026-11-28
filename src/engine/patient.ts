@@ -73,6 +73,7 @@ export function buildInstructions(ctx: PatientContext, mode: 'text' | 'voice'): 
     `- Voice: ${per.voice.direction}`,
     `- Right now: ${EMOTION_TEXT[ctx.emotion].howToTalk} (${trustWords(ctx.trust)}.)`,
     `- Keep each answer under about ${wordBudget(ctx)} words.`,
+    '- When you play something down, stay vague ("the odd one", "nothing really"); never deny it or say something untrue about it.',
     `- How you sound, for example: "${per.lines.empathy[0]}" / "${per.lines.filler[0]}" / "${per.lines.repeat} ..."`,
     '',
     'WORDS YOU DO NOT UNDERSTAND',

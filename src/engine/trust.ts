@@ -49,6 +49,8 @@ export const TRUST_RULES = {
   guardedBelow: 40,
   relaxedFrom: 50,
   anxiousReassuredFrom: 80,
+  anxiousQuestionScale: 0.5,
+  anxiousEmpathyScale: 1.35,
 } as const;
 
 export function initialTrust(startTrust: number): TrustState {
@@ -84,14 +86,17 @@ export function applyTurn(prev: TrustState, tags: TurnTags, turnIndex: number, a
 
   // Gains (zeroed for repeated questions, halved while irritated)
   const gains: TrustDelta[] = [];
+  // Anxious patients are calmed by reassurance more than by questions.
+  const q = anxious ? TRUST_RULES.anxiousQuestionScale : 1;
+  const e = anxious ? TRUST_RULES.anxiousEmpathyScale : 1;
   if (!tags.repeated) {
-    if (tags.questionType === 'open') gains.push({ reason: 'open question', amount: TRUST_RULES.open });
-    if (tags.questionType === 'closed') gains.push({ reason: 'closed question', amount: TRUST_RULES.closed });
-    if (tags.ice) gains.push({ reason: `asked about his ${tags.ice}`, amount: TRUST_RULES.ice });
+    if (tags.questionType === 'open') gains.push({ reason: 'open question', amount: Math.round(TRUST_RULES.open * q) });
+    if (tags.questionType === 'closed') gains.push({ reason: 'closed question', amount: Math.round(TRUST_RULES.closed * q) });
+    if (tags.ice) gains.push({ reason: `asked about ${tags.ice}`, amount: Math.round(TRUST_RULES.ice * q) });
   } else if (tags.questionType !== 'none') {
     deltas.push({ reason: 'repeated question (no gain)', amount: 0 });
   }
-  if (tags.empathy) gains.push({ reason: 'empathy', amount: TRUST_RULES.empathy });
+  if (tags.empathy) gains.push({ reason: 'empathy', amount: Math.round(TRUST_RULES.empathy * e) });
   if (tags.explainsWhy) gains.push({ reason: 'explained why asking', amount: TRUST_RULES.explainsWhy });
   for (const g of gains) {
     deltas.push(wasIrritated ? { reason: `${g.reason} (halved: irritated)`, amount: Math.round(g.amount / 2) } : g);
