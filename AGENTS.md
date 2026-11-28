@@ -24,7 +24,9 @@ Repository: https://github.com/IIICodeChrisIII/MedBot (private). Live site: http
    Do not end a session with finished work that is not pushed: your colleagues pull at the start of theirs.
 4. **Every push to `main` goes live.** `main` is deployed to Vercel production automatically, so only push work
    that passes the checks. Work in progress stays uncommitted (or in a local commit you have not pushed yet).
-   For now the deploy runs from git hooks on the demo laptop (`scripts/auto-deploy.mjs`, enabled with
+   GitHub Actions (`.github/workflows/deploy.yml`) deploys every push to `main` once the repository has the
+   `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` secrets (until then its runs skip the deploy).
+   Until that works, the deploy runs from git hooks on the demo laptop (`scripts/auto-deploy.mjs`, enabled with
    `npm run hooks`, log in `.git/vercel-deploy.log`): a push from there deploys, and a pull there deploys what
    colleagues pushed. On another machine, enable the hooks only if the Vercel CLI is logged in there.
 5. **Never** force-push `main`, rewrite pushed history, or commit secrets. `.env`, `.access-code` and

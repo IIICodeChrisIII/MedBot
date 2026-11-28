@@ -1,0 +1,47 @@
+# Every push to main goes to Vercel production, the same way scripts/auto-deploy.mjs does it from the demo laptop:
+# type-check and test, build the API bundle (api/index.js is git-ignored but named in vercel.json), then deploy.
+#
+# Needs three repository secrets (GitHub: Settings > Secrets and variables > Actions):
+#   VERCEL_TOKEN       a token from https://vercel.com/account/tokens with access to the wuerth-platform team
+#   VERCEL_ORG_ID      the team ID (Vercel: team Settings > General > Team ID)
+#   VERCEL_PROJECT_ID  the project ID (Vercel: frank-virtual-patient > Settings > General > Project ID)
+# Without VERCEL_TOKEN the deploy step is skipped and the run stays green.
+# Once this deploys, switch off the demo laptop's hooks (`git config --unset core.hooksPath`) so nothing deploys twice.
+name: Deploy to Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer push wins over a deploy that is still running.
+concurrency:
+  group: vercel-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build the API bundle
+        run: npm run build:api
+      - name: Deploy to production
+        if: env.VERCEL_TOKEN != ''
+        run: npx vercel deploy --prod --yes --token "$VERCEL_TOKEN"
+      - name: No token yet
+        if: env.VERCEL_TOKEN == ''
+        run: echo "::warning::The VERCEL_TOKEN secret is not set, so this run did not deploy. See the top of .github/workflows/deploy.yml."
