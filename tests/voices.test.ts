@@ -17,3 +17,25 @@ describe('patient voices', () => {
     expect(pickVoice('female')).toBe('marin');
   });
 });
+
+describe('how the voice patient sounds', () => {
+  const frank = () => newSession(reg, { id: 'cues', caseId: 'frank', llm: new MockProvider(), mode: 'voice' });
+
+  it('voice instructions carry the delivery cues; text instructions do not', () => {
+    const s = frank();
+    const v = s.instructions('voice');
+    expect(v).toContain('HOW YOU SOUND');
+    expect(v).toMatch(/Never say stage directions out loud: no "sigh"/);
+    expect(v).toMatch(/Hesitate a little before .*drinking/);
+    expect(v).toMatch(/softer and slower/);
+    expect(s.instructions('text')).not.toContain('HOW YOU SOUND');
+  });
+
+  it('never acts out a symptom before the student has heard about it', () => {
+    const s = frank();
+    expect(s.instructions('voice')).toContain('the student has not heard about any yet');
+    s.data.levels.breathing = 1;
+    const v = s.instructions('voice');
+    expect(v).toMatch(/So far they know about: [^.]*breathing/);
+  });
+});

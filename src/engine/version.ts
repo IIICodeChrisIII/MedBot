@@ -2,7 +2,7 @@
  * Bump this whenever the patient instructions, the gate prompt, the ledger prompt or the disclosure/trust
  * rules change, so harness results show improvements as a trend.
  */
-export const PROMPT_VERSION = 'v9';
+export const PROMPT_VERSION = 'v10';
 
 export const PROMPT_HISTORY: { version: string; date: string; change: string }[] = [
   { version: 'v1', date: '2026-11-28', change: 'First engine: gate + disclosure levels + trust rules + patient note per turn + ledger.' },
@@ -14,4 +14,5 @@ export const PROMPT_HISTORY: { version: string; date: string; change: string }[]
   { version: 'v7', date: '2026-11-28', change: 'Ledger and judge: negatives are judged per sentence (curly apostrophes too), normal-function statements count as negatives, the profile counts as case data, correcting a leading question is in character.' },
   { version: 'v8', date: '2026-11-28', change: 'From a team test: the patient answers the question actually asked instead of reciting unlocked lines; no "not ready to say more"; questions about relatives map to family only; new daily-life impact facts; the judge now counts off-question answers.' },
   { version: 'v9', date: '2026-11-28', change: 'v8 improvised more: locked topics get an explicit brush-off line again (without "not ready"), no new health details (timings, amounts, ages) beyond the material, everyday-life details only for non-health small talk; tighter alcohol markers. Voice: questions about relatives recall family only; continue-session support.' },
+  { version: 'v10', date: '2026-11-29', change: 'Voice: how the patient sounds (natural pauses, a breath or "hm", hesitation before held-back topics, softer about fears, no stage directions read aloud, no symptom acted out before the student has heard it); one voice per patient (marin / cedar).' },
 ];

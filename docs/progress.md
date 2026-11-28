@@ -140,6 +140,12 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - **One voice per patient**: `marin` for every woman, `cedar` for every man, whatever personality plays them (so
   Frank sounds the same as the downplayer, the storyteller and the worrier). `pickVoice(sex)` in
   `src/server/realtime.ts`; the persona's own voice setting is no longer used. Test: `tests/voices.test.ts`.
+- **How the voice patient sounds** (prompts **v10**, `deliveryCues` in `src/engine/patient.ts`, voice only): small
+  natural pauses, now and then a breath or "hm"; a short hesitation and a quieter answer before the topics the
+  patient holds back (from the case: smoking, alcohol, trust-gated facts); softer and slower about the real worry;
+  stage directions are never spoken ("sigh", "pause"); no symptom is acted out in the voice (breathless, coughing)
+  until the student has heard about it, so the voice cannot give away what has to be asked for. **Not yet heard
+  with the real voice model** (needs the key): worth one listen on the demo laptop.
 
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.

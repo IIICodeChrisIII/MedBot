@@ -73,6 +73,32 @@ function trustWords(t: number): string {
   return 'you trust this student a lot';
 }
 
+/**
+ * Voice only: how the answer sounds. Natural pauses and small sounds, hesitation before the topics this patient holds
+ * back, a softer voice about their fear. Never a stage direction read aloud, and never a symptom acted out in the
+ * voice before the student has heard about it (a breathless voice would give away what the student has to ask for).
+ */
+export function deliveryCues(ctx: PatientContext): string[] {
+  const c = ctx.case;
+  const told = (f: { id: string }) => (ctx.levels[f.id] ?? 0) > 0;
+  const awkward = c.facts.filter((f) => ['alcohol', 'smoking'].includes(f.category) || f.levels.some((l) => l.minTrust !== undefined));
+  // A label that just says "worries" adds nothing after "what really worries you".
+  const fears = c.facts.filter((f) => f.category === 'concerns' && !/^(worries|concerns|fears?)$/i.test(f.topicLabel.trim()));
+  const symptomsTold = c.facts.filter((f) => told(f) && ['presenting_complaint', 'character', 'associated_symptoms', 'severity', 'time_course'].includes(f.category));
+  return [
+    'HOW YOU SOUND (your voice, not your words)',
+    '- Talk like a real person in a consultation: small natural pauses, now and then a breath or a short "hm" or "well" before you answer. Not in every answer, and keep it short.',
+    awkward.length
+      ? `- Hesitate a little before the things you find awkward or would rather keep to yourself (${[...new Set(awkward.map((f) => f.topicLabel))].join(', ')}): a short pause, a "well...", then a quieter answer.`
+      : '- Hesitate a little before anything you find awkward: a short pause, a "well...", then a quieter answer.',
+    fears.length ? `- When you talk about what really worries you (${fears.map((f) => f.topicLabel).join(', ')}), your voice gets softer and slower.` : '- When you talk about what really worries you, your voice gets softer and slower.',
+    '- Never say stage directions out loud: no "sigh", "pause", "laughs" or "clears throat" as words. If you sigh or laugh, just do it with your voice, or not at all.',
+    symptomsTold.length
+      ? `- Do not act out any symptom with your voice (breathless, coughing, wincing, a strained voice) unless you have already told the student about it. So far they know about: ${symptomsTold.map((f) => f.topicLabel).join(', ')}. Even then, keep it subtle.`
+      : '- Do not act out any symptom with your voice (breathless, coughing, wincing, a strained voice): the student has not heard about any yet, and your voice must not give away what they have to ask for.',
+  ];
+}
+
 export function buildInstructions(ctx: PatientContext, mode: 'text' | 'voice'): string {
   const c = ctx.case;
   const p = c.profile;
@@ -106,6 +132,7 @@ export function buildInstructions(ctx: PatientContext, mode: 'text' | 'voice'): 
   lines.push('');
 
   if (mode === 'voice') {
+    lines.push(...deliveryCues(ctx), '');
     lines.push(
       'HOW YOU REMEMBER YOUR OWN STORY',
       'You know nothing about your own symptoms, health history, medicines, habits, family or worries except what is listed above or what the recall tool returns.',
