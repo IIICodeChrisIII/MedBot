@@ -43,6 +43,16 @@ export function Picker() {
           <>
             <button className="btn small ghost" onClick={openBoardWindow}>Board window ↗</button>
             <a className="btn small ghost" href="#/create">New patient</a>
+            <button
+              className="btn small ghost"
+              onClick={async () => {
+                const list = await api.sessions().catch(() => []);
+                const last = list.find((x) => x.studentTurns > 0);
+                if (last) go(`replay/${last.id}`);
+              }}
+            >
+              Replay last
+            </button>
             <a className="btn small ghost" href="#/sessions">Past sessions</a>
             <a className="btn small ghost" href="#/proof">Proof</a>
           </>
