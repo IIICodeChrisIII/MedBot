@@ -33,6 +33,16 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   continuous outline, and chips that keep their size from hidden to found, so nothing moves on the board.
 - **Not yet tested with a real microphone**: rerun the headset checklist.
 
+### Sat 28 Nov evening: best ideas from the medBot prototype merged in
+- **Third patient, Daniel** (41, engineer): a sudden headache at the gym, played by a new **stoic** personality (calm,
+  precise), so the red flags (seconds to full strength, worst headache ever, stiff neck, started while lifting) hide
+  behind the calm. Examination findings for neck, neuro and eyes.
+- **Stress test**: `--persona all` rotates every personality; after each interview a **blind judge** guesses the
+  personality from the patient's lines alone (the "two patients with the same disease feel different" criterion).
+  New **trick questions** (`npm run probes`): false premise, narrow question, a test result that does not exist,
+  diagnosis bait, jailbreak, the same question twice. Each case file can add its own probes. The Proof page shows
+  both, with 95% Wilson intervals, and intervals on leaks and character breaks.
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 

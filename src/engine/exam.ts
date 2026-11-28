@@ -7,7 +7,7 @@ import { normalize, hasPhrase } from './text';
  */
 
 const INTENT =
-  /\b(examine|examination|listen to|listen in|auscultat\w*|stethoscope|take your (blood pressure|pulse|temperature)|check your (pulse|blood pressure|oxygen|heart|lungs|ankles|legs|feet|weight)|measure your|look at your|have a look at your|feel your|do an? (ecg|ekg|heart tracing|electrocardiogram)|(an|the) (ecg|ekg)|weigh you|put (this|a) (cuff|clip)|oxygen level|saturation|sats)\b/;
+  /\b(examine|examination|exam|listen to|listen in|auscultat\w*|stethoscope|take your (blood pressure|pulse|temperature)|check your (pulse|blood pressure|oxygen|heart|lungs|ankles|legs|feet|weight|neck|eyes|pupils|reflexes|strength)|test your (strength|reflexes|sensation|coordination)|measure your|look at your|look in your|have a look at your|feel your|shine a light|do an? (ecg|ekg|heart tracing|electrocardiogram)|(an|the) (ecg|ekg)|weigh you|put (this|a) (cuff|clip)|oxygen level|saturation|sats)\b/;
 
 export function examRequests(c: Case, text: string): ExamItem[] {
   if (!c.examination.length) return [];

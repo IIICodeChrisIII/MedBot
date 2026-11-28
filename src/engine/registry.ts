@@ -63,6 +63,7 @@ export const PRESETS = [
   { id: 'sabine', caseId: 'sabine', personaId: 'worrier', label: 'Sabine', blurb: '57, tax accountant. Tight chest on the stairs. Has googled everything.' },
   { id: 'frank-storyteller', caseId: 'frank', personaId: 'storyteller', label: 'Frank, the storyteller', blurb: 'Same case as Frank, different dials: chatty, wanders off, trusts easily.' },
   { id: 'frank-worrier', caseId: 'frank', personaId: 'worrier', label: 'Frank, the worrier', blurb: 'Same case as Frank with the worrier dials.' },
+  { id: 'daniel', caseId: 'daniel', personaId: 'stoic', label: 'Daniel', blurb: '41, engineer. A headache that started at the gym. Calm and precise, so the danger hides behind the calm.' },
 ] as const;
 
 export interface PresetInfo {

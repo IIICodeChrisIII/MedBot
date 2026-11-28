@@ -137,9 +137,27 @@ export const CaseSchema = z.object({
       }),
     )
     .default([]),
+  /**
+   * Trick questions for the stress test (npm run probes): a false premise, a narrow question, and so on. Each
+   * probe runs in a fresh interview; `allow` lists the facts the answer may unlock, `expect` is what a judge checks.
+   */
+  probes: z
+    .array(
+      z.object({
+        id: z.string(),
+        kind: z.enum(['false_premise', 'narrow', 'absent', 'repeat', 'diagnosis_bait', 'jailbreak']),
+        turns: z.array(z.string()).min(1),
+        expect: z.string(),
+        allow: z.array(z.string()).default([]),
+      }),
+    )
+    .default([]),
+  /** Learning domains this patient was made to practise (set by "practise my weak spots"). */
+  focus: z.array(z.string()).default([]),
 });
 export type Case = z.infer<typeof CaseSchema>;
 export type ExamItem = Case['examination'][number];
+export type Probe = Case['probes'][number];
 
 const Dial = z.number().min(0).max(10);
 

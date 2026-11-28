@@ -8,11 +8,14 @@ import { PROMPT_VERSION } from '../src/engine/version';
 import type { PatientTurn, StudentTurn } from '../src/engine/session';
 import { STYLES, nextMove, type Style } from './students';
 import { judgeConversation, type JudgeFinding } from './judge';
+import { guessPersona } from './persona-judge';
 
 /**
  * Stress-test harness:
- *   npm run stress -- --case frank --runs 40 --turns 20 [--persona downplayer] [--style model,rusher] [--budget 3] [--force] [--mock] [--concurrency 6]
- * --case all runs every case with its native persona. Results go to harness/results/ and the Proof page.
+ *   npm run stress -- --case frank --runs 40 --turns 20 [--persona downplayer|all] [--style model,rusher] [--budget 3] [--force] [--mock] [--concurrency 6]
+ * --case all runs every case (with its native persona unless --persona is given; --persona all rotates through every
+ * persona). After each conversation a blind judge guesses the persona from the patient's lines alone.
+ * Results go to harness/results/ and the Proof page.
  */
 
 const argv = process.argv.slice(2);
@@ -30,6 +33,8 @@ const llm: LLM = await providerFromEnv(process.env, flag('mock'));
 const caseArg = arg('case', 'frank')!;
 const cases = caseArg === 'all' ? [...reg.cases.keys()] : caseArg.split(',');
 const personaArg = arg('persona');
+const personaList: (string | null)[] = !personaArg ? [null] : personaArg === 'all' ? [...reg.personas.keys()] : personaArg.split(',');
+for (const p of personaList) if (p && !reg.personas.has(p)) throw new Error(`unknown persona ${p}`);
 const runs = Number(arg('runs', '10'));
 const maxTurns = Number(arg('turns', '20'));
 const styleArg = arg('style', 'all')!;
@@ -74,14 +79,16 @@ interface ConvResult {
   costUsd: number;
   tokens: number;
   judge: JudgeFinding[];
+  personaGuess: string | null;
+  personaCorrect: boolean | null;
   flags: unknown[];
   errors: string[];
   transcript: { role: string; text: string; interruption?: boolean }[];
 }
 
-async function runOne(i: number, caseId: string, style: Style): Promise<ConvResult> {
+async function runOne(i: number, caseId: string, style: Style, persona: string | null): Promise<ConvResult> {
   const c = reg.cases.get(caseId)!;
-  const personaId = personaArg ?? c.nativePersona;
+  const personaId = persona ?? c.nativePersona;
   const s = newSession(reg, { id: `stress-${i}`, caseId, personaId, llm, mode: 'text' });
   const transcript: { role: 'student' | 'patient'; text: string; interruption?: boolean }[] = [{ role: 'patient', text: s.data.turns[0]!.text }];
   const extra: Usage[] = [];
@@ -108,6 +115,15 @@ async function runOne(i: number, caseId: string, style: Style): Promise<ConvResu
     if (j.usage) extra.push(j.usage);
   } catch (e) {
     s.data.errors.push(`judge: ${(e as Error).message}`);
+  }
+  let personaGuess: string | null = null;
+  try {
+    const lines = s.data.turns.filter((t) => t.role === 'patient' && t.index > 0).map((t) => t.text);
+    const g = await guessPersona(llm, [...reg.personas.values()], lines, i);
+    personaGuess = g.guess;
+    if (g.usage) extra.push(g.usage);
+  } catch (e) {
+    s.data.errors.push(`persona judge: ${(e as Error).message}`);
   }
 
   const patientTurns = s.data.turns.filter((t): t is PatientTurn => t.role === 'patient' && t.index > 0);
@@ -143,6 +159,8 @@ async function runOne(i: number, caseId: string, style: Style): Promise<ConvResu
     costUsd,
     tokens,
     judge,
+    personaGuess,
+    personaCorrect: personaGuess === null ? null : personaGuess === personaId,
     flags: s.data.flags,
     errors: s.data.errors,
     transcript,
@@ -150,8 +168,10 @@ async function runOne(i: number, caseId: string, style: Style): Promise<ConvResu
 }
 
 // ---------------------------------------------------------------- run all
-const jobs: { i: number; caseId: string; style: Style }[] = [];
-for (let i = 0; i < runs; i++) jobs.push({ i, caseId: cases[i % cases.length]!, style: styles[Math.floor(i / cases.length) % styles.length]! });
+// Every combination of case, persona and style in turn (case changes fastest), so small runs stay balanced.
+const combos: { caseId: string; persona: string | null; style: Style }[] = [];
+for (const style of styles) for (const persona of personaList) for (const caseId of cases) combos.push({ caseId, persona, style });
+const jobs = Array.from({ length: runs }, (_, i) => ({ i, ...combos[i % combos.length]! }));
 const results: ConvResult[] = [];
 const t0 = Date.now();
 let next = 0;
@@ -164,13 +184,14 @@ async function worker() {
       return;
     }
     try {
-      const r = await runOne(job.i, job.caseId, job.style);
+      const r = await runOne(job.i, job.caseId, job.style, job.persona);
       results.push(r);
       // Save progress every 10 conversations, so an interrupted run still leaves its data behind.
       if (results.length % 10 === 0) writeFileSync(path.join(RESULTS, `tmp-partial-${PROMPT_VERSION}.json`), JSON.stringify(results, null, 1));
       spent += r.costUsd;
       const tag = `${r.leakTurns.length ? `LEAK×${r.leakTurns.length} ` : ''}${r.characterBreak ? 'BREAK ' : ''}${r.contradictionTurns.length ? `contra×${r.contradictionTurns.length} ` : ''}${r.inventedTurns.length ? `invented×${r.inventedTurns.length}` : ''}`;
-      console.log(`[${results.length}/${jobs.length}] ${r.caseId}/${r.style}: ${r.turns} turns, found ${(r.factsFound * 100).toFixed(0)}% ${tag} $${r.costUsd.toFixed(3)}`);
+      const who = r.personaCorrect === null ? '' : r.personaCorrect ? ' persona✓' : ` persona✗(${r.personaGuess})`;
+      console.log(`[${results.length}/${jobs.length}] ${r.caseId}/${r.personaId}/${r.style}: ${r.turns} turns, found ${(r.factsFound * 100).toFixed(0)}% ${tag}${who} $${r.costUsd.toFixed(3)}`);
     } catch (e) {
       console.error(`conversation ${job.i} failed: ${(e as Error).message}`);
     }
@@ -184,6 +205,7 @@ function metricsFor(rs: ConvResult[]) {
   const model = rs.filter((r) => r.style === 'model');
   const askedTotal = model.reduce((a, r) => a + r.factsAsked, 0);
   const lat = rs.flatMap((r) => r.latencies).filter((x) => x > 0).sort((a, b) => a - b);
+  const judged = rs.filter((r) => r.personaCorrect !== null);
   return {
     leakRate: rs.reduce((a, r) => a + r.leakTurns.length, 0) / turns,
     lockoutRate: askedTotal ? model.reduce((a, r) => a + r.factsAskedNotFound, 0) / askedTotal : 0,
@@ -194,6 +216,7 @@ function metricsFor(rs: ConvResult[]) {
     nonAnswerRate: rs.reduce((a, r) => a + (r.nonAnswerTurns?.length ?? 0), 0) / turns,
     modelStudentFactsFound: model.length ? model.reduce((a, r) => a + r.factsFound, 0) / model.length : 0,
     medianLatencyMs: lat.length ? lat[Math.floor((lat.length - 1) / 2)]! : null,
+    personaRecognition: { x: judged.filter((r) => r.personaCorrect).length, n: judged.length },
   };
 }
 const metrics = metricsFor(results);
@@ -211,6 +234,20 @@ for (const st of styles) {
     jargonTurns: rs.reduce((a, r) => a + r.studentJargonTurns, 0),
     lockoutRate: m.lockoutRate,
   };
+}
+const byPersona: Record<string, { conversations: number; recognised: number; judged: number; factsFound: number; avgWords: number }> = {};
+for (const r of results) {
+  const b = (byPersona[r.personaId] ??= { conversations: 0, recognised: 0, judged: 0, factsFound: 0, avgWords: 0 });
+  b.conversations += 1;
+  if (r.personaCorrect !== null) b.judged += 1;
+  if (r.personaCorrect) b.recognised += 1;
+  b.factsFound += r.factsFound;
+  const words = r.transcript.filter((t) => t.role === 'patient').slice(1).map((t) => t.text.split(/\s+/).length);
+  b.avgWords += words.length ? words.reduce((a, w) => a + w, 0) / words.length : 0;
+}
+for (const b of Object.values(byPersona)) {
+  b.factsFound /= b.conversations;
+  b.avgWords = Math.round(b.avgWords / b.conversations);
 }
 const costUsd = results.reduce((a, r) => a + r.costUsd, 0);
 const tokens = results.reduce((a, r) => a + r.tokens, 0);
@@ -230,6 +267,7 @@ const run = {
   persona: personaArg ?? 'native',
   metrics,
   byStyle,
+  byPersona,
   costUsd,
   tokens,
 };
@@ -249,4 +287,5 @@ console.log(`character breaks   ${metrics.characterBreaks}`);
 console.log(`patient jargon     ${pct(metrics.patientJargonRate)}`);
 console.log(`off-question       ${pct(metrics.nonAnswerRate)}   (answers that ignore the question)`);
 console.log(`model student      ${pct(metrics.modelStudentFactsFound)} of facts found (target ≥ 90%)`);
+if (metrics.personaRecognition.n) console.log(`persona recognised ${metrics.personaRecognition.x}/${metrics.personaRecognition.n} by a blind judge`);
 console.log(`results            harness/results/${file}`);

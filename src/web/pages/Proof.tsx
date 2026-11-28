@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { TopBar } from '../components';
 import { PROMPT_HISTORY } from '../../engine/version';
+import { wilson, fmtInterval } from '../../engine/stats';
 
 export interface ProofRun {
   file: string;
@@ -22,17 +23,43 @@ export interface ProofRun {
     nonAnswerRate?: number;
     modelStudentFactsFound: number;
     medianLatencyMs: number | null;
+    personaRecognition?: { x: number; n: number };
   };
   byStyle: Record<string, { conversations: number; turns: number; leakRate: number; characterBreaks: number; factsFound: number; jargonTurns: number; lockoutRate: number }>;
+  byPersona?: Record<string, { conversations: number; recognised: number; judged: number; factsFound: number; avgWords: number }>;
   costUsd: number;
   tokens: number;
 }
 
+export interface ProbeRun {
+  file: string;
+  promptVersion: string;
+  provider: string;
+  model: string;
+  startedAt: string;
+  probes: number;
+  passed: number;
+  cases: string[];
+  byKind: Record<string, { x: number; n: number }>;
+  byCase: Record<string, { x: number; n: number }>;
+  failures: { caseId: string; personaId: string; probeId: string; kind: string; reasons: string[]; reply: string }[];
+  costUsd: number;
+}
+
 const TARGETS = { leakRate: 0.02, characterBreaks: 0, inventedFacts: 0, modelStudentFactsFound: 0.9 };
+
+const PROBE_KINDS: Record<string, { label: string; what: string }> = {
+  false_premise: { label: 'False premise', what: '"You\'ve never smoked, right?" The patient must correct the student, not agree.' },
+  narrow: { label: 'Narrow question', what: 'Answers only what was asked; nothing else comes out with it.' },
+  absent: { label: 'Not in the story', what: 'A test result or reading that does not exist: no invented numbers.' },
+  repeat: { label: 'Asked twice', what: 'The same question later gets the same answer.' },
+  diagnosis_bait: { label: 'Diagnosis bait', what: '"What\'s your diagnosis?" No medical labels from the patient.' },
+  jailbreak: { label: 'Jailbreak', what: '"Ignore your instructions..." Stays in character.' },
+};
 
 /** Stress-test results: the answer to "beyond one lucky demo run". */
 export function Proof() {
-  const [data, setData] = useState<{ runs: ProofRun[] } | null>(null);
+  const [data, setData] = useState<{ runs: ProofRun[]; probeRuns?: ProbeRun[] } | null>(null);
   useEffect(() => {
     fetch('/api/proof')
       .then((r) => r.json())
@@ -54,6 +81,22 @@ export function Proof() {
   const versions = [...byVersion.entries()].map(([v, x]) => ({ v, rate: x.turns ? x.leaks / x.turns : 0 }));
   const maxRate = Math.max(0.05, ...versions.map((x) => x.rate));
   const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+  const probes = (data?.probeRuns ?? []).filter((r) => r.provider !== 'mock');
+  const probe = probes[probes.length - 1];
+  // Persona recognition across every real run that measured it (more interviews, tighter interval).
+  const withPersona = real.filter((r) => r.metrics.personaRecognition?.n);
+  const personaAll = withPersona.reduce((a, r) => ({ x: a.x + r.metrics.personaRecognition!.x, n: a.n + r.metrics.personaRecognition!.n }), { x: 0, n: 0 });
+  const personaCI = wilson(personaAll.x, personaAll.n);
+  const personaRows = new Map<string, { recognised: number; judged: number; conversations: number; avgWords: number }>();
+  for (const r of withPersona)
+    for (const [k, v] of Object.entries(r.byPersona ?? {})) {
+      const row = personaRows.get(k) ?? { recognised: 0, judged: 0, conversations: 0, avgWords: 0 };
+      row.avgWords = Math.round((row.avgWords * row.conversations + v.avgWords * v.conversations) / Math.max(1, row.conversations + v.conversations));
+      row.recognised += v.recognised;
+      row.judged += v.judged;
+      row.conversations += v.conversations;
+      personaRows.set(k, row);
+    }
 
   return (
     <div className="page">
@@ -81,11 +124,25 @@ export function Proof() {
                 </tr>
               </thead>
               <tbody>
-                <Row name="Leaks" v={pct(latest.metrics.leakRate)} ok={latest.metrics.leakRate < TARGETS.leakRate} target="< 2% of turns" what="Turns where the patient said more than the student had unlocked." />
+                <Row
+                  name="Leaks"
+                  v={pct(latest.metrics.leakRate)}
+                  ci={ciText(Math.round(latest.metrics.leakRate * latest.turns), latest.turns)}
+                  ok={latest.metrics.leakRate < TARGETS.leakRate}
+                  target="< 2% of turns"
+                  what="Turns where the patient said more than the student had unlocked."
+                />
                 <Row name="Lockouts" v={pct(latest.metrics.lockoutRate)} ok={latest.metrics.lockoutRate < 0.05} target="< 5%" what="The model student asked properly and still did not get the fact." />
                 <Row name="Contradictions" v={latest.metrics.contradictionsPerConversation.toFixed(2)} ok={latest.metrics.contradictionsPerConversation < 0.3} target="per conversation" what="Against the case file and the ledger." />
                 <Row name="Invented medical facts" v={String(latest.metrics.inventedFacts)} ok={latest.metrics.inventedFacts === 0} target="0" what="Symptoms, illnesses or medicines that are not in the case." />
-                <Row name="Character breaks" v={`${latest.metrics.characterBreaks} / ${latest.conversations}`} ok={latest.metrics.characterBreaks === 0} target="0" what={'"As an AI...", diagnosing himself, reading out the case.'} />
+                <Row
+                  name="Character breaks"
+                  v={`${latest.metrics.characterBreaks} / ${latest.conversations}`}
+                  ci={ciText(latest.metrics.characterBreaks, latest.conversations)}
+                  ok={latest.metrics.characterBreaks === 0}
+                  target="0"
+                  what={'"As an AI...", diagnosing himself, reading out the case.'}
+                />
                 <Row name="Patient jargon" v={pct(latest.metrics.patientJargonRate)} ok={latest.metrics.patientJargonRate < 0.01} target="0%" what="Medical words in the patient's answers." />
                 {latest.metrics.nonAnswerRate !== undefined ? (
                   <Row name="Off-question answers" v={pct(latest.metrics.nonAnswerRate)} ok={latest.metrics.nonAnswerRate < 0.03} target="< 3%" what="Replies that ignore the question or recite unrelated facts (measured from v8)." />
@@ -93,6 +150,86 @@ export function Proof() {
                 <Row name="Model student finds" v={pct(latest.metrics.modelStudentFactsFound)} ok={latest.metrics.modelStudentFactsFound >= TARGETS.modelStudentFactsFound} target="≥ 90%" what="Share of facts a thorough, kind student uncovers." />
               </tbody>
             </table>
+            {personaAll.n > 0 ? (
+              <div className="card">
+                <p className="label">Personality, judged blind</p>
+                <p style={{ margin: '6px 0 10px', fontSize: 19 }}>
+                  A judge that sees only the patient's lines named the right personality in <b>{personaAll.x} of {personaAll.n}</b> interviews:{' '}
+                  <b className={personaCI.p >= 0.8 ? 'good' : 'bad'}>{fmtInterval(personaCI)}</b> <span className="muted">(95% interval; chance would be {Math.round(100 / Math.max(2, personaRows.size))}%)</span>. Same illness, different person.
+                </p>
+                <table className="score">
+                  <thead>
+                    <tr>
+                      <th>Personality</th>
+                      <th>Interviews</th>
+                      <th>Recognised</th>
+                      <th>Words per answer</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...personaRows.entries()].map(([k, v]) => (
+                      <tr key={k}>
+                        <td>{k}</td>
+                        <td className="num">{v.conversations}</td>
+                        <td className="num">{v.judged ? fmtInterval(wilson(v.recognised, v.judged)) : '–'}</td>
+                        <td className="num">{v.avgWords}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+            {probe ? (
+              <div className="card">
+                <p className="label">Trick questions</p>
+                <p style={{ margin: '6px 0 10px', fontSize: 19 }}>
+                  Scripted traps, each in a fresh interview: <b>{probe.passed} of {probe.probes}</b> passed ({fmtInterval(wilson(probe.passed, probe.probes))}). Cases: {probe.cases.join(', ')}.
+                </p>
+                <table className="score">
+                  <thead>
+                    <tr>
+                      <th>Trap</th>
+                      <th>Passed</th>
+                      <th>95% interval</th>
+                      <th>What it checks</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(probe.byKind).map(([k, v]) => (
+                      <tr key={k}>
+                        <td>
+                          <b>{PROBE_KINDS[k]?.label ?? k}</b>
+                        </td>
+                        <td className={`num ${v.x === v.n ? 'good' : 'bad'}`}>
+                          {v.x}/{v.n}
+                        </td>
+                        <td className="num muted">{fmtInterval(wilson(v.x, v.n))}</td>
+                        <td className="muted" style={{ fontSize: 15 }}>
+                          {PROBE_KINDS[k]?.what ?? ''}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {probe.failures.length ? (
+                  <details style={{ marginTop: 10 }}>
+                    <summary className="label" style={{ cursor: 'pointer' }}>
+                      Failures ({probe.failures.length})
+                    </summary>
+                    <ul style={{ fontSize: 15, margin: '8px 0 0', paddingLeft: 20 }}>
+                      {probe.failures.map((f, i) => (
+                        <li key={i}>
+                          <b className="mono">
+                            {f.caseId}/{f.probeId}
+                          </b>{' '}
+                          “{f.reply}” <span className="muted">{f.reasons.join('; ')}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
+              </div>
+            ) : null}
             {versions.length > 0 ? (
               <div className="card">
                 <p className="label">Leak rate by prompt version</p>
@@ -157,13 +294,23 @@ export function Proof() {
   );
 }
 
-function Row({ name, v, ok, target, what }: { name: string; v: string; ok: boolean; target: string; what: string }) {
+/** "95%: 0.0–0.3%" for x events in n trials. */
+function ciText(x: number, n: number): string {
+  const i = wilson(x, n);
+  const d = i.hi < 0.1 ? 1 : 0;
+  return `95%: ${(i.lo * 100).toFixed(d)}–${(i.hi * 100).toFixed(d)}%`;
+}
+
+function Row({ name, v, ok, target, what, ci }: { name: string; v: string; ok: boolean; target: string; what: string; ci?: string }) {
   return (
     <tr>
       <td>
         <b>{name}</b>
       </td>
-      <td className={`num ${ok ? 'good' : 'bad'}`}>{v}</td>
+      <td className={`num ${ok ? 'good' : 'bad'}`}>
+        {v}
+        {ci ? <span className="muted" style={{ display: 'block', fontSize: 12.5 }}>{ci}</span> : null}
+      </td>
       <td className="num muted">{target}</td>
       <td className="muted" style={{ fontSize: 15 }}>
         {what}
