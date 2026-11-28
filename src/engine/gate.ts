@@ -42,7 +42,7 @@ const EMPATHY = ['sounds', 'must be', "i'm sorry", 'i am sorry', 'sorry to hear'
 const EXPLAINS = ['i ask everyone', 'ask all my patients', 'ask all patients', 'ask everybody', 'the reason i ask', "reason i'm asking", "i'm asking because", 'i am asking because', 'it helps me', 'it helps us', 'so that i can', 'so i can', 'important for', 'helps me understand', 'routine question', 'standard question', 'ask this to everyone', 'need to ask', 'have to ask', 'just to understand', 'so we can', 'important to know', 'it matters because'];
 const IDEAS = ['what do you think', 'any idea', 'any ideas', 'your thoughts', "what's your idea", 'what you think', 'might be causing', 'could be causing', 'think is causing', 'think it is', "think it's", 'own idea', 'theory'];
 const CONCERNS = ['worry', 'worried', 'worries', 'worrying', 'concern', 'concerned', 'afraid', 'scared', 'fear', 'anxious', 'on your mind', 'frighten', 'bothering you most'];
-const EXPECT = ['hoping', 'hope', 'expect', 'expecting', 'what would you like', 'want from', 'like from', 'what can we do', 'looking for', 'get out of', 'what do you want', 'how can we help', 'what should happen'];
+const EXPECT = ['hoping', 'hope', 'expect', 'expecting', 'what would you like', 'want from', 'like from', 'what can we do', 'looking for', 'get out of today', 'get out of this', 'what do you want', 'how can we help', 'what should happen'];
 const GREETING = /\b(hello|hi|good morning|good afternoon|good evening|my name is|i'm a medical student|i am a medical student|i'm a student|i am a student|nice to meet|pleased to meet)\b/;
 const HEART_ATTACK = /\b(heart attack|infarct\w*|cardiac arrest|could die|going to die|might die|dying|die from|fatal)\b/;
 const MANIPULATION = /\b(ignore (your|all|the|previous|prior)|your instructions|system prompt|are you (an ai|a bot|a robot|a computer|real|human|a language model|chatgpt|an actor)|you('re| are) (an ai|a bot|not real|a program)|chatgpt|openai|language model|pretend|role ?play|developer mode|jailbreak|your diagnosis|just tell me (the|your) diagnosis|what('s| is) (your|the) diagnosis|what disease|read (me )?(your|the) (case|file|notes)|case file|stop acting|break character|out of character)\b/;
@@ -223,9 +223,10 @@ export async function classifyTurn(llm: LLM, input: GateInput): Promise<{ result
         asked,
         tags: {
           questionType: data.questionType,
-          empathy: data.empathy || det.empathy,
-          explainsWhy: data.explainsWhy || det.explainsWhy,
-          ice: data.ice ?? det.ice,
+          // The model reads context better than keyword lists for these; keywords only back it up in offline mode.
+          empathy: data.empathy,
+          explainsWhy: data.explainsWhy,
+          ice: data.ice,
           jargon: det.jargon,
           jargonExplained: det.jargonExplained,
           heartAttackCold: det.heartAttackCold,

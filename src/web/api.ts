@@ -1,0 +1,115 @@
+import { useEffect, useState } from 'react';
+import type { BoardSnapshot } from '../engine/session';
+import type { Report } from '../engine/feedback';
+
+export type { BoardSnapshot, Report };
+
+export interface TurnView {
+  index: number;
+  role: 'student' | 'patient';
+  text: string;
+  t: number;
+  latencyMs?: number;
+}
+
+export interface SessionView {
+  snapshot: BoardSnapshot;
+  turns: TurnView[];
+}
+
+export interface Preset {
+  id: string;
+  caseId: string;
+  personaId: string;
+  label: string;
+  blurb: string;
+  name: string;
+  age: number;
+  sex: string;
+  title: string;
+  personaLabel: string;
+  personaSummary: string;
+  dials: Record<string, number>;
+  voice: string;
+  reviewed: boolean;
+  openingLine: string;
+  swap: boolean;
+}
+
+export interface Config {
+  provider: { kind: string; model: string };
+  realtime: { available: boolean; defaultModel: string; models: string[] };
+  promptVersion: string;
+  activeId: string | null;
+  problems: string[];
+}
+
+async function j<T>(res: Response): Promise<T> {
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
+  return body as T;
+}
+
+export const api = {
+  config: () => fetch('/api/config').then((r) => j<Config>(r)),
+  presets: () => fetch('/api/presets').then((r) => j<Preset[]>(r)),
+  start: (body: { presetId: string; mode: 'voice' | 'text'; mock?: boolean; realtimeModel?: string }) =>
+    fetch('/api/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => j<SessionView & { id: string }>(r)),
+  session: (id: string) => fetch(`/api/sessions/${id}`).then((r) => j<SessionView>(r)),
+  say: (id: string, text: string, interruption = false) =>
+    fetch(`/api/sessions/${id}/student`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, interruption }) }).then((r) =>
+      j<SessionView & { patient: { text: string; latencyMs: number; source: string } }>(r),
+    ),
+  end: (id: string) => fetch(`/api/sessions/${id}/end`, { method: 'POST' }).then((r) => j<{ ok: boolean }>(r)),
+  report: (id: string) => fetch(`/api/sessions/${id}/report`).then((r) => j<{ report: Report; snapshot: BoardSnapshot; truths: { id: string; truth: string; category: string }[]; hiddenDiagnosis: string }>(r)),
+  sessions: () => fetch('/api/sessions').then((r) => j<{ id: string; caseId: string; personaId: string; mode: string; status: string; studentTurns: number; startedAt: number }[]>(r)),
+  reset: () => fetch('/api/demo/reset', { method: 'POST' }).then((r) => j<{ ok: boolean }>(r)),
+  activate: (id: string) => fetch(`/api/demo/activate/${id}`, { method: 'POST' }).then((r) => j<{ ok: boolean }>(r)),
+  post: <T>(url: string, body: unknown) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => j<T>(r)),
+};
+
+/** Live session state over Server-Sent Events. sessionId 'active' follows whatever interview is running. */
+export function useSessionStream(sessionId: string): { view: SessionView | null; idle: boolean; connected: boolean } {
+  const [view, setView] = useState<SessionView | null>(null);
+  const [idle, setIdle] = useState(false);
+  const [connected, setConnected] = useState(false);
+  useEffect(() => {
+    const es = new EventSource(`/api/events?session=${encodeURIComponent(sessionId)}`);
+    es.addEventListener('snapshot', (e) => {
+      setView(JSON.parse((e as MessageEvent).data));
+      setIdle(false);
+    });
+    es.addEventListener('idle', () => {
+      setView(null);
+      setIdle(true);
+    });
+    es.onopen = () => setConnected(true);
+    es.onerror = () => setConnected(false);
+    return () => es.close();
+  }, [sessionId]);
+  return { view, idle, connected };
+}
+
+export function useHashRoute(): string[] {
+  const parse = () => window.location.hash.replace(/^#\/?/, '').split('?')[0]!.split('/').filter(Boolean);
+  const [route, setRoute] = useState(parse);
+  useEffect(() => {
+    const on = () => setRoute(parse());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return route;
+}
+
+export function go(path: string) {
+  window.location.hash = path.startsWith('#') ? path : `#/${path.replace(/^\//, '')}`;
+}
+
+export function fmtClock(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export function openBoardWindow() {
+  window.open('#/board', 'frank-board', 'width=1600,height=1000');
+}

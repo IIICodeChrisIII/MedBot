@@ -114,6 +114,8 @@ export const CaseSchema = z.object({
     anecdotes: z.array(z.string()).default([]),
   }),
   openingLine: z.string(),
+  /** Opening line when the case is played with another persona (persona swap). */
+  openingByPersona: z.record(z.string(), z.string()).default({}),
   hiddenDiagnosis: z.string(),
   riskFactors: z.array(z.string()),
   /** Harmless details the patient may make up. Whatever he invents goes into the ledger. */

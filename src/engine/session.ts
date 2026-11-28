@@ -100,6 +100,10 @@ export interface SessionOptions {
 
 const CORRECTION_TTL = 3;
 
+export function openingFor(c: Case, personaId: string): string {
+  return c.openingByPersona[personaId] ?? c.openingLine;
+}
+
 export class Session {
   data: SessionData;
   readonly case: Case;
@@ -134,7 +138,7 @@ export class Session {
       levels: Object.fromEntries(opts.case.facts.map((f) => [f.id, 0])),
       reveals: [],
       lockedAsks: [],
-      turns: [{ index: 0, role: 'patient', text: opts.case.openingLine, t: 0, source: 'case', revealed: [] }],
+      turns: [{ index: 0, role: 'patient', text: openingFor(opts.case, opts.persona.id), t: 0, source: 'case', revealed: [] }],
       ledger: [],
       flags: [],
       corrections: [],
@@ -429,6 +433,7 @@ export class Session {
       personaLabel: this.persona.label,
       patientName: this.case.profile.name,
       patientAge: this.case.profile.age,
+      patientSex: this.case.profile.sex,
       title: this.case.title,
       mode: d.mode,
       status: d.status,
@@ -438,7 +443,7 @@ export class Session {
       emotionLabel: EMOTION_TEXT[d.trust.emotion].label,
       thresholds: thresholds(this.case.facts, this.persona.trustShift),
       rows,
-      tip: { student: lastStudent?.text ?? null, patient: lastPatient?.text ?? this.case.openingLine },
+      tip: { student: lastStudent?.text ?? null, patient: lastPatient?.text ?? openingFor(this.case, this.persona.id) },
       lastDeltas: lastStudent?.deltas ?? [],
       flags: d.flags,
       ledger: d.ledger,
@@ -475,6 +480,7 @@ export interface BoardSnapshot {
   personaLabel: string;
   patientName: string;
   patientAge: number;
+  patientSex: string;
   title: string;
   mode: Mode;
   status: 'active' | 'ended';

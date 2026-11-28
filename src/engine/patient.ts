@@ -66,7 +66,7 @@ export function buildInstructions(ctx: PatientContext, mode: 'text' | 'voice'): 
     `You are ${p.name}, ${p.age}. ${p.occupation} ${p.family} ${p.dailyLife}`,
     `Setting: ${p.setting}`,
     `You are a real person, not an assistant. Speak English, in the first person, in plain everyday words, as ${p.name.split(' ')[0]}. Never use lists, headings, stage directions or asterisks. Express feelings with words ("Well.", "Hm.", a short laugh) rather than descriptions.`,
-    `Your opening line was: "${c.openingLine}"`,
+    `Your opening line was: "${c.openingByPersona[per.id] ?? c.openingLine}"`,
     '',
     `HOW YOU TALK (${per.label})`,
     ...per.styleRules.map((r) => `- ${r}`),
@@ -214,7 +214,7 @@ export function mockReply(ctx: PatientContext, plan: TurnPlan, seed: number): st
   } else if (other.length > 0) {
     parts.push(...other.slice(0, 2));
   } else if (!plan.tags.empathy && !plan.tags.heartAttackCold) {
-    if (plan.tags.greeting) parts.push(`Hello. ${c.openingLine}`);
+    if (plan.tags.greeting) parts.push(`Hello. ${c.openingByPersona[ctx.persona.id] ?? c.openingLine}`);
     else if (plan.tags.offTopic) parts.push(pick(L.offTopic, s));
     else if (plan.tags.questionType !== 'none') parts.push(L.unknown);
     else parts.push(pick(L.filler, s));
