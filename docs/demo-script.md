@@ -1,5 +1,8 @@
 # Demo script (3 minutes)
 
+> Short version with the thunderclap-headache patients (Daniel and Lena, six questions each, about 45–60 s):
+> [demo-thunderclap.md](demo-thunderclap.md).
+
 Two screens: the **laptop** shows the student view; the **second screen** (or a second window, F8) shows the
 live **board** for the judges. Presenter A talks to the judges; presenter B wears the headset and interviews.
 
