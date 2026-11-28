@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Frank, a virtual interview patient for history-taking practice (HackaTUM 2026, Avelios challenge)",
+  "description": "MedBot, a virtual interview patient for history-taking practice (HackaTUM 2026, Avelios challenge)",
   "scripts": {
     "dev": "tsx src/server/main.ts",
     "start": "tsx src/server/main.ts",

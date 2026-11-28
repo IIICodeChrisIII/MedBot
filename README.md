@@ -1,8 +1,9 @@
-# Frank, the virtual interview patient
+# MedBot, the virtual interview patient
 
 HackaTUM 2026 · Avelios challenge "VIP – Virtual Interview Patient".
 
-Medical students interview Frank by voice to practise history-taking. **Every patient is an iceberg**: Frank
+Medical students interview a virtual patient by voice to practise history-taking. The main case is Frank, a
+baker with chest pain. **Every patient is an iceberg**: Frank
 says almost nothing on his own; good questions bring facts to the surface, follow-ups go deeper, and his real
 fear only comes up when he trusts you. At the end the water drains away and the student sees what they found,
 what stayed hidden, and coaching notes.

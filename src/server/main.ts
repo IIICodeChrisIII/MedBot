@@ -29,7 +29,7 @@ if (useVite) {
 }
 
 app.listen(PORT, () => {
-  console.log(`\n  Frank is ready: http://localhost:${PORT}\n`);
+  console.log(`\n  MedBot is ready: http://localhost:${PORT}\n`);
   console.log(`  text provider: ${api.llmInfo()}`);
   console.log(`  voice: ${api.realtimeInfo()}\n`);
 });

@@ -17,6 +17,22 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 | M7 demo hardening | done: F8 board, F9 reset, F10 theme, replay last session, reconnect button, README, demo script, checklists |
 | Stretch | teacher case creator (#/create), mood faces with talking mouth, examination on request (findings cards) |
 
+### Sat 28 Nov afternoon: fixes after the first microphone test
+- App renamed **MedBot** (Frank stays as the baker case).
+- Speech recognition: transcriber is now `gpt-transcribe` with a case prompt, the patient's and family's names,
+  history words and common jargon as keywords, plus the patient's last line as context. New "mic: headset /
+  laptop" switch sets the noise filter. Push-to-talk keeps the mic open 250 ms after release.
+- Captions: the browser now keeps the conversation in the realtime server's order and saves turns one at a time
+  in that order (before, a slow student save could land after the reply, or two saves could overwrite each other
+  on the hosted version). Replies cancelled before any audio played are dropped; cut-off replies keep about what
+  was heard, using the voice's measured speaking speed. No more vanishing or doubled bubbles. Tests in
+  `tests/voice-order.test.ts`.
+- Layout: bubbles keep their size (the newest reply is marked by its border), the voice bar no longer shifts when
+  its status text changes, auto-scroll stops while you scroll up, and the report and board stack on narrow windows.
+- Iceberg redrawn: a peak above the water and three layers below, each fading deeper (teal to indigo), one
+  continuous outline, and chips that keep their size from hidden to found, so nothing moves on the board.
+- **Not yet tested with a real microphone**: rerun the headset checklist.
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { BoardSnapshot } from './api';
 
 /* ---------------------------------------------------------------- iceberg */
@@ -17,52 +17,96 @@ export interface BergChip {
 }
 
 /**
- * The iceberg: SVG stretched behind HTML rows (approach from the idea deck). The tip and the underwater body are
- * two stretched SVGs, so the rows can grow with their chips and the water line always sits between them.
+ * Ice outline of each underwater band. x is percent of the berg's width, y percent of the band's height. Every
+ * band spans the full width and starts exactly where the band above ends, so the outline stays one continuous
+ * shape whatever height each band grows to. `pad` keeps the chips inside the slanted sides.
  */
-export function Iceberg(props: { rows: BergChip[][]; tip: ReactNode; drained?: boolean; labels?: string[]; className?: string; style?: React.CSSProperties }) {
-  const labels = props.labels ?? DEPTHS;
-  const weights = props.rows.map((r) => Math.max(1, Math.ceil(r.length / 6)));
+const BANDS = [
+  { fill: 'M15,0 L85,0 L88.5,46 L92,100 L8,100 L11.5,54 Z', edge: ['M85,0 L88.5,46 L92,100', 'M15,0 L11.5,54 L8,100'], seam: '', pad: 16 },
+  { fill: 'M8,0 L92,0 L95,48 L97,100 L3,100 L5,52 Z', edge: ['M92,0 L95,48 L97,100', 'M8,0 L5,52 L3,100'], seam: 'M8,0 L92,0', pad: 9 },
+  {
+    fill: 'M3,0 L97,0 L98.5,40 L94,76 L82,100 L67,95 L52,100 L37,96 L22,100 L7,78 L1.5,42 Z',
+    edge: ['M97,0 L98.5,40 L94,76 L82,100 L67,95 L52,100 L37,96 L22,100 L7,78 L1.5,42 L3,0'],
+    seam: 'M3,0 L97,0',
+    pad: 11,
+  },
+];
+/** The part above the water: a jagged peak whose base matches the top of the first band (15% to 85%). */
+const PEAK_LINE = 'M15,100 L21,80 L27,73 L33,47 L39,40 L46,6 L51,0 L56,19 L61,15 L67,45 L73,57 L79,79 L85,100';
+const PEAK = { fill: `${PEAK_LINE} Z`, edge: PEAK_LINE };
+
+/** A vertical gradient for one layer (top colour to its deeper bottom colour, set in CSS). */
+function Grad({ id, depth }: { id: string; depth: number }) {
   return (
-    <div className={`berg ${props.drained ? 'drained' : ''} ${props.className ?? ''}`} style={props.style}>
-      <div className="berg-top">
-        <svg className="bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path className="ice" d="M40,101 L45,41 L51,9 L57,36 L62,101 Z" />
+    <defs>
+      <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" className={`g${depth}a`} />
+        <stop offset="1" className={`g${depth}b`} />
+      </linearGradient>
+    </defs>
+  );
+}
+
+/**
+ * The iceberg. Three layers under the water, each tinted deeper than the one above, with the opening line on
+ * the tip. Chips keep their size from hidden to revealed, so nothing on the board moves when a fact comes up.
+ */
+export function Iceberg(props: { rows: BergChip[][]; tip: ReactNode; drained?: boolean; labels?: string[]; fixedTip?: boolean; className?: string; style?: React.CSSProperties }) {
+  const labels = props.labels ?? DEPTHS;
+  const weights = props.rows.map((r) => Math.max(1, Math.ceil(r.length / 5)));
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  return (
+    <div className={`berg ${props.drained ? 'drained' : ''} ${props.fixedTip ? 'fixed-tip' : ''} ${props.className ?? ''}`} style={props.style}>
+      <div className="berg-sky">
+        <span className="cap above">{labels[0]}</span>
+        <div className="tipline">{props.tip}</div>
+        <svg className="peak" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <Grad id={`${uid}-g0`} depth={0} />
+          <path className="ice d0" d={PEAK.fill} fill={`url(#${uid}-g0)`} />
+          <path className="edge" d={PEAK.edge} />
         </svg>
-        <div className="brow r0">
-          <span className="depth">{labels[0]}</span>
-          {props.tip}
-          <span />
-        </div>
       </div>
-      <div className="berg-body">
-        <svg className="bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path className="ice" d="M40,0 L62,0 L79,10.3 L87,38.5 L90,67.9 L85,93.6 L66,100 L37,100 L23,93.6 L19,67.9 L21,38.5 L27,10.3 Z" />
-          <rect className="sea" x="0" y="0" width="100" height="100" />
-        </svg>
-        {props.rows.map((chips, i) => (
-          <div className={`brow r${i + 1}`} key={i} style={{ flexGrow: weights[i] }}>
-            <span className="depth">{labels[i + 1]}</span>
-            <div className="chips">
-              {chips.map((c) =>
-                c.state === 'hidden' ? (
-                  <span key={c.key} className="chip hid" aria-label="hidden" title={c.title}>
-                    · · ·
-                  </span>
-                ) : (
-                  <span
-                    key={c.key}
-                    title={c.title}
-                    className={`chip ${c.state === 'new' ? 'found new' : c.state === 'found' ? 'found' : c.state === 'volunteered' ? 'vol' : 'missed'} ${c.redFlag ? 'flag' : ''}`}
-                  >
-                    {c.label}
-                  </span>
-                ),
-              )}
-            </div>
-            <span />
-          </div>
-        ))}
+      <div className="berg-sea">
+        <div className="water" aria-hidden="true" />
+        {props.rows.map((chips, i) => {
+          const band = BANDS[Math.min(i, BANDS.length - 1)]!;
+          return (
+            <section className={`band b${i + 1}`} key={i} style={{ flexGrow: weights[i], paddingInline: `${band.pad}%` }} aria-label={labels[i + 1]}>
+              <svg className="bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <Grad id={`${uid}-g${i + 1}`} depth={Math.min(i + 1, 3)} />
+                <path className={`ice d${i + 1}`} d={band.fill} fill={`url(#${uid}-g${i + 1})`} />
+                {band.edge.map((d) => (
+                  <path key={d} className="edge" d={d} />
+                ))}
+                {band.seam ? <path className="seam" d={band.seam} /> : null}
+              </svg>
+              <span className="cap">
+                <b>{i + 1}</b>
+                {labels[i + 1]}
+              </span>
+              <div className="chips">
+                {chips.map((c) =>
+                  c.state === 'hidden' ? (
+                    <span key={c.key} className="chip hid" title={c.title}>
+                      <span className="ghost" aria-hidden="true">
+                        {c.label}
+                      </span>
+                      <span className="sr">hidden</span>
+                    </span>
+                  ) : (
+                    <span
+                      key={c.key}
+                      title={c.title}
+                      className={`chip ${c.state === 'new' ? 'found new' : c.state === 'found' ? 'found' : c.state === 'volunteered' ? 'vol' : 'missed'} ${c.redFlag ? 'flag' : ''}`}
+                    >
+                      {c.label}
+                    </span>
+                  ),
+                )}
+              </div>
+            </section>
+          );
+        })}
       </div>
     </div>
   );
@@ -213,7 +257,7 @@ export function TopBar({ left, right }: { left?: ReactNode; right?: ReactNode })
     <header className="chead">
       <div className="left">
         <a className="ecgmark" href="#/">
-          <EcgMark /> Frank
+          <EcgMark /> MedBot
         </a>
         {left}
       </div>

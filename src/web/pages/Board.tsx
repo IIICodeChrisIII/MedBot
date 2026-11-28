@@ -58,7 +58,7 @@ export function Board({ sessionId }: { sessionId: string }) {
         }
       />
       <div className="main">
-        <Iceberg rows={snapshotRows(s)} labels={depthLabels(s.patientSex)} tip={<Speech you={s.tip.student} said={s.tip.patient} />} />
+        <Iceberg rows={snapshotRows(s)} fixedTip labels={depthLabels(s.patientSex)} tip={<Speech you={s.tip.student} said={s.tip.patient} />} />
         <aside className="side">
           <div className="card">
             <TrustMeter trust={s.trust} thresholds={s.thresholds} big />

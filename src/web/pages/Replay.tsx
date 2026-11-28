@@ -85,7 +85,7 @@ export function Replay({ sessionId }: { sessionId: string }) {
         }
       />
       <div className="main">
-        <Iceberg rows={state.rows} labels={depthLabels(s.patientSex)} tip={<Speech you={state.student} said={state.patient} />} />
+        <Iceberg rows={state.rows} fixedTip labels={depthLabels(s.patientSex)} tip={<Speech you={state.student} said={state.patient} />} />
         <aside className="side">
           <div className="card">
             <TrustMeter trust={state.trust} thresholds={s.thresholds} big />

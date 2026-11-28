@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, go, openBoardWindow, rememberSession, useSessionStream, fmtClock, type TurnView } from '../api';
 import { MoodFace, TopBar, latencyClass } from '../components';
-import { VoiceClient, type VoiceStatus } from '../voice';
+import { VoiceClient, type LiveItem, type MicKind, type VoiceStatus } from '../voice';
+import { transcriptRows } from '../transcript';
 
 /** Student view: captions, mic, text fallback, latency HUD. No iceberg here: the student should not see it. */
 export function Interview({ sessionId }: { sessionId: string }) {
@@ -17,29 +18,36 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const [ptt, setPtt] = useState(() => localStorage.getItem('frank.ptt') === '1');
   const [level, setLevel] = useState(0);
   const [speaking, setSpeaking] = useState<'patient' | 'student' | null>(null);
-  const [studentPartial, setStudentPartial] = useState('');
-  const [patientPartial, setPatientPartial] = useState('');
+  const [live, setLive] = useState<LiveItem[]>([]);
+  const [liveBase, setLiveBase] = useState(0);
+  const [mic, setMic] = useState<MicKind>(() => (localStorage.getItem('frank.mic') === 'laptop' ? 'laptop' : 'headset'));
   const [logLines, setLogLines] = useState<string[]>([]);
   const [recentReply, setRecentReply] = useState(false);
   const [connectNo, setConnectNo] = useState(0);
   const [showLog, setShowLog] = useState(false);
   const voice = useRef<VoiceClient | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const stick = useRef(true);
   const inputRef = useRef<HTMLInputElement>(null);
   const talking = useRef(false);
 
   const s = view?.snapshot;
   const isVoice = s?.mode === 'voice';
   const turns: TurnView[] = view?.turns ?? [];
+  const rows = transcriptRows(turns, live, liveBase);
 
   useEffect(() => rememberSession(sessionId), [sessionId]);
   useEffect(() => {
     const t = setInterval(() => tick((x) => x + 1), 1000);
     return () => clearInterval(t);
   }, []);
-  useEffect(() => {
-    scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
-  }, [turns.length, pending, studentPartial, patientPartial]);
+  // Follow the conversation, unless the student scrolled up to reread something.
+  const lastRow = rows[rows.length - 1];
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el && stick.current) el.scrollTop = el.scrollHeight;
+  }, [rows.length, lastRow?.text, pending]);
+  useEffect(() => localStorage.setItem('frank.mic', mic), [mic]);
   useEffect(() => localStorage.setItem('frank.ptt', ptt ? '1' : '0'), [ptt]);
   const patientCount = turns.filter((t) => t.role === 'patient').length;
   useEffect(() => {
@@ -58,18 +66,17 @@ export function Interview({ sessionId }: { sessionId: string }) {
   // Voice connection lifecycle
   useEffect(() => {
     if (!isVoice || !s || s.status !== 'active') return;
+    setLive([]);
+    setLiveBase(turns.reduce((m, t) => Math.max(m, t.index + 1), 0));
     const client = new VoiceClient(
       sessionId,
-      { pushToTalk: ptt, eagerness: (localStorage.getItem('frank.eagerness') as 'low') ?? 'low' },
+      { pushToTalk: ptt, eagerness: (localStorage.getItem('frank.eagerness') as 'low') ?? 'low', mic },
       {
         status: (st, d) => {
           setVStatus(st);
           setVDetail(d ?? '');
         },
-        studentPartial: setStudentPartial,
-        studentFinal: () => setStudentPartial(''),
-        patientPartial: setPatientPartial,
-        patientFinal: () => setPatientPartial(''),
+        items: setLive,
         latency: (ms) => setLat((l) => [...l, ms]),
         speaking: setSpeaking,
         level: setLevel,
@@ -135,6 +142,8 @@ export function Interview({ sessionId }: { sessionId: string }) {
   }
 
   async function end() {
+    // Save the last captions before the report is made.
+    await voice.current?.drain().catch(() => undefined);
     voice.current?.close();
     await api.end(sessionId).catch(() => undefined);
     go(`report/${sessionId}`);
@@ -152,9 +161,27 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const sorted = [...lat].sort((a, b) => a - b);
   const median = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)]! : null;
   const last = lat.length ? lat[lat.length - 1]! : null;
-  const lastPatientIdx = [...turns].reverse().find((t) => t.role === 'patient')?.index;
+  const latestPatientKey = [...rows].reverse().find((r) => r.role === 'patient' && !r.failed)?.key;
   const talkingNow = speaking === 'patient' || (!isVoice && recentReply);
   const first = s.patientName.split(' ')[0];
+  const statusText =
+    s.status !== 'active'
+      ? 'Interview ended'
+      : vStatus === 'live'
+      ? speaking === 'patient'
+        ? `${first} is talking`
+        : speaking === 'student'
+          ? 'Listening…'
+          : ptt
+            ? 'Hold space or the mic to talk'
+            : 'Listening, just talk'
+      : vStatus === 'connecting'
+        ? 'Connecting…'
+        : vStatus === 'error'
+          ? 'Voice problem'
+          : vStatus === 'closed'
+            ? 'Voice off'
+            : 'Starting…';
 
   return (
     <div className="interview">
@@ -199,71 +226,62 @@ export function Interview({ sessionId }: { sessionId: string }) {
         }
       />
 
-      <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, gap: 8 }}>
-      <div className="patientcard">
-        <MoodFace mood={s.emotion} sex={s.patientSex} talking={talkingNow} size={76} />
-        <div className="who">
-          <b>{s.patientName}</b>
-          <span className="muted" style={{ fontSize: 14 }}>
-            {pending ? `${first} is thinking…` : speaking === 'patient' ? `${first} is talking` : ''}
-          </span>
+      <div className="convo">
+        <div className="patientcard">
+          <MoodFace mood={s.emotion} sex={s.patientSex} talking={talkingNow} size={72} />
+          <div className="who">
+            <b>{s.patientName}</b>
+            <span className="muted sub">{pending ? `${first} is thinking…` : speaking === 'patient' ? `${first} is talking` : ' '}</span>
+          </div>
         </div>
-      </div>
-      <div className="transcript" ref={scroller} aria-live="polite" style={{ flex: 1, minHeight: 0 }}>
-        {turns.map((t) => (
-          <Fragment key={t.index}>
-            <div className={`bubble ${t.role} ${t.index === lastPatientIdx && !patientPartial ? 'latest' : ''}`}>
-              <span className="who">
-                {t.role === 'student' ? 'You' : first}
-                {t.role === 'patient' && t.latencyMs != null && s.mode === 'text' ? <span className="lat">{t.latencyMs} ms</span> : null}
-              </span>
-              {t.text}
-            </div>
-            {t.exams?.length ? (
-              <div className="examcard">
-                <span className="label">Examination findings</span>
-                {t.exams.map((e) => (
-                  <div key={e.id}>
-                    <b>{e.label}:</b> {e.finding}
-                  </div>
-                ))}
+        <div
+          className="transcript"
+          ref={scroller}
+          aria-live="polite"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+          }}
+        >
+          {rows.map((r) => (
+            <Fragment key={r.key}>
+              <div className={`bubble ${r.role} ${r.key === latestPatientKey ? 'latest' : ''} ${r.partial ? 'partial' : ''} ${r.failed ? 'failed' : ''}`}>
+                <span className="who">
+                  {r.role === 'student' ? 'You' : first}
+                  {r.role === 'patient' && r.latencyMs != null && s.mode === 'text' ? <span className="lat">{r.latencyMs} ms</span> : null}
+                </span>
+                {r.text ? r.text : <span className="dots" aria-label="still listening"><i /><i /><i /></span>}
               </div>
-            ) : null}
-          </Fragment>
-        ))}
-        {pending ? (
-          <>
-            <div className="bubble student">
-              <span className="who">You</span>
-              {pending}
-            </div>
-            <div className="bubble patient pending">
-              <span className="who">{first}</span>…
-            </div>
-          </>
-        ) : null}
-        {studentPartial ? (
-          <div className="bubble student pending">
-            <span className="who">You</span>
-            {studentPartial}
-          </div>
-        ) : null}
-        {patientPartial ? (
-          <div className="bubble patient latest">
-            <span className="who">{first}</span>
-            {patientPartial}
-          </div>
-        ) : null}
-      </div>
+              {r.exams?.length ? (
+                <div className="examcard">
+                  <span className="label">Examination findings</span>
+                  {r.exams.map((e) => (
+                    <div key={e.id}>
+                      <b>{e.label}:</b> {e.finding}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </Fragment>
+          ))}
+          {pending ? (
+            <>
+              <div className="bubble student">
+                <span className="who">You</span>
+                {pending}
+              </div>
+              <div className="bubble patient partial">
+                <span className="who">{first}</span>
+                <span className="dots" aria-label="thinking"><i /><i /><i /></span>
+              </div>
+            </>
+          ) : null}
+        </div>
       </div>
 
       <div className="composer">
         {isVoice ? (
           <div className="voicebar">
-            <span className={`status-dot ${vStatus === 'live' ? 'on' : vStatus === 'connecting' ? 'warn' : vStatus === 'error' ? 'err' : ''}`} />
-            <span className="label">
-              {vStatus === 'live' ? (speaking === 'patient' ? `${first} is talking` : speaking === 'student' ? 'listening…' : ptt ? 'hold space or the mic to talk' : 'listening, just talk') : vStatus}
-            </span>
             {ptt ? (
               <button
                 className={`mic ${talking.current ? 'talking' : 'live'}`}
@@ -290,9 +308,15 @@ export function Interview({ sessionId }: { sessionId: string }) {
                 <MicIcon />
               </span>
             )}
-            <span className="meter" aria-hidden="true">
-              <span style={{ width: `${Math.round(level * 100)}%` }} />
-            </span>
+            <div className="vstatus">
+              <span className="line">
+                <span className={`status-dot ${vStatus === 'live' ? 'on' : vStatus === 'connecting' ? 'warn' : vStatus === 'error' ? 'err' : ''}`} />
+                <span className="label">{statusText}</span>
+              </span>
+              <span className="meter" aria-hidden="true">
+                <span style={{ transform: `scaleX(${level.toFixed(3)})` }} />
+              </span>
+            </div>
             <div className="seg" role="group" aria-label="Microphone mode">
               <button aria-pressed={!ptt} onClick={() => setPtt(false)}>
                 Hands-free
@@ -301,8 +325,26 @@ export function Interview({ sessionId }: { sessionId: string }) {
                 Push-to-talk
               </button>
             </div>
+          </div>
+        ) : null}
+        {isVoice ? (
+          <div className="voiceopts">
+            <label title="Headset: mic close to the mouth. Laptop: built-in or desk mic (stronger noise filter).">
+              mic
+              <select
+                value={mic}
+                onChange={(e) => {
+                  const m = e.target.value as MicKind;
+                  setMic(m);
+                  voice.current?.setMic(m);
+                }}
+              >
+                <option value="headset">headset</option>
+                <option value="laptop">laptop / desk</option>
+              </select>
+            </label>
             {!ptt ? (
-              <label className="check" title="How quickly the patient decides you have finished talking">
+              <label title="How long a pause the patient waits for before deciding you have finished talking">
                 waits
                 <select
                   defaultValue={localStorage.getItem('frank.eagerness') ?? 'low'}

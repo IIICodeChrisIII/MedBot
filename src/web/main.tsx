@@ -133,4 +133,8 @@ const saved = localStorage.getItem('frank.theme');
 if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
 
 // No StrictMode: its double effects would open two realtime voice connections in development.
-createRoot(document.getElementById('root')!).render(<App />);
+// Reuse the root when the dev server hot-reloads this file: a second root would mount a second interview with
+// its own voice connection (two voices, every caption twice).
+const w = window as unknown as { __medbotRoot?: ReturnType<typeof createRoot> };
+w.__medbotRoot ??= createRoot(document.getElementById('root')!);
+w.__medbotRoot.render(<App />);

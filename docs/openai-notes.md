@@ -106,7 +106,7 @@ if the patient is talking); on release `input_audio_buffer.commit` then `respons
 | Fallback text models (auto-picked if luna is not on the key) | `gpt-5-nano` (effort `minimal`), `gpt-4.1-mini`, `gpt-4o-mini` | | $0.05/–/$0.40, $0.40/–/$1.60, $0.15/–/$0.60 |
 | Voice (demo) | `gpt-realtime-2.1` | best voice quality | audio $32 / $0.40 / $64; text $4 / $0.40 / $24 |
 | Voice (rehearsals) | `gpt-realtime-2.1-mini` | about 1/3 of the audio price | audio $10 / $0.30 / $20; text $0.60 / $0.06 / $2.40 |
-| Input transcription | `gpt-4o-mini-transcribe` | | about $0.003 / min |
+| Input transcription | `gpt-transcribe` with a case prompt and keywords (names, history words) | most accurate; `gpt-4o-*-transcribe` are deprecated | see pricing page |
 
 The server lists `/v1/models` at start-up and picks the first available text model from the preference list,
 so it still works if the capped key does not allow `gpt-6-luna`. Override with `OPENAI_TEXT_MODEL` and

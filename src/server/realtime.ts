@@ -29,8 +29,47 @@ export function pickVoice(sex: string, personaId: string, v: string): string {
   return v;
 }
 
-export function realtimeSessionConfig(s: Session, model: string, opts: RealtimeOptions) {
-  const transcribe = process.env.OPENAI_TRANSCRIBE_MODEL?.trim() || 'gpt-4o-mini-transcribe';
+export type MicKind = 'headset' | 'laptop';
+export function noiseReduction(mic?: string) {
+  return { type: mic === 'laptop' ? 'far_field' : 'near_field' };
+}
+
+/** Medical words students use when taking a history; hints for the transcriber (the patient's names are added per case). */
+const HISTORY_WORDS = [
+  'shortness of breath', 'palpitations', 'angina', 'radiate', 'radiating', 'nausea', 'dizziness', 'sweating',
+  'blood pressure', 'cholesterol', 'diabetes', 'medication', 'ibuprofen', 'aspirin', 'statin', 'penicillin',
+  'allergies', 'family history', 'exertion', 'at rest', 'scale of one to ten', 'GP',
+  // Jargon a student may (wrongly) use: it has to be transcribed right for the jargon check to catch it.
+  'dyspnoea', 'dyspnea', 'myocardial infarction', 'hypertension', 'syncope', 'diaphoresis', 'orthopnoea',
+];
+const NOT_NAMES = new Set(['Her', 'His', 'Their', 'The', 'She', 'He', 'They', 'Married', 'Widowed', 'Divorced', 'Single', 'Lives', 'Office', 'Takes', 'Reads', 'Keeps', 'Mother', 'Father', 'Son', 'Daughter', 'Brother', 'Sister', 'Wife', 'Husband', 'October', 'November', 'December', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Accountant', 'Baker', 'Works', 'Has', 'Was', 'Is', 'Since', 'Two', 'One', 'Three']);
+
+/** The patient's name and the names of family members (capitalised words that do not start a sentence). */
+function caseNames(s: Session): string[] {
+  const p = s.case.profile as unknown as Record<string, unknown>;
+  const family = typeof p.family === 'string' ? p.family : '';
+  const inSentence = family.split(/(?<=[.!?])\s+/).flatMap((sentence) => (sentence.match(/\b[A-Z][a-zäöüß]{2,}\b/g) ?? []).filter((w, i) => i > 0 || !sentence.startsWith(w)));
+  const names = [...s.case.profile.name.split(/\s+/), ...inSentence].filter((w) => w.length > 2 && !NOT_NAMES.has(w));
+  return [...new Set(names)].slice(0, 10);
+}
+
+/** Context for the transcriber: who is talking and what about. The client appends the patient's last line. */
+export function transcriptionPrompt(s: Session): string {
+  const p = s.case.profile;
+  return `A medical student (often not a native English speaker) is taking a history from a patient called ${p.name} in a doctor's practice. The student asks short spoken questions about symptoms, pain, breathing, medicines, allergies, smoking, alcohol, family history, work, daily life and worries, and gives reassurance.`;
+}
+
+/**
+ * Input transcription. gpt-transcribe (current best) takes a prompt, keywords and languages; older models
+ * (gpt-4o-*, whisper-1) take a prompt and a single language and reject keywords.
+ */
+export function transcriptionConfig(s: Session, model = process.env.OPENAI_TRANSCRIBE_MODEL?.trim() || 'gpt-transcribe') {
+  const prompt = transcriptionPrompt(s);
+  if (/^(gpt-4o|whisper)/.test(model)) return { model, prompt, language: 'en' };
+  return { model, prompt, languages: ['en'], keywords: [...caseNames(s), ...HISTORY_WORDS].slice(0, 40) };
+}
+
+export function realtimeSessionConfig(s: Session, model: string, opts: RealtimeOptions & { mic?: string }) {
   // On a reconnect mid-interview, give the new connection the last few turns so the patient picks up naturally.
   const recent = s.data.turns.slice(-8);
   const resume =
@@ -44,8 +83,8 @@ export function realtimeSessionConfig(s: Session, model: string, opts: RealtimeO
     output_modalities: ['audio'],
     audio: {
       input: {
-        transcription: { model: transcribe, language: 'en' },
-        noise_reduction: { type: 'near_field' },
+        transcription: transcriptionConfig(s),
+        noise_reduction: noiseReduction(opts.mic),
         turn_detection: turnDetection(opts),
       },
       output: { voice: voiceFor(s), speed: s.persona.voice.speed },
@@ -77,18 +116,26 @@ export async function mintClientSecret(apiKey: string, session: Record<string, u
   };
   let sess = { ...session };
   let r = await attempt(sess);
-  // Some realtime models reject parameters (reasoning, speed, max_output_tokens): drop the one named and retry.
-  for (let i = 0; i < 3 && !r.ok && r.status === 400; i++) {
+  // Some realtime models reject parameters (reasoning, speed, max_output_tokens, a transcription model or its
+  // keywords): drop or downgrade the one named and retry.
+  for (let i = 0; i < 4 && !r.ok && r.status === 400; i++) {
     const param: string = r.json?.error?.param ?? '';
     const msg: string = r.json?.error?.message ?? '';
-    if (/reasoning/.test(param + msg) && 'reasoning' in sess) {
+    const audio = JSON.parse(JSON.stringify(sess.audio ?? {}));
+    const tr = audio.input?.transcription;
+    if (tr && /keywords/.test(param + msg) && 'keywords' in tr) {
+      delete tr.keywords;
+      sess = { ...sess, audio };
+    } else if (tr && /transcription/.test(param + msg) && tr.model !== 'gpt-4o-transcribe') {
+      audio.input.transcription = { model: 'gpt-4o-transcribe', prompt: tr.prompt, language: 'en' };
+      sess = { ...sess, audio };
+    } else if (/reasoning/.test(param + msg) && 'reasoning' in sess) {
       const { reasoning: _r, ...rest } = sess;
       sess = rest;
     } else if (/max_output_tokens/.test(param + msg) && 'max_output_tokens' in sess) {
       const { max_output_tokens: _m, ...rest } = sess;
       sess = rest;
     } else if (/speed/.test(param + msg)) {
-      const audio = JSON.parse(JSON.stringify(sess.audio ?? {}));
       if (audio.output) delete audio.output.speed;
       sess = { ...sess, audio };
     } else break;

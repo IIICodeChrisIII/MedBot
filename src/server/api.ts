@@ -289,9 +289,19 @@ export async function createApi() {
     if (!apiKey) return void res.status(400).json({ error: 'No OPENAI_API_KEY in .env: voice mode needs the key. Use text mode.' });
     const model = s.data.provider.realtimeModel ?? defaultRealtime;
     try {
-      const cfg = realtimeSessionConfig(s, model, { eagerness: req.body?.eagerness, pushToTalk: !!req.body?.pushToTalk });
+      const cfg = realtimeSessionConfig(s, model, { eagerness: req.body?.eagerness, pushToTalk: !!req.body?.pushToTalk, mic: req.body?.mic });
       const secret = await mintClientSecret(apiKey, cfg);
-      res.json({ value: secret.value, expiresAt: secret.expires_at, model, voice: voiceFor(s), session: secret.sessionConfig, tool: recallToolDefinition(s.case).name });
+      const audio = (secret.sessionConfig.audio ?? {}) as { input?: { transcription?: unknown }; output?: { speed?: number } };
+      res.json({
+        value: secret.value,
+        expiresAt: secret.expires_at,
+        model,
+        voice: voiceFor(s),
+        session: secret.sessionConfig,
+        tool: recallToolDefinition(s.case).name,
+        transcription: audio.input?.transcription ?? null,
+        speed: audio.output?.speed ?? 1,
+      });
     } catch (e) {
       res.status(502).json({ error: (e as Error).message });
     }
@@ -319,7 +329,7 @@ export async function createApi() {
     if (!text) return void res.json({ instructions: s.instructions('voice') });
     const turn = await s.voiceStudent(text, { interruption: !!req.body?.interruption });
     await persist(s);
-    res.json({ instructions: s.instructions('voice'), trust: turn.trustAfter, emotion: turn.emotion, deltas: turn.deltas });
+    res.json({ instructions: s.instructions('voice'), index: turn.index, trust: turn.trustAfter, emotion: turn.emotion, deltas: turn.deltas });
   });
 
   router.post('/sessions/:id/voice/patient', async (req, res) => {
@@ -328,9 +338,9 @@ export async function createApi() {
     const text = String(req.body?.text ?? '').trim();
     if (!text) return void res.json({ instructions: s.instructions('voice') });
     const before = s.data.flags.length;
-    await s.voicePatient(text, { latencyMs: typeof req.body?.latencyMs === 'number' ? req.body.latencyMs : undefined, interrupted: !!req.body?.interrupted });
+    const turn = await s.voicePatient(text, { latencyMs: typeof req.body?.latencyMs === 'number' ? req.body.latencyMs : undefined, interrupted: !!req.body?.interrupted });
     await persist(s);
-    res.json({ instructions: s.instructions('voice'), newFlags: s.data.flags.slice(before) });
+    res.json({ instructions: s.instructions('voice'), index: turn.index, newFlags: s.data.flags.slice(before) });
   });
 
   router.post('/sessions/:id/voice/usage', async (req, res) => {
