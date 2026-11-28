@@ -39,9 +39,11 @@ they are kept for the presentation. One account is already used up.
 
 - **Do not start face sessions** to test or verify anything unless a human explicitly asks for it in this session.
   Test voice mode with the face switched off; test face code with the fakes in `tests/face.test.ts`.
-- The face is **off by default** in every browser (`medbot.faceOn` in localStorage; the "patient face" box on the
-  picker and the "face" box in the voice options). Never make it default to on, and never switch it on in a test
-  browser.
+- Since Sun 29 Nov (team decision for the pitch) **Video is the default** on the picker (`medbot.mode`; the small
+  switch Video · Voice only · Text only), so a new browser that presses Start uses Anam minutes. People rehearsing
+  pick **Voice only**. Agents: before starting any interview in a test browser, set it to Voice only or Text only
+  (`localStorage.setItem('medbot.mode', 'text')`), and never start one in Video. The "face" box in the interview's
+  voice options still switches the face off (`medbot.faceOn`).
 - Every open interview with the face on uses minutes, even while nobody talks. If a human asks you to test the face,
   keep it under a minute and end the interview right after.
 - Changing to a colleague's account: they put their own `ANAM_API_KEY` into `.env` themselves (never paste keys into
@@ -126,5 +128,8 @@ we sharpen what actually wins instead of blindly piling on features.
 - Windows: PowerShell blocks npm's `.ps1` launchers, so call tools through node, for example
   `node node_modules/vercel/dist/vc.js`.
 - Dev server: `npm run dev`, then open http://localhost:5178.
+- The UI is trimmed for the pitch. Team controls (cheaper voice model, offline mode, model label, full proof tables)
+  are in a hidden **debug mode**: type `debug` outside a text field, or open `/?debug=1` (`src/web/debug.ts`). Put new
+  team-only controls there too, not on the student's screens.
 - The app is called **MedBot**. "Frank" is one of the patient cases (the baker); internal ids such as
   `cases/frank.json` and the `frank.*` localStorage keys keep that name on purpose.

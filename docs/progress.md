@@ -236,6 +236,23 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - **Light / dark switch in every top bar** (sun/moon, "Switch theme (F10)"). `src/web/theme.ts` holds the theme
   helpers; F10 and the button share them and stay in sync through a `medbot-theme` event (`frank.theme` as before).
 
+### Sun 29 Nov: pitch-clean UI, video by default, hidden debug mode
+- **Picker trimmed for the 3-minute pitch**: no "HackaTUM 2026" in the top bar, no "practice with a real person"
+  banner (the top-bar link stays), no demo-key hint, no model / prompt-version label, no "Voice: …" line on the
+  patient cards.
+- **Video is the default way to talk**: one big "Start video interview" button with a small secondary switch
+  **Video · Voice only · Text only** (`medbot.mode`, default `video`). Video = voice plus the live Anam face; it falls
+  back to voice without `ANAM_API_KEY`, and to text without the voice key. Start sets `medbot.faceOn` from the
+  choice, so **every Video interview uses Anam minutes**: rehearse with Voice only.
+- **Hidden debug mode** (`src/web/debug.ts`, `medbot.debug`): type `debug` anywhere outside a text field, or open
+  `/?debug=1` (`/?debug=0` to leave). It shows a "debug ×" tag in the top bar and brings back the cheaper voice model,
+  offline mode, the model / prompt label, the voice names and the demo-key hint. Outside debug mode the pitch always
+  runs the full voice model, online.
+- **Proof page for the pitch**: headline "N simulated interviews" (no patient names) and five charts from the latest
+  run, one square per answer or interview with the wrong ones in red: invented medical facts, contradictions, said
+  more than was asked, medical jargon, character breaks. Every table that was below (full metrics, personality,
+  voice, trick questions, leaks by prompt version, student styles) is shown only in debug mode.
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 
@@ -255,7 +272,7 @@ were", "She can bring the tablets, I suppose"). Total: 225 real simulated interv
 
 ## Models and money
 - Text: `gpt-6-luna` (effort none). About 2 s per text turn; about 1.5 cents per simulated interview.
-- Voice: `gpt-realtime-2.1` (demo) or `gpt-realtime-2.1-mini` (tick "cheaper voice model" for rehearsals).
+- Voice: `gpt-realtime-2.1` (demo) or `gpt-realtime-2.1-mini` (tick "cheaper voice model" for rehearsals; debug mode only).
 - Spent so far on the team key (estimate): about $3.50 (harness about $3.25, the rest text, voice and case-creator tests). The cap is unknown.
 
 ## Needs a human (in this order)

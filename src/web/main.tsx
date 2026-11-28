@@ -13,6 +13,7 @@ import './styles.css';
 import { api, go, openBoardWindow, useHashRoute, type Config } from './api';
 import { TopBar } from './components';
 import { applySavedTheme, toggleTheme } from './theme';
+import { applyDebugFromUrl, debugWordMatcher, toggleDebug } from './debug';
 import { Picker } from './pages/Picker';
 import { Interview } from './pages/Interview';
 import { Board } from './pages/Board';
@@ -72,10 +73,15 @@ function App() {
   }, []);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Demo controls: F8 board window, F9 reset everything, F10 toggle theme.
+  // Demo controls: F8 board window, F9 reset everything, F10 toggle theme; typing "debug" toggles debug mode.
   useEffect(() => {
+    const debugWord = debugWordMatcher();
     const on = async (e: KeyboardEvent) => {
-      if (e.key === 'F8') {
+      if (debugWord(e)) {
+        const now = toggleDebug();
+        setToast(now ? 'Debug mode on.' : 'Debug mode off.');
+        setTimeout(() => setToast(null), 1600);
+      } else if (e.key === 'F8') {
         e.preventDefault();
         openBoardWindow();
       } else if (e.key === 'F9') {
@@ -175,6 +181,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 }
 
 applySavedTheme();
+applyDebugFromUrl();
 
 // No StrictMode: its double effects would open two realtime voice connections in development.
 // Reuse the root when the dev server hot-reloads this file: a second root would mount a second interview with

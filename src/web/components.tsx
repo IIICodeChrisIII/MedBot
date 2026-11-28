@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import type { BoardSnapshot } from './api';
 import { toggleTheme, useTheme } from './theme';
+import { setDebug, useDebug } from './debug';
 
 /* ---------------------------------------------------------------- iceberg */
 
@@ -323,6 +324,7 @@ export function EcgMark() {
 }
 
 export function TopBar({ left, right }: { left?: ReactNode; right?: ReactNode }) {
+  const debug = useDebug();
   return (
     <header className="chead">
       <div className="left">
@@ -330,6 +332,11 @@ export function TopBar({ left, right }: { left?: ReactNode; right?: ReactNode })
           <EcgMark /> MedBot
         </a>
         {left}
+        {debug ? (
+          <button type="button" className="tag warn debugtag" onClick={() => setDebug(false)} title="Debug mode is on (type “debug” to toggle). Click to switch it off.">
+            debug ×
+          </button>
+        ) : null}
       </div>
       <div className="right">
         {right}

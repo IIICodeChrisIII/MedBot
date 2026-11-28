@@ -439,6 +439,25 @@ table.score td.num { font-family: var(--f-mono); }
 .bars .bar .v { font: 600 14px/1 var(--f-mono); }
 .barlabels { display: flex; gap: 18px; padding: 6px; }
 .barlabels span { flex: 1; text-align: center; font: 500 12.5px/1.2 var(--f-mono); color: var(--muted); }
+/* Proof, pitch view: one square per answer or interview; clean squares stay quiet, the wrong ones are red. */
+.proofgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+/* Each tile spans five rows of the shared grid, so labels, numbers, charts and captions line up across a row. */
+.prooftile { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 4px; align-content: start; }
+.prooftile figcaption .good, .prooftile figcaption .bad { display: block; }
+.prooftile .pv { font: 800 56px/1 var(--f-display); letter-spacing: -0.02em; margin-top: 6px; color: var(--ink); }
+.prooftile .pw { font-size: 17px; font-weight: 500; }
+.prooftile figcaption { font: 500 12.5px/1.3 var(--f-mono); margin-top: auto; }
+.units { display: grid; grid-template-columns: repeat(auto-fill, 9px); gap: 3px; margin: 12px 0 10px; align-self: start; align-content: start; }
+.units i { width: 9px; height: 9px; border-radius: 2px; background: var(--teal); opacity: 0.4; }
+.units.big { grid-template-columns: repeat(auto-fill, 22px); gap: 5px; }
+.units.big i { width: 22px; height: 22px; border-radius: 4px; }
+.units i.x { background: var(--accent); opacity: 1; }
+.proofkey { margin: 0; }
+.proofkey .pk-ok::before { background: var(--teal); opacity: 0.4; border: 0; border-radius: 2px; }
+.proofkey .pk-bad::before { background: var(--accent); border: 0; border-radius: 2px; }
+.proofkey .pk-note::before { display: none; }
+.startbar .seg.modeswitch button { padding: 9px 12px; font-size: 13px; }
+.debugtag { border: 0; cursor: pointer; text-transform: none; }
 
 .kbd { font: 500 12px/1 var(--f-mono); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 3px 6px; background: var(--card); }
 .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 6px; font: 500 14px/1.2 var(--f-mono); z-index: 100; }

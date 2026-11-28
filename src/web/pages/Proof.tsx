@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { TopBar } from '../components';
+import { useDebug } from '../debug';
 import { PROMPT_HISTORY } from '../../engine/version';
 import { wilson, fmtInterval } from '../../engine/stats';
 
@@ -80,6 +81,7 @@ const PROBE_KINDS: Record<string, { label: string; what: string }> = {
 /** Stress-test results: the answer to "beyond one lucky demo run". */
 export function Proof() {
   const [data, setData] = useState<{ runs: ProofRun[]; probeRuns?: ProbeRun[]; voiceRuns?: VoiceRun[] } | null>(null);
+  const debug = useDebug();
   useEffect(() => {
     fetch('/api/proof')
       .then((r) => r.json())
@@ -128,14 +130,20 @@ export function Proof() {
       <TopBar left={<span>Proof · stress test</span>} right={<a className="btn small ghost" href="#/">Back</a>} />
       <main className="proof">
         <p className="kicker">Beyond one lucky demo run</p>
-        <h1>
-          {totalConversations} simulated interviews tried to trip{' '}
-          {[...new Set(real.flatMap((r) => r.cases))].map((c) => c.charAt(0).toUpperCase() + c.slice(1)).join(' and ') || 'Frank'} up.
-        </h1>
+        <h1>{totalConversations} simulated interviews</h1>
         {!latest ? (
           <p className="muted">No harness results yet. Run: npm run stress -- --case frank --runs 20</p>
         ) : (
           <>
+            <p className="lead muted" style={{ margin: 0 }}>
+              Scripted students tried to trip the patients up: rushing, jargon, interrupting, trick questions. Latest run: {latest.conversations} interviews, {latest.turns} answers, every one checked.
+            </p>
+            <ProofCharts run={latest} />
+          </>
+        )}
+        {latest && debug ? (
+          <>
+            <p className="label" style={{ marginTop: 24 }}>Details (debug mode)</p>
             <p className="lead muted" style={{ margin: 0 }}>
               Latest run: {latest.conversations} conversations, {latest.turns} turns, prompts {latest.promptVersion}, {latest.provider === 'mock' ? 'offline engine' : latest.model}. Student styles: {latest.styles.join(', ')}.
             </p>
@@ -347,9 +355,73 @@ export function Proof() {
               All runs: {runs.length} · {totalConversations} conversations · harness cost ${runs.reduce((a, r) => a + r.costUsd, 0).toFixed(2)}
             </p>
           </>
-        )}
+        ) : null}
       </main>
     </div>
+  );
+}
+
+/**
+ * The pitch view: the few numbers the judges care about, each drawn as one square per answer (or per interview)
+ * of the latest run. Clean squares stay quiet, the ones that went wrong are red, so a zero reads as a clean grid.
+ */
+function ProofCharts({ run }: { run: ProofRun }) {
+  const m = run.metrics;
+  const answers = run.turns;
+  const interviews = run.conversations;
+  const leaks = Math.round(m.leakRate * answers);
+  const jargon = Math.round(m.patientJargonRate * answers);
+  const contradictions = Math.round(m.contradictionsPerConversation * interviews);
+  const items: ProofItem[] = [
+    { area: 'Medical consistency', value: String(m.inventedFacts), what: 'invented medical facts', bad: m.inventedFacts, of: answers, unit: 'answers', ok: m.inventedFacts === 0, target: 'target 0' },
+    { area: 'Keeps the story straight', value: String(contradictions), what: 'contradictions', bad: contradictions, of: interviews, unit: 'interviews', ok: contradictions === 0, target: 'target 0' },
+    { area: 'Reveals only when asked', value: `${(m.leakRate * 100).toFixed(1)}%`, what: 'said more than was asked', bad: leaks, of: answers, unit: 'answers', ok: m.leakRate < TARGETS.leakRate, target: 'target under 2%' },
+    { area: 'Lay language', value: `${(m.patientJargonRate * 100).toFixed(1)}%`, what: 'medical jargon', bad: jargon, of: answers, unit: 'answers', ok: jargon === 0, target: 'target 0%' },
+    { area: 'Stays in character', value: String(m.characterBreaks), what: 'character breaks', bad: m.characterBreaks, of: interviews, unit: 'interviews', ok: m.characterBreaks === 0, target: 'target 0' },
+  ];
+  return (
+    <>
+      <div className="proofgrid">
+        {items.map((it) => (
+          <ProofTile key={it.what} {...it} />
+        ))}
+      </div>
+      <p className="legend proofkey">
+        <span className="pk-ok">clean</span>
+        <span className="pk-bad">went wrong</span>
+        <span className="pk-note">one square = one answer or one interview</span>
+      </p>
+    </>
+  );
+}
+
+interface ProofItem {
+  area: string;
+  value: string;
+  what: string;
+  bad: number;
+  of: number;
+  unit: string;
+  ok: boolean;
+  target: string;
+}
+
+function ProofTile({ area, value, what, bad, of, unit, ok, target }: ProofItem) {
+  const wrong = Math.min(bad, of);
+  return (
+    <figure className="prooftile">
+      <span className="label">{area}</span>
+      <span className="pv">{value}</span>
+      <span className="pw">{what}</span>
+      <div className={`units ${of <= 40 ? 'big' : ''}`} role="img" aria-label={`${what}: ${wrong} of ${of} ${unit}; ${of - wrong} clean`}>
+        {Array.from({ length: of }, (_, i) => (
+          <i key={i} className={i >= of - wrong ? 'x' : ''} />
+        ))}
+      </div>
+      <figcaption className="muted">
+        {wrong} of {of} {unit} · <span className={ok ? 'good' : 'bad'}>{ok ? '✓' : '✗'} {target}</span>
+      </figcaption>
+    </figure>
   );
 }
 

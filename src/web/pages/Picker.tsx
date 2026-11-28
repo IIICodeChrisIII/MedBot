@@ -4,10 +4,24 @@ import { Face, TopBar } from '../components';
 import { STATIONS, isStation } from '../../engine/station';
 import { GoalChip } from './Learn';
 import { prewarmVoice } from '../voice';
-import { faceWanted, setFaceWanted } from '../face';
+import { setFaceWanted } from '../face';
+import { useDebug } from '../debug';
 import '../peer.css';
 
 const AREA_ORDER = ['neuroscience', 'dementia', 'cardiology', 'general_medicine'];
+
+/** How the student talks to the patient. Video (voice plus the live face) is the default; voice and text are fallbacks. */
+type Mode = 'video' | 'voice' | 'text';
+const MODE_KEY = 'medbot.mode';
+const MODES: { id: Mode; label: string; start: string }[] = [
+  { id: 'video', label: 'Video', start: 'Start video interview' },
+  { id: 'voice', label: 'Voice only', start: 'Start voice interview' },
+  { id: 'text', label: 'Text only', start: 'Start text interview' },
+];
+function savedMode(): Mode {
+  const m = localStorage.getItem(MODE_KEY);
+  return m === 'voice' || m === 'text' ? m : 'video';
+}
 
 export function Picker() {
   const [presets, setPresets] = useState<Preset[]>([]);
@@ -18,9 +32,10 @@ export function Picker() {
     const s = localStorage.getItem('medbot.station');
     return isStation(s) ? s : 'practice';
   });
-  const [mode, setMode] = useState<'voice' | 'text'>(() => (localStorage.getItem('frank.mode') as 'voice' | 'text') ?? 'text');
+  const [mode, setMode] = useState<Mode>(savedMode);
+  // Team-only switches, shown and used only in debug mode: the pitch always runs the full voice model, online.
+  const debug = useDebug();
   const [mini, setMini] = useState(() => localStorage.getItem('frank.mini') === '1');
-  const [face, setFace] = useState(faceWanted);
   const [mock, setMock] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -29,9 +44,8 @@ export function Picker() {
     api.presets().then(setPresets).catch((e) => setErr(String(e)));
     api.config().then(setConfig).catch(() => undefined);
   }, []);
-  useEffect(() => localStorage.setItem('frank.mode', mode), [mode]);
+  useEffect(() => localStorage.setItem(MODE_KEY, mode), [mode]);
   useEffect(() => localStorage.setItem('frank.mini', mini ? '1' : '0'), [mini]);
-  useEffect(() => setFaceWanted(face), [face]);
   useEffect(() => localStorage.setItem('medbot.station', station), [station]);
 
   const areas = useMemo(() => {
@@ -71,18 +85,24 @@ export function Picker() {
   }
 
   const offlineOnly = config?.provider.kind === 'mock';
-  const voiceOk = !!config?.realtime.available && !mock;
+  const useMock = (debug && mock) || offlineOnly;
+  const voiceOk = !!config?.realtime.available && !useMock;
+  const videoOk = voiceOk && !!config?.avatar?.available;
+  // What Start will really open: video falls back to voice without a face key, voice to text without a voice key.
+  const effective: Mode = !config ? mode : mode === 'video' && !videoOk ? (voiceOk ? 'voice' : 'text') : mode === 'voice' && !voiceOk ? 'text' : mode;
   // Voice: ask for the microphone while the student is still choosing, so Start connects without a permission pause.
   useEffect(() => {
-    if (mode === 'voice' && voiceOk) prewarmVoice();
-  }, [mode, voiceOk]);
+    if (effective !== 'text' && voiceOk) prewarmVoice();
+  }, [effective, voiceOk]);
 
   async function start() {
     setBusy(true);
     setErr(null);
     try {
-      const realtimeModel = mini ? 'gpt-realtime-2.1-mini' : config?.realtime.defaultModel;
-      const s = await api.start({ presetId: sel, mode: voiceOk ? mode : 'text', mock: mock || offlineOnly, realtimeModel, station });
+      const realtimeModel = debug && mini ? 'gpt-realtime-2.1-mini' : config?.realtime.defaultModel;
+      // The interview page reads this to decide whether to open the face (each face minute uses the Anam allowance).
+      setFaceWanted(effective === 'video');
+      const s = await api.start({ presetId: sel, mode: effective === 'text' ? 'text' : 'voice', mock: useMock, realtimeModel, station });
       go(`interview/${s.id}`);
     } catch (e) {
       setErr((e as Error).message);
@@ -93,7 +113,7 @@ export function Picker() {
   return (
     <div className="page">
       <TopBar
-        left={<span className="hide-sm">Virtual interview patient · HackaTUM 2026</span>}
+        left={<span className="hide-sm">Virtual interview patient</span>}
         right={
           <>
             <GoalChip />
@@ -166,7 +186,7 @@ export function Picker() {
               </div>
               <p className="say">“{p.openingLine}”</p>
               <p className="meta">{p.blurb}</p>
-              <p className="meta">Voice: {p.voice}</p>
+              {debug ? <p className="meta">Voice: {p.voice}</p> : null}
             </button>
           ))}
         </div>
@@ -181,41 +201,46 @@ export function Picker() {
         </div>
 
         <div className="startbar">
-          <div className="seg" role="group" aria-label="Mode">
-            <button aria-pressed={mode === 'voice'} onClick={() => setMode('voice')} disabled={!config?.realtime.available}>Voice</button>
-            <button aria-pressed={mode === 'text'} onClick={() => setMode('text')}>Text</button>
-          </div>
-          {mode === 'voice' ? (
-            <label className="check">
-              <input type="checkbox" checked={mini} onChange={(e) => setMini(e.target.checked)} /> cheaper voice model (rehearsal)
-            </label>
-          ) : null}
-          {mode === 'voice' && config?.avatar?.available ? (
-            <label className="check" title="Live, lip-synced face for the patient. Every minute uses the team's small Anam allowance: keep it off except for the presentation.">
-              <input type="checkbox" checked={face} onChange={(e) => setFace(e.target.checked)} /> patient face (uses avatar minutes, save for the demo)
-            </label>
-          ) : null}
-          <label className="check" title="Deterministic offline patient, no API calls">
-            <input type="checkbox" checked={mock || offlineOnly} disabled={offlineOnly} onChange={(e) => setMock(e.target.checked)} /> offline mode
-          </label>
-          <span className="grow" />
-          <span className="label hide-sm">{config ? `${config.provider.kind === 'mock' ? 'offline' : config.provider.model} · prompts ${config.promptVersion}` : ''}</span>
           <button className="btn primary big" onClick={start} disabled={busy || visiblePresets.length === 0}>
-            {busy ? 'Starting…' : 'Start interview'}
+            {busy ? 'Starting…' : MODES.find((m) => m.id === effective)!.start}
           </button>
+          <div className="seg tiny modeswitch" role="group" aria-label="How you talk to the patient">
+            {MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                aria-pressed={effective === m.id}
+                onClick={() => setMode(m.id)}
+                disabled={!!config && (m.id === 'video' ? !videoOk : m.id === 'voice' ? !voiceOk : false)}
+                title={m.id === 'video' ? 'Talk out loud and see the patient’s face' : m.id === 'voice' ? 'Talk out loud, no face' : 'Type your questions'}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          {debug ? (
+            <>
+              <span className="grow" />
+              {effective !== 'text' ? (
+                <label className="check">
+                  <input type="checkbox" checked={mini} onChange={(e) => setMini(e.target.checked)} /> cheaper voice model (rehearsal)
+                </label>
+              ) : null}
+              <label className="check" title="Deterministic offline patient, no API calls">
+                <input type="checkbox" checked={useMock} disabled={offlineOnly} onChange={(e) => setMock(e.target.checked)} /> offline mode
+              </label>
+              <span className="label hide-sm">{config ? `${config.provider.kind === 'mock' ? 'offline' : config.provider.model} · prompts ${config.promptVersion}` : ''}</span>
+            </>
+          ) : null}
         </div>
-        <a className="peerpromo" href="#/together">
-          <span>
-            <b>New: practice with a real person.</b>
-            <span className="muted">Pair up with another student online now. One plays the patient from a role card, one takes the history; the AI coaches and scores you both.</span>
-          </span>
-          <span className="btn teal">Find a partner →</span>
-        </a>
-        {mode === 'voice' && !voiceOk ? <div className="notice">Voice needs the API key and online mode. Text mode always works.</div> : null}
+        {debug && effective === 'video' ? <p className="muted" style={{ fontSize: 14, margin: 0 }}>Video uses the team's Anam minutes for as long as the interview is open. Rehearse with Voice only.</p> : null}
+        {config && mode !== 'text' && !voiceOk ? <div className="notice">Voice needs the API key and online mode. Text always works.</div> : null}
         {err ? <div className="notice err">{err}</div> : null}
-        <p className="muted hide-sm" style={{ fontSize: 14 }}>
-          Demo keys: <span className="kbd">F8</span> open board window · <span className="kbd">F9</span> reset to this screen
-        </p>
+        {debug ? (
+          <p className="muted hide-sm" style={{ fontSize: 14 }}>
+            Demo keys: <span className="kbd">F8</span> open board window · <span className="kbd">F9</span> reset to this screen · <span className="kbd">F10</span> theme · type “debug” to leave debug mode
+          </p>
+        ) : null}
       </main>
     </div>
   );
