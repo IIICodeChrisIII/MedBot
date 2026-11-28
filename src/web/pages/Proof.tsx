@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { TopBar } from '../components';
+import { PROMPT_HISTORY } from '../../engine/version';
 
 export interface ProofRun {
   file: string;
@@ -104,6 +105,18 @@ export function Proof() {
                     <span key={x.v}>{x.v}</span>
                   ))}
                 </div>
+                <details style={{ marginTop: 12 }}>
+                  <summary className="label" style={{ cursor: 'pointer' }}>
+                    What changed in each version (fixes driven by these runs)
+                  </summary>
+                  <ul style={{ fontSize: 15, margin: '8px 0 0', paddingLeft: 20 }}>
+                    {PROMPT_HISTORY.map((h) => (
+                      <li key={h.version}>
+                        <b className="mono">{h.version}</b> {h.change}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               </div>
             ) : null}
             <table className="score">

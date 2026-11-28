@@ -33,6 +33,14 @@ live **board** for the judges. Presenter A talks to the judges; presenter B wear
 - **Everything fails**: **Past sessions** → **Replay** the rehearsal session on the board, or play the backup video.
 - **Stuck**: F9 resets everything and returns to the picker.
 
+## Extras if there is time or a judge asks
+- **Examination**: "May I listen to your chest?" shows a findings card (BP, heart, lungs, ECG); Frank just says
+  "Go ahead." He never invents results.
+- **Face**: the patient's face on the student view and the board follows his mood (guarded, relaxed, irritated,
+  frightened) and moves its mouth while he talks.
+- **New patient in minutes**: "New patient" on the picker. Type a two-line brief, about 40 s later there is a
+  full case to edit, validate, stress-test with three simulated students, and interview.
+
 ## Things to say if asked
 - *How does it avoid making things up?* The voice model never sees a fact until our rules unlock it (recall
   tool). After every answer a ledger checks what he said against the case; contradictions are corrected next turn.
