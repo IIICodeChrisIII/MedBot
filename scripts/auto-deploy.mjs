@@ -139,6 +139,10 @@ async function main() {
     fs.mkdirSync(dir);
     // Relative path: Git Bash's GNU tar reads "C:\..." as a remote host.
     if (step('unpack', 'tar', ['-xf', path.relative(dir, tar)], dir) == null) return;
+    // vercel.json names api/index.js, which is git-ignored: build it like `npm run build:api` before uploading.
+    const buildApi = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).scripts['build:api'].split(/\s+/);
+    if (buildApi[0] !== 'esbuild') return say(`unexpected build:api script: ${buildApi.join(' ')}`);
+    if (step('build api', node, [path.join(root, 'node_modules/esbuild/bin/esbuild'), ...buildApi.slice(1)], dir) == null) return;
     fs.mkdirSync(path.join(dir, '.vercel'), { recursive: true });
     fs.copyFileSync(path.join(root, '.vercel/project.json'), path.join(dir, '.vercel/project.json'));
     const out = step('vercel deploy --prod', node, [path.join(root, 'node_modules/vercel/dist/vc.js'), 'deploy', '--prod', '--yes', '--cwd', dir], root);
