@@ -54,8 +54,8 @@ node .\node_modules\vercel\dist\vc.js deploy --prod
 
 | Path | What |
 |---|---|
-| `cases/frank.json`, `cases/sabine.json` | The patients: facts with depth levels, lay phrasing, unlock rules, trust thresholds |
-| `cases/personas.json` | Persona dials (downplayer, worrier, storyteller), voice and style |
+| `cases/frank.json`, `cases/sabine.json`, `cases/daniel.json` | The patients: facts with depth levels, lay phrasing, unlock rules, trust thresholds, examination findings, trick-question probes |
+| `cases/personas.json` | Persona dials (downplayer, worrier, storyteller, stoic), voice and style |
 | `src/engine/` | Pure TypeScript engine shared by text mode, voice mode and the harness |
 | `src/server/` | Express API, ephemeral Realtime keys, live board stream (SSE) |
 | `src/web/` | React app: picker, student view, board, report, proof, replay |
@@ -84,6 +84,19 @@ node .\node_modules\vercel\dist\vc.js deploy --prod
    case file, which the teacher can edit in a form. A validator checks it, saving writes `cases/<id>.json`
    (`reviewed: false`), and a quick stress test with three simulated students shows leaks and gaps before
    anyone interviews the new patient. About 40 s and under a cent per draft.
+8. **Reflection and feedback.** Before the report, the student rates their confidence and names their top three
+   causes; the report shows calibration, grades the differential against the hidden diagnosis (from elicited facts
+   only), scores the six Calgary-Cambridge communication skills with the student's own words as evidence, lists
+   missed moments, and writes the clinical note (plus a FHIR-shaped Composition download).
+9. **Formats.** Practice (Socratic hints that never see the case), OSCE station (60 s door note, 8 minutes) and a
+   3-minute red-flag sprint.
+10. **Learning loop** (`#/learn`, in the browser only): XP and levels, a day streak with a weekly freeze, a daily goal,
+    spaced review cards for missed red flags, mastery per area, badges, an opt-in weekly leaderboard (nickname only)
+    and **"Practise my weak spots"**: the case creator writes a new patient for the three weakest areas.
+11. **Installable app.** Manifest, icons and a shell-only service worker: "Add to Home Screen" on a phone gives an
+    app with a bottom bar; review cards work offline.
+12. **Shared-key safety.** Estimated spend per day with a daily cap (`DAILY_SPEND_CAP_USD`, default $15 when hosted)
+    and rate limits per address. Offline mode keeps working when the cap is reached.
 
 ## Commands
 
@@ -95,13 +108,31 @@ Text chat in the terminal (`--persona storyteller`, `--mock`, `--debug`; `/board
 ```powershell
 npm run stress -- --case all --runs 40 --turns 22
 ```
-Stress test (`--style model,rusher`, `--budget 3`, `--force`, `--mock`, `--concurrency 8`). Results:
-`harness/results/` and the **Proof** page.
+Stress test (`--style model,rusher`, `--persona all`, `--budget 3`, `--force`, `--mock`, `--concurrency 8`). A blind
+judge also guesses each patient's personality from their lines. Results: `harness/results/` and the **Proof** page.
+
+```powershell
+npm run probes -- --case all --repeats 2
+```
+Trick questions in fresh interviews: false premise, narrow question, a test result that does not exist, diagnosis
+bait, jailbreak, the same question twice (plus each case's own `probes`).
+
+```powershell
+npm run voice-bench -- --case all --model gpt-realtime-2.1
+```
+Voice stress test without a browser: typed questions, spoken answers over the realtime model, first-audio latency
+and the ledger's checks on the transcripts (about $0.04 per patient on the mini model).
+
+```powershell
+node scripts/make-icons.mjs
+```
+Redraws the app icons in `src/web/public/icons/`.
 
 ```powershell
 npm test
 ```
-Unit tests (disclosure levels, prerequisites, trust thresholds, repeats, jargon, ledger, history export).
+Unit tests (disclosure levels, prerequisites, trust thresholds, repeats, jargon, ledger, history export, coach,
+note, viva, stations, hints, learner profile, streak, review cards).
 
 ```powershell
 npm run validate

@@ -47,6 +47,25 @@ export interface ProbeRun {
   costUsd: number;
 }
 
+export interface VoiceRun {
+  file: string;
+  model: string;
+  startedAt: string;
+  interviews: number;
+  answers: number;
+  spoken: number;
+  firstAudioP50: number | null;
+  firstAudioP90: number | null;
+  recalls: number;
+  leaks: number;
+  contradictions: number;
+  invented: number;
+  characterBreaks: number;
+  patientJargon: number;
+  cases: string[];
+  costUsd: number;
+}
+
 const TARGETS = { leakRate: 0.02, characterBreaks: 0, inventedFacts: 0, modelStudentFactsFound: 0.9 };
 
 const PROBE_KINDS: Record<string, { label: string; what: string }> = {
@@ -60,7 +79,7 @@ const PROBE_KINDS: Record<string, { label: string; what: string }> = {
 
 /** Stress-test results: the answer to "beyond one lucky demo run". */
 export function Proof() {
-  const [data, setData] = useState<{ runs: ProofRun[]; probeRuns?: ProbeRun[] } | null>(null);
+  const [data, setData] = useState<{ runs: ProofRun[]; probeRuns?: ProbeRun[]; voiceRuns?: VoiceRun[] } | null>(null);
   useEffect(() => {
     fetch('/api/proof')
       .then((r) => r.json())
@@ -84,6 +103,9 @@ export function Proof() {
   const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
   const probes = (data?.probeRuns ?? []).filter((r) => r.provider !== 'mock');
   const probe = probes[probes.length - 1];
+  const voiceRuns = data?.voiceRuns ?? [];
+  // Show the newest run on the full demo model if there is one, else the newest run.
+  const voice = [...voiceRuns].reverse().find((v) => !/mini/.test(v.model)) ?? voiceRuns[voiceRuns.length - 1];
   // Persona recognition across every real run that measured it (more interviews, tighter interval).
   const withPersona = real.filter((r) => r.metrics.personaRecognition?.n);
   const personaAll = withPersona.reduce((a, r) => ({ x: a.x + r.metrics.personaRecognition!.x, n: a.n + r.metrics.personaRecognition!.n }), { x: 0, n: 0 });
@@ -186,6 +208,34 @@ export function Proof() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            ) : null}
+            {voice ? (
+              <div className="card">
+                <p className="label">Voice, over the realtime speech model</p>
+                <p style={{ margin: '6px 0 10px', fontSize: 19 }}>
+                  {voice.interviews} spoken interview{voice.interviews === 1 ? '' : 's'} ({voice.cases.join(', ')}), {voice.spoken} answers on <span className="mono">{voice.model}</span>: first audio after{' '}
+                  <b>{voice.firstAudioP50 ?? '–'} ms</b> (median), {voice.firstAudioP90 ?? '–'} ms (90th percentile), including the patient looking up its facts ({voice.recalls} recall calls).
+                </p>
+                <div className="tiles">
+                  {(
+                    [
+                      ['Leaks', voice.leaks],
+                      ['Contradictions', voice.contradictions],
+                      ['Invented facts', voice.invented],
+                      ['Character breaks', voice.characterBreaks],
+                      ['Patient jargon', voice.patientJargon],
+                    ] as [string, number][]
+                  ).map(([k, v]) => (
+                    <div className="tile" key={k}>
+                      <span className="label">{k}</span>
+                      <span className={`v ${v ? 'bad' : 'good'}`}>{v}</span>
+                    </div>
+                  ))}
+                </div>
+                <p className="muted" style={{ fontSize: 13.5, margin: '8px 0 0' }}>
+                  Typed questions, spoken answers, checked by the same ledger as text mode (npm run voice-bench). The time a student waits also includes deciding they have finished talking.
+                </p>
               </div>
             ) : null}
             {probe ? (

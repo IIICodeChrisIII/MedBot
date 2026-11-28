@@ -16,7 +16,8 @@
     "test": "vitest run",
     "dev:watch": "tsx watch --clear-screen=false src/server/main.ts",
     "build:api": "esbuild src/server/vercel-entry.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=api/index.js",
-    "probes": "tsx harness/probes.ts"
+    "probes": "tsx harness/probes.ts",
+    "voice-bench": "tsx harness/voice-bench.ts"
   },
   "engines": {
     "node": ">=22"
