@@ -43,7 +43,8 @@ for (const c of cases) if (!reg.cases.has(c)) throw new Error(`unknown case ${c}
 
 // ---------------------------------------------------------------- budget
 const price = TEXT_PRICES[llm.model] ?? TEXT_PRICES['gpt-5-mini']!;
-const perTurn = (11_000 * price.input + 600 * price.output) / 1e6; // gate + patient + ledger + student
+// gate + patient + ledger + student; about half the input is served from the prompt cache (measured on v3: ~$0.016/conversation)
+const perTurn = (5_500 * price.input + 5_500 * price.cached + 600 * price.output) / 1e6;
 const perConv = perTurn * maxTurns + (9_000 * price.input + 600 * price.output) / 1e6; // + judge
 const estimate = llm.kind === 'mock' ? 0 : perConv * runs;
 console.log(`harness: ${runs} conversations × ≤${maxTurns} turns · cases ${cases.join(',')} · styles ${styles.join(',')} · ${llm.kind} (${llm.model}) · prompts ${PROMPT_VERSION}`);

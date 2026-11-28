@@ -42,6 +42,7 @@ export function Picker() {
         right={
           <>
             <button className="btn small ghost" onClick={openBoardWindow}>Board window ↗</button>
+            <a className="btn small ghost" href="#/create">New patient</a>
             <a className="btn small ghost" href="#/sessions">Past sessions</a>
             <a className="btn small ghost" href="#/proof">Proof</a>
           </>

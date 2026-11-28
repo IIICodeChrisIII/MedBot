@@ -182,6 +182,8 @@ export async function checkUtterance(
       } else if (cl.kind === 'invented_medical' || cl.kind === 'contradiction') {
         // A quote that matches any approved phrasing of a fact is by design, not a contradiction.
         if (matchesApproved(args.case, cl.quote, cl.factId)) continue;
+        // "No, I don't take hormone tablets" denies something not in the case: that is the negatives rule, not an invention.
+        if (cl.kind === 'invented_medical' && /\b(no|not|never|don'?t|do not|haven'?t|didn'?t|none|nothing)\b/i.test(cl.quote)) continue;
         // Never let a correction reveal a locked level.
         const safe = cl.correction && !revealsLocked(args.case, cl.correction, args.allowed) ? cl.correction : undefined;
         const type = cl.kind === 'invented_medical' ? 'invented' : 'contradiction';

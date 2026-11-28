@@ -32,6 +32,8 @@ export interface StructuredRequest<T> {
   schema: z.ZodType<T>;
   name: string;
   maxOutputTokens?: number;
+  /** Per-request timeout (default 30 s). Long generations such as case drafting need more. */
+  timeoutMs?: number;
   mock: () => T;
 }
 
@@ -113,12 +115,12 @@ export class OpenAIProvider implements LLM {
     return e === undefined ? {} : { reasoning: { effort: e } };
   }
 
-  private async call(body: Record<string, unknown>): Promise<any> {
+  private async call(body: Record<string, unknown>, timeoutMs = 30_000): Promise<any> {
     await this.ready;
     const cands = effortCandidates(this.model);
     for (;;) {
       try {
-        return await this.client.responses.create({ model: this.model, ...this.reasoningParam(), ...body });
+        return await this.client.responses.create({ model: this.model, ...this.reasoningParam(), ...body }, { timeout: timeoutMs, maxRetries: timeoutMs > 30_000 ? 0 : 2 });
       } catch (err: any) {
         const msg = String(err?.message ?? err);
         if (err?.status === 400 && /reasoning|effort/i.test(msg) && this.effortIdx < cands.length - 1) {
@@ -147,7 +149,7 @@ export class OpenAIProvider implements LLM {
       text: { format: zodTextFormat(req.schema as any, req.name) },
       max_output_tokens: req.maxOutputTokens ?? 1200,
       store: false,
-    });
+    }, req.timeoutMs);
     const raw = outputText(res);
     let data: T;
     try {

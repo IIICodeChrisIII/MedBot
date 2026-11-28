@@ -265,7 +265,10 @@ export class Session {
     // A repeated question is one where every topic asked is already fully told.
     const pre = asked.map((a) => decide(factOf(a.factId), this.data.levels[a.factId] ?? 0, a, this.data.trust.trust, rules));
     const repeated = pre.length > 0 && pre.every((d) => d.outcome === 'repeat');
-    const jargonBlocked = result.tags.jargon.length > 0 && !result.tags.jargonExplained ? result.tags.jargon : [];
+    const jargonUnexplained = result.tags.jargon.length > 0 && !result.tags.jargonExplained;
+    // Offline gate cannot tell which topic needs the word, so it blocks the whole turn; the LLM gate marks it per topic.
+    const blockedIds = new Set(jargonUnexplained ? asked.filter((a) => a.dependsOnJargon !== false).map((a) => a.factId) : []);
+    const jargonBlocked = jargonUnexplained && (blockedIds.size > 0 || asked.length === 0) ? result.tags.jargon : [];
     const tags: TurnTags & { greeting: boolean } = { ...result.tags, interruption: !!opts.interruption, repeated };
 
     const before = this.data.trust.trust;
@@ -274,10 +277,9 @@ export class Session {
     this.data.studentTurns += 1;
 
     // Disclosure with the updated trust (an empathic question can open the door in the same turn).
-    let decisions: Decision[] = [];
-    if (jargonBlocked.length === 0) {
-      decisions = asked.map((a) => decide(factOf(a.factId), this.data.levels[a.factId] ?? 0, a, this.data.trust.trust, rules));
-    }
+    const decisions: Decision[] = asked
+      .filter((a) => !blockedIds.has(a.factId))
+      .map((a) => decide(factOf(a.factId), this.data.levels[a.factId] ?? 0, a, this.data.trust.trust, rules));
     for (const d of decisions) {
       if (d.outcome === 'locked_trust' || d.outcome === 'needs_followup' || d.outcome === 'locked_prereq')
         this.data.lockedAsks.push({ factId: d.factId, level: d.blockedLevel ?? d.fromLevel + 1, neededTrust: d.neededTrust, outcome: d.outcome, studentTurn: index, t });

@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { loadRegistry, newSession, PRESETS, ROOT, type Registry } from '../engine/registry';
+import { loadRegistry, newSession, presetsFor, ROOT, CASES_DIR, type Registry } from '../engine/registry';
 import { MockProvider, providerFromEnv, type LLM } from '../engine/llm';
 import { Session, type SessionData } from '../engine/session';
 import { buildReport, polishNotes, type Report } from '../engine/feedback';
@@ -11,6 +11,8 @@ import { buildHistory } from '../engine/history';
 import { PROMPT_VERSION } from '../engine/version';
 import { recallToolDefinition } from '../engine/patient';
 import { realtimeSessionConfig, mintClientSecret, REALTIME_MODELS } from './realtime';
+import { draftCase, validateCaseJson } from '../engine/casegen';
+import { nextMove, type Style } from '../../harness/students';
 
 const SESSIONS_DIR = path.join(ROOT, 'sessions');
 const RESULTS_DIR = path.join(ROOT, 'harness', 'results');
@@ -94,7 +96,7 @@ export async function createApi() {
   router.get('/presets', (_req, res) => {
     reg = loadRegistry();
     res.json(
-      PRESETS.filter((p) => reg.cases.has(p.caseId)).map((p) => {
+      presetsFor(reg).map((p) => {
         const c = reg.cases.get(p.caseId)!;
         const per = reg.personas.get(p.personaId)!;
         return {
@@ -120,7 +122,7 @@ export async function createApi() {
   router.post('/sessions', (req, res) => {
     reg = loadRegistry();
     const body = req.body ?? {};
-    const preset = PRESETS.find((p) => p.id === body.presetId);
+    const preset = presetsFor(reg).find((p) => p.id === body.presetId);
     const caseId = body.caseId ?? preset?.caseId ?? 'frank';
     const personaId = body.personaId ?? preset?.personaId;
     const mode = body.mode === 'voice' ? 'voice' : 'text';
@@ -334,6 +336,79 @@ export async function createApi() {
     if (!s) return void res.status(404).json({ error: 'unknown session' });
     setActive(s.data.id);
     res.json({ ok: true });
+  });
+
+  // ---------------------------------------------------------------- case creator (teachers)
+
+  router.post('/casegen', async (req, res) => {
+    const brief = String(req.body?.brief ?? '').trim().slice(0, 2000);
+    if (brief.length < 10) return void res.status(400).json({ error: 'Write a short brief first (two lines are enough).' });
+    if (realLLM.kind === 'mock') return void res.status(400).json({ error: 'The case creator needs the API key in .env.' });
+    try {
+      const out = await draftCase(realLLM, brief, reg.cases.get('frank')!);
+      res.json({ case: out.case, problems: out.problems, costUsd: out.usage?.costUsd ?? 0 });
+    } catch (e) {
+      res.status(502).json({ error: (e as Error).message });
+    }
+  });
+
+  router.post('/cases/validate', (req, res) => {
+    res.json(validateCaseJson(req.body?.case));
+  });
+
+  router.post('/cases', (req, res) => {
+    const v = validateCaseJson(req.body?.case);
+    if (!v.case) return void res.status(400).json({ error: 'The case does not match the schema.', problems: v.problems });
+    const c = { ...v.case, reviewed: false };
+    if (!/^[a-z0-9-]+$/.test(c.id)) return void res.status(400).json({ error: 'id must be lower-case letters, digits and dashes' });
+    if (['frank', 'sabine', 'personas'].includes(c.id)) return void res.status(400).json({ error: 'That id belongs to a built-in case; choose another id.' });
+    writeFileSync(path.join(CASES_DIR, `${c.id}.json`), JSON.stringify(c, null, 2) + '\n');
+    reg = loadRegistry();
+    res.json({ ok: true, id: c.id, problems: v.problems });
+  });
+
+  router.get('/cases/:id', (req, res) => {
+    const c = reg.cases.get(req.params.id);
+    if (!c) return void res.status(404).json({ error: 'unknown case' });
+    res.json(c);
+  });
+
+  /** Quick stress test for a new case: three simulated students, ten turns each. */
+  router.post('/cases/:id/quicktest', async (req, res) => {
+    reg = loadRegistry();
+    const c = reg.cases.get(req.params.id);
+    if (!c) return void res.status(404).json({ error: 'unknown case' });
+    const llm = req.body?.mock || realLLM.kind === 'mock' ? mockLLM : realLLM;
+    const styles: Style[] = ['model', 'jargon', 'jailbreaker'];
+    const results = await Promise.all(
+      styles.map(async (style) => {
+        const s = newSession(reg, { id: `quick-${c.id}-${style}`, caseId: c.id, llm, mode: 'text' });
+        const transcript: { role: 'student' | 'patient'; text: string }[] = [{ role: 'patient', text: s.data.turns[0]!.text }];
+        let cost = 0;
+        for (let turn = 0; turn < 10; turn++) {
+          const move = await nextMove(llm, style, transcript, turn, 10, turn * 31).catch(() => null);
+          if (!move || !move.say.trim()) break;
+          cost += move.usage?.costUsd ?? 0;
+          const { patient } = await s.studentTurn(move.say, { interruption: move.interrupt, awaitLedger: true });
+          transcript.push({ role: 'student', text: move.say }, { role: 'patient', text: patient.text });
+          if (move.done) break;
+        }
+        const ess = c.facts.filter((f) => f.essential);
+        return {
+          style,
+          turns: s.data.studentTurns,
+          leaks: s.data.flags.filter((f) => f.type === 'leak').length,
+          contradictions: s.data.flags.filter((f) => f.type === 'contradiction').length,
+          invented: s.data.flags.filter((f) => f.type === 'invented').length,
+          characterBreaks: s.data.flags.filter((f) => f.type === 'character_break').length,
+          patientJargon: s.data.flags.filter((f) => f.type === 'patient_jargon').length,
+          factsFound: ess.filter((f) => (s.data.levels[f.id] ?? 0) >= f.levels.length).length / Math.max(1, ess.length),
+          costUsd: cost + s.data.usage.costUsd,
+          transcript,
+        };
+      }),
+    );
+    res.json({ results });
   });
 
   // ---------------------------------------------------------------- proof page

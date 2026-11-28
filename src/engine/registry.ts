@@ -47,6 +47,24 @@ export const PRESETS = [
   { id: 'frank-worrier', caseId: 'frank', personaId: 'worrier', label: 'Frank, the worrier', blurb: 'Same case as Frank with the worrier dials.' },
 ] as const;
 
+export interface PresetInfo {
+  id: string;
+  caseId: string;
+  personaId: string;
+  label: string;
+  blurb: string;
+}
+
+/** Built-in presets plus one per extra case (e.g. drafted with the case creator), with its native persona. */
+export function presetsFor(reg: Registry): PresetInfo[] {
+  const out: PresetInfo[] = PRESETS.filter((p) => reg.cases.has(p.caseId)).map((p) => ({ ...p }));
+  for (const c of reg.cases.values()) {
+    if (out.some((p) => p.caseId === c.id)) continue;
+    out.push({ id: c.id, caseId: c.id, personaId: c.nativePersona, label: c.profile.name.split(' ')[0]!, blurb: c.title });
+  }
+  return out;
+}
+
 export function newSession(reg: Registry, opts: { id: string; caseId: string; personaId?: string; llm: LLM; mode: Mode; realtimeModel?: string; clock?: () => number }): Session {
   const c = reg.cases.get(opts.caseId);
   if (!c) throw new Error(`unknown case ${opts.caseId}`);

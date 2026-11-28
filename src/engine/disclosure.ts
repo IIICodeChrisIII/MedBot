@@ -6,6 +6,8 @@ export interface Ask {
   factId: string;
   /** topic: any question about it. followup: a specific follow-up (amount, duration, "even for blood pressure?"). */
   kind: 'topic' | 'followup';
+  /** The question about this fact only makes sense if you know a jargon word the patient does not know. */
+  dependsOnJargon?: boolean;
 }
 
 export type Outcome = 'unlocked' | 'repeat' | 'locked_trust' | 'needs_followup' | 'locked_prereq';

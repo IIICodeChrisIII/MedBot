@@ -81,7 +81,7 @@ export function snapshotRows(s: BoardSnapshot): BergChip[][] {
 
 export function Speech({ you, said }: { you?: string | null; said: string }) {
   return (
-    <div className="speech">
+    <div className={`speech ${said.length > 170 ? 'long' : ''}`}>
       {you ? <span className="you">You: {you}</span> : null}
       <span className="bub">“{said}”</span>
     </div>
@@ -107,7 +107,7 @@ export function TrustMeter({ trust, thresholds, big }: { trust: number; threshol
       <div className="thresholds">
         {thresholds.map((t, i) => (
           <span key={i} className={trust >= t.trust ? 'met' : ''}>
-            {trust >= t.trust ? '●' : '○'} {t.trust} · {t.label.replace(/"/g, '')}
+            {trust >= t.trust ? `● ${t.trust} · ${t.label.replace(/"/g, '')}` : `○ ${t.trust} · · · ·`}
           </span>
         ))}
       </div>

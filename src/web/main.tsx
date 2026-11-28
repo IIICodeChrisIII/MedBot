@@ -18,6 +18,7 @@ import { Report } from './pages/Report';
 import { Proof } from './pages/Proof';
 import { Sessions } from './pages/Sessions';
 import { Replay } from './pages/Replay';
+import { Create } from './pages/Create';
 
 function App() {
   const route = useHashRoute();
@@ -64,6 +65,9 @@ function App() {
       break;
     case 'sessions':
       el = <Sessions />;
+      break;
+    case 'create':
+      el = <Create />;
       break;
     case 'replay':
       el = <Replay key={id} sessionId={id!} />;
