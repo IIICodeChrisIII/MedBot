@@ -2,6 +2,10 @@
 
 Paste everything below the line into your coding agent (Claude Code, Codex, Cursor) in this repository.
 
+**Status (Sun 29 Nov, early):** items 1–6 of "What is left" are done, see `docs/progress.md` ("finishing the face/pace
+handoff"). The remark was re-verified with the real voice client and server but without audio (no key on that
+machine); the audio run and item 7 (Anam key on Vercel, real headset) still need a human.
+
 ---
 
 You are continuing work on **MedBot** (virtual patient for history-taking practice, HackaTUM 2026, deadline

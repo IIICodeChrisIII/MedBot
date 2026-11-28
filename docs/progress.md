@@ -151,6 +151,8 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   told and the open/closed/ICE trust gains were zeroed. Levels recalled since the previous student turn are now
   ignored when judging a repeat; asking the same thing again later still counts. Test: `tests/voice-repeat.test.ts`.
   Earlier voice runs therefore built trust more slowly than text runs; trust-gated facts should open sooner now.
+- **Docs**: EU AI Act note in the README ("Responsible use": behaviour only, never inferred emotions, Art. 5(1)(f);
+  the transcriber drops most "um/uh", so filler counts run low). Open items for humans are under "Needs a human".
 
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
@@ -175,6 +177,16 @@ were", "She can bring the tablets, I suppose"). Total: 225 real simulated interv
 - Spent so far on the team key (estimate): about $3.50 (harness about $3.25, the rest text, voice and case-creator tests). The cap is unknown.
 
 ## Needs a human (in this order)
+0. **Sun 29 Nov, from the face/pace handoff** (Claude cannot do these):
+   - Put `ANAM_API_KEY` on Vercel if the hosted version should show the face (uses Anam minutes: the free plan has
+     3-minute sessions, 30 minutes a month, one at a time). Without it, voice works and the face stays off.
+   - **Real headset test in Chrome** at http://localhost:5178 on the demo laptop: a rushed question twice (the
+     patient should say "Steady on. One thing at a time."), listen to the new delivery (pauses, hesitation before
+     drinking, no spoken "sigh", no breathless voice before breathing was asked about), check marin / cedar voices.
+   - Optional with the key: `npx tsx harness/pace-audio.ts`, then the fake-microphone run from
+     `docs/handoff-face-pace.md`.
+   - Mention the **EU AI Act** note (README, "Responsible use") to the Avelios mentors: behaviour only, never
+     inferred emotions (Art. 5(1)(f)).
 1. **Headset voice test**: run `docs/voice-test-checklist.md` (about 20 min) and paste the results into the chat.
 2. **Mentor review** of both cases and the exam findings with `docs/case-review.md`; tell Claude what to change.
 3. **Ask Avelios what the key's cap is**, so rehearsals stay inside it.

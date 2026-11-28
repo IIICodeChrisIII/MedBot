@@ -153,6 +153,19 @@ npm run validate
 ```
 Checks every case file against the schema.
 
+## Responsible use (EU AI Act)
+
+- **Behaviour only, never feelings.** Voice mode measures how the student speaks: pace (syllables a second, shown as
+  words a minute), filler words and pauses (`src/engine/delivery.ts`). It never infers how the student feels.
+  Inferring a person's emotions in an education setting is prohibited by the EU AI Act (Art. 5(1)(f), applies since
+  2 Feb 2025), so the report says "you spoke at 290 words a minute", never "you were nervous".
+- The **patient's** mood (guarded, anxious, relaxed...) is a simulated state that follows deterministic trust rules
+  from what the student said; it is not a judgement about the student. In peer roleplay the same applies to the
+  role card's mood cues.
+- Known limit: the transcriber (`gpt-transcribe`) drops most "um" and "uh", so filler counts run low. Pace and
+  pauses come from the browser's own microphone timing and are not affected.
+- This is our reading, not legal advice: to be checked with the Avelios mentors.
+
 ## Models (see docs/openai-notes.md)
 - Text (gate, patient, ledger, harness): `gpt-6-luna`, reasoning effort `none`, picked automatically from
   the models the key allows.
