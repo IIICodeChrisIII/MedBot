@@ -116,12 +116,46 @@ interface Item extends LiveItem {
   playedOut?: boolean;
   /** Patient items: when the realtime server finished the response. */
   doneAt?: number;
+  /** Student items: when the realtime server committed the audio. */
+  committedAt?: number;
 }
 
 /** Fallback speaking rate before we have measured the voice (words per second at speed 1). */
 const DEFAULT_WPS = 2.9;
 /** A transcript that has not arrived after this long no longer holds up the items after it. */
 const STUCK_MS = 7000;
+/** A recall request that takes longer than this is given up: the patient answers vaguely rather than waiting aloud. */
+const RECALL_TIMEOUT_MS = 4000;
+
+const STOP = new Set(['the', 'and', 'but', 'that', 'this', 'with', 'have', 'just', 'what', 'when', 'your', 'about', 'there', 'they', 'were', 'would', 'could', 'really', 'very', 'been', 'from', 'then', 'than', 'some', 'like', 'know', 'well', 'yeah']);
+const wordsOf = (t: string) => t.toLowerCase().replace(/[’']/g, "'").split(/[^a-z0-9']+/).filter(Boolean);
+
+/** Longest run of words that appears in both texts, in the same order. */
+export function longestSharedRun(a: string[], b: string[]): number {
+  let best = 0;
+  const prev = new Array(b.length + 1).fill(0);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = 0;
+    for (let j = 1; j <= b.length; j++) {
+      const keep = prev[j];
+      prev[j] = a[i - 1] === b[j - 1] ? diag + 1 : 0;
+      if (prev[j] > best) best = prev[j];
+      diag = keep;
+    }
+  }
+  return best;
+}
+
+/**
+ * Is this "student" transcript really the patient's own words? Speaker echo, or the transcriber copying text it was
+ * given as a hint when it only heard noise, both produce a verbatim piece of a recent answer. A real question that
+ * reuses a few words ("so your speech is fine?") keeps most of its words outside any shared run.
+ */
+export function isEcho(transcript: string, patientLines: string[]): boolean {
+  const t = wordsOf(transcript);
+  if (t.length < 4) return false;
+  return patientLines.some((line) => longestSharedRun(t, wordsOf(line)) >= Math.max(4, Math.ceil(t.length * 0.7)));
+}
 /** The face has not started speaking this long after a reply's audio began: play the voice directly instead. */
 const FACE_SILENT_GIVE_UP_MS = 3500;
 /** Assumed delay of the face before it has been measured. */
@@ -173,6 +207,10 @@ export class VoiceClient {
   private model = '';
   private closed = false;
   private pendingCalls = 0;
+  /** Exposed for tests. */
+  private recallTimeoutMs = RECALL_TIMEOUT_MS;
+  private responseCreatedAt = 0;
+  private baseKeywords: string[] | null = null;
   /** A response is being generated (between response.created and response.done): only then can it be cancelled. */
   private responseActive = false;
   private transcription: Record<string, unknown> | null = null;
@@ -482,13 +520,39 @@ export class VoiceClient {
     this.timing.set(itemId, { speechMs: Math.round(u.end - u.start), ...(gapMs !== undefined ? { gapMs } : {}) });
   }
 
-  /** Tell the transcriber what the patient just said: it makes short answers ("No, not at all") easier to catch. */
+  /**
+   * Give the transcriber the distinctive words of the patient's last answer as keywords, so a follow-up about them
+   * ("And the stiff neck?") is heard right. Never the sentence itself in the prompt: on a burst of noise the
+   * transcriber copies its prompt back, and the patient's answer then shows up as the student's turn.
+   */
   private updateTranscriptionContext(patientLine: string) {
-    if (!this.transcription || typeof this.transcription.prompt !== 'string') return;
-    const base = String(this.transcription.prompt).split('\nThe patient just said:')[0];
-    const line = patientLine.length > 300 ? `${patientLine.slice(0, 300)}…` : patientLine;
-    this.transcription = { ...this.transcription, prompt: `${base}\nThe patient just said: "${line}"` };
+    const tr = this.transcription;
+    if (!tr || !Array.isArray(tr.keywords)) return;
+    this.baseKeywords ??= (tr.keywords as string[]).slice();
+    const fresh = [...new Set(wordsOf(patientLine).filter((w) => w.length >= 5 && !STOP.has(w)))].filter((w) => !this.baseKeywords!.some((k) => k.toLowerCase() === w)).slice(0, 8);
+    const keywords = [...this.baseKeywords.slice(0, 40 - fresh.length), ...fresh];
+    this.transcription = { ...tr, keywords };
     this.send({ type: 'session.update', session: { type: 'realtime', audio: { input: { transcription: this.transcription } } } });
+  }
+
+  /** Recent patient answers, to spot the patient's own words coming back as a student turn. */
+  private recentPatientLines(): string[] {
+    return this.list
+      .filter((i) => i.role === 'patient' && i.text)
+      .slice(-2)
+      .map((i) => i.text);
+  }
+
+  /** A student item that turned out to be the patient's own words: hide it, keep it out of the model's context. */
+  private dropEcho(item: Item) {
+    item.text = '';
+    item.final = true;
+    item.failed = true;
+    this.send({ type: 'conversation.item.delete', item_id: item.id });
+    // The server may already be answering it; cancel while nothing of that answer is audible yet.
+    if (this.responseActive && !this.patientAudible() && item.committedAt != null && this.responseCreatedAt >= item.committedAt) this.send({ type: 'response.cancel' });
+    if (this.holdFor === item.id) this.dropHold();
+    this.cb.log("dropped a student turn that repeated the patient's own words (speaker echo or transcriber)");
   }
 
   // ---------------------------------------------------------------- turn timing and barge-in
@@ -693,7 +757,7 @@ export class VoiceClient {
         if (ev.item_id) {
           this.noteUtterance(ev.item_id);
           if (this.paceNote && !this.holdFor) this.hold(ev.item_id);
-          this.studentItem(ev.item_id, ev.previous_item_id);
+          this.studentItem(ev.item_id, ev.previous_item_id).committedAt ??= performance.now();
           this.emitItems();
           void this.flush();
         }
@@ -725,7 +789,14 @@ export class VoiceClient {
       }
       case 'conversation.item.input_audio_transcription.completed': {
         const item = this.addItem(ev.item_id, 'student');
-        item.text = String(ev.transcript ?? item.text).trim();
+        const text = String(ev.transcript ?? item.text).trim();
+        if (isEcho(text, this.recentPatientLines())) {
+          this.dropEcho(item);
+          this.emitItems();
+          void this.flush();
+          break;
+        }
+        item.text = text;
         item.final = true;
         if (!item.text) item.failed = true;
         if (this.holdFor === item.id) this.release(item.text);
@@ -818,6 +889,13 @@ export class VoiceClient {
         break;
       case 'response.created':
         this.responseActive = true;
+        this.responseCreatedAt = performance.now();
+        // A reply started (noise, a new utterance) while the patient's facts are still on their way: without them the
+        // model talks about waiting. The answer comes once the recall is back.
+        if (this.pendingCalls > 0) {
+          this.send({ type: 'response.cancel' });
+          this.cb.log('cancelled a reply that started before the recall came back');
+        }
         // The server answered on its own (the question came before it heard that we hold answers): no second one.
         if (this.holdFor) this.dropHold();
         break;
@@ -863,11 +941,17 @@ export class VoiceClient {
     this.pendingCalls += 1;
     const t0 = performance.now();
     let output: unknown;
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), this.recallTimeoutMs);
     try {
-      output = await api.post(`/api/sessions/${this.sessionId}/recall`, args);
+      const res = await fetch(`/api/sessions/${this.sessionId}/recall`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args), signal: abort.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      output = await res.json();
     } catch (e) {
       output = { status: 'vague', say: [], note: 'Answer briefly and vaguely; add nothing new.' };
-      this.cb.log(`recall failed: ${(e as Error).message}`);
+      this.cb.log(`recall failed: ${abort.signal.aborted ? `no answer in ${this.recallTimeoutMs} ms` : (e as Error).message}`);
+    } finally {
+      clearTimeout(timer);
     }
     this.cb.log(`recall(${args.topic}, ${args.specificity}) → ${(output as { status?: string }).status} in ${Math.round(performance.now() - t0)} ms`);
     this.send({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: callId, output: JSON.stringify(output) } });

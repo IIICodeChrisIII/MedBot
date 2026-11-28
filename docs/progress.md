@@ -162,6 +162,20 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   in text mode and voice mode without the avatar; examination findings still appear as a dismissible corner card if
   requested).
 
+### Sun 29 Nov: two voice bugs from a live test (Daniel)
+- **The patient's answer came back as the student's turn**, word for word. The transcriber got the patient's last
+  line in its prompt ("The patient just said: ..."), and on a burst of noise or speaker echo it copied that back. Now
+  the transcriber only gets the answer's distinctive words as keywords, and any "student" transcript that repeats a
+  run of a recent answer is dropped from the captions, never sent to the server, deleted from the realtime
+  conversation, and its reply is cancelled if none of it is audible yet (`isEcho` in `src/web/voice.ts`).
+- **"I'm still waiting for that to come through on my side"**: a recall request had no timeout, so on a slow
+  connection the patient waited, and a reply started meanwhile (noise) had no facts. Now recall gives up after 4 s
+  (the patient answers vaguely), replies that start while a recall is pending are cancelled (the answer follows
+  when it is back), the voice prompt forbids talk about waiting or "my side" (prompts **v11**), and the report flags
+  such lines as character breaks. Tests: `tests/voice-echo.test.ts`. **Not yet tried with a real microphone.**
+- Headset still recommended: with laptop speakers the patient's voice can reach the mic; the new guard hides that,
+  but the realtime model still hears it.
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 

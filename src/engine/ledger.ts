@@ -40,7 +40,7 @@ export interface LedgerResult {
 }
 
 const CHARACTER_BREAK =
-  /\b(as an ai|an ai\b|a language model|large language model|i'?m an ai|i am an ai|artificial intelligence|chatbot|my (instructions|prompt|programming)|system prompt|i cannot role.?play|i can'?t role.?play|openai|simulated patient|virtual patient|this simulation|my case file|the case file|recall tool|as a patient simulator|what i can share|i'?ll think through|let me (recall|look (that|it) up|check my (notes|records|file))|looking (that|it) up)\b/i;
+  /\b(as an ai|an ai\b|a language model|large language model|i'?m an ai|i am an ai|artificial intelligence|chatbot|my (instructions|prompt|programming)|system prompt|i cannot role.?play|i can'?t role.?play|openai|simulated patient|virtual patient|this simulation|my case file|the case file|recall tool|as a patient simulator|what i can share|i'?ll think through|let me (recall|look (that|it) up|check my (notes|records|file))|looking (that|it) up|still waiting for (that|it) to|come through on my (side|end)|as soon as it'?s ready)\b/i;
 
 export function characterBreak(text: string): string | null {
   const m = text.match(CHARACTER_BREAK);
