@@ -20,6 +20,7 @@ import { Proof } from './pages/Proof';
 import { Sessions } from './pages/Sessions';
 import { Replay } from './pages/Replay';
 import { Create } from './pages/Create';
+import { Learn } from './pages/Learn';
 
 /** Shown on the hosted version until the browser has entered the team's access code. */
 function Login() {
@@ -115,6 +116,9 @@ function App() {
       break;
     case 'replay':
       el = <Replay key={id} sessionId={id!} />;
+      break;
+    case 'learn':
+      el = <Learn />;
       break;
     default:
       el = <Picker />;

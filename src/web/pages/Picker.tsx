@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
-import { api, go, openBoardWindow, type Config, type Preset } from '../api';
+import { api, go, openBoardWindow, type Config, type Preset, type Station } from '../api';
 import { Face, TopBar } from '../components';
+import { STATIONS, isStation } from '../../engine/station';
+import { GoalChip } from './Learn';
+import { prewarmVoice } from '../voice';
 
 export function Picker() {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [config, setConfig] = useState<Config | null>(null);
-  const [sel, setSel] = useState('frank');
+  const [sel, setSel] = useState(() => sessionStorage.getItem('medbot.pick') ?? 'frank');
+  const [station, setStation] = useState<Station>(() => {
+    const s = localStorage.getItem('medbot.station');
+    return isStation(s) ? s : 'practice';
+  });
   const [mode, setMode] = useState<'voice' | 'text'>(() => (localStorage.getItem('frank.mode') as 'voice' | 'text') ?? 'text');
   const [mini, setMini] = useState(() => localStorage.getItem('frank.mini') === '1');
   const [mock, setMock] = useState(false);
@@ -18,16 +25,25 @@ export function Picker() {
   }, []);
   useEffect(() => localStorage.setItem('frank.mode', mode), [mode]);
   useEffect(() => localStorage.setItem('frank.mini', mini ? '1' : '0'), [mini]);
+  useEffect(() => localStorage.setItem('medbot.station', station), [station]);
+  useEffect(() => {
+    // A preset id from another page ("practise my weak spots") wins once it exists.
+    if (presets.length && !presets.some((p) => p.id === sel)) setSel(presets[0]!.id);
+  }, [presets, sel]);
 
   const offlineOnly = config?.provider.kind === 'mock';
   const voiceOk = !!config?.realtime.available && !mock;
+  // Voice: ask for the microphone while the student is still choosing, so Start connects without a permission pause.
+  useEffect(() => {
+    if (mode === 'voice' && voiceOk) prewarmVoice();
+  }, [mode, voiceOk]);
 
   async function start() {
     setBusy(true);
     setErr(null);
     try {
       const realtimeModel = mini ? 'gpt-realtime-2.1-mini' : config?.realtime.defaultModel;
-      const s = await api.start({ presetId: sel, mode: voiceOk ? mode : 'text', mock: mock || offlineOnly, realtimeModel });
+      const s = await api.start({ presetId: sel, mode: voiceOk ? mode : 'text', mock: mock || offlineOnly, realtimeModel, station });
       go(`interview/${s.id}`);
     } catch (e) {
       setErr((e as Error).message);
@@ -38,10 +54,12 @@ export function Picker() {
   return (
     <div className="page">
       <TopBar
-        left={<span>Virtual interview patient · HackaTUM 2026</span>}
+        left={<span className="hide-sm">Virtual interview patient · HackaTUM 2026</span>}
         right={
           <>
-            <button className="btn small ghost" onClick={openBoardWindow}>Board window ↗</button>
+            <GoalChip />
+            <a className="btn small" href="#/learn">Learn</a>
+            <button className="btn small ghost hide-sm" onClick={openBoardWindow}>Board window ↗</button>
             <a className="btn small ghost" href="#/create">New patient</a>
             <button
               className="btn small ghost"
@@ -75,6 +93,7 @@ export function Picker() {
                   <div className="tags" style={{ marginTop: 6 }}>
                     <span className="tag">{p.personaLabel.replace(/^The /, '')}</span>
                     {p.swap ? <span className="tag teal">persona swap</span> : null}
+                    {p.focus?.length ? <span className="tag teal">made for you</span> : null}
                     {!p.reviewed ? <span className="tag warn">case not yet reviewed</span> : null}
                   </div>
                 </div>
@@ -82,6 +101,15 @@ export function Picker() {
               <p className="say">“{p.openingLine}”</p>
               <p className="meta">{p.blurb}</p>
               <p className="meta">Voice: {p.voice}</p>
+            </button>
+          ))}
+        </div>
+
+        <div className="stations" role="group" aria-label="Format">
+          {(Object.keys(STATIONS) as Station[]).map((k) => (
+            <button key={k} type="button" className="station" aria-pressed={station === k} onClick={() => setStation(k)}>
+              <b>{STATIONS[k].label}</b>
+              <span>{STATIONS[k].description}</span>
             </button>
           ))}
         </div>
@@ -100,14 +128,14 @@ export function Picker() {
             <input type="checkbox" checked={mock || offlineOnly} disabled={offlineOnly} onChange={(e) => setMock(e.target.checked)} /> offline mode
           </label>
           <span className="grow" />
-          <span className="label">{config ? `${config.provider.kind === 'mock' ? 'offline' : config.provider.model} · prompts ${config.promptVersion}` : ''}</span>
+          <span className="label hide-sm">{config ? `${config.provider.kind === 'mock' ? 'offline' : config.provider.model} · prompts ${config.promptVersion}` : ''}</span>
           <button className="btn primary big" onClick={start} disabled={busy || presets.length === 0}>
             {busy ? 'Starting…' : 'Start interview'}
           </button>
         </div>
         {mode === 'voice' && !voiceOk ? <div className="notice">Voice needs the API key and online mode. Text mode always works.</div> : null}
         {err ? <div className="notice err">{err}</div> : null}
-        <p className="muted" style={{ fontSize: 14 }}>
+        <p className="muted hide-sm" style={{ fontSize: 14 }}>
           Demo keys: <span className="kbd">F8</span> open board window · <span className="kbd">F9</span> reset to this screen
         </p>
       </main>

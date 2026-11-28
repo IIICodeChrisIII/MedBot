@@ -53,6 +53,8 @@ export interface Preset {
   reviewed: boolean;
   openingLine: string;
   swap: boolean;
+  /** Learning domains this patient was generated for ("made for you"). */
+  focus?: string[];
 }
 
 export interface Config {

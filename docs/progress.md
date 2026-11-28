@@ -51,6 +51,19 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   not in the transcript are dropped. Works offline from the gate's tags.
 - **Clinical note** written only from elicited findings (PC, HPC, PMH, DH, SH, FH, ICE, O/E) and a download in the
   shape of a FHIR R4 Composition.
+- **Formats** on the picker: Practice (untimed, Socratic hints that never see the case, 5 XP each), **OSCE station**
+  (door note for 60 s, then 8 minutes; ends on its own) and **red-flag sprint** (3 minutes, counter of red flags
+  found, time bonus).
+- **Learn page** (`#/learn`): level and XP, day streak with one forgiven day per week, daily goal (one interview or
+  three review cards), **review cards** for missed red flags (spaced 1, 3, 7, 14, 30 days), mastery per part of the
+  history and per communication skill, 10 badges, **opt-in weekly leaderboard** (nickname only) and
+  **"Practise my weak spots"**: the case creator writes a new patient for the three weakest areas (tagged "made for
+  you" on the picker). Progress lives in the browser; nothing about the student is stored on the server except an
+  opt-in nickname and XP.
+- **Safety for the shared key**: estimated spend per day with a daily cap (`DAILY_SPEND_CAP_USD`, default $15 on the
+  hosted version; offline mode keeps working), and rate limits per address (90 turns a minute, 8 new patients an hour).
+- **Voice starts faster**: the microphone is requested on the picker when Voice is selected, and the key and the
+  microphone are fetched in parallel.
 
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
