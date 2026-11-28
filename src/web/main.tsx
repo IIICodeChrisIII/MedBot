@@ -10,7 +10,8 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/ibm-plex-mono/600.css';
 import './styles.css';
-import { api, go, openBoardWindow, useHashRoute } from './api';
+import { api, go, openBoardWindow, useHashRoute, type Config } from './api';
+import { TopBar } from './components';
 import { Picker } from './pages/Picker';
 import { Interview } from './pages/Interview';
 import { Board } from './pages/Board';
@@ -20,8 +21,51 @@ import { Sessions } from './pages/Sessions';
 import { Replay } from './pages/Replay';
 import { Create } from './pages/Create';
 
+/** Shown on the hosted version until the browser has entered the team's access code. */
+function Login() {
+  const [code, setCode] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+    if (r.ok) window.location.reload();
+    else setErr('That code is not right.');
+  }
+  return (
+    <div className="page">
+      <TopBar left={<span>Virtual interview patient</span>} />
+      <main className="picker" style={{ maxWidth: 560 }}>
+        <p className="kicker">Team access</p>
+        <h1>Enter the access code</h1>
+        <p className="lead">Ask the team for the code. You only need it once per browser.</p>
+        <form onSubmit={submit} style={{ display: 'flex', gap: 10 }}>
+          <input
+            type="password"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            autoFocus
+            aria-label="Access code"
+            style={{ flex: 1, padding: '14px 16px', fontSize: 19, borderRadius: 8, border: '1.5px solid var(--line-strong)', background: 'var(--card)' }}
+          />
+          <button className="btn primary" type="submit" disabled={!code}>
+            Enter
+          </button>
+        </form>
+        {err ? <div className="notice err">{err}</div> : null}
+      </main>
+    </div>
+  );
+}
+
 function App() {
   const route = useHashRoute();
+  const [locked, setLocked] = useState<boolean | null>(null);
+  useEffect(() => {
+    fetch('/api/config')
+      .then((r) => r.json())
+      .then((c: Config) => setLocked(!!c.locked))
+      .catch(() => setLocked(false));
+  }, []);
   const [toast, setToast] = useState<string | null>(null);
 
   // Demo controls: F8 board window, F9 reset everything, F10 toggle theme.
@@ -75,6 +119,8 @@ function App() {
     default:
       el = <Picker />;
   }
+  if (locked === null) return null;
+  if (locked) return <Login />;
   return (
     <>
       {el}

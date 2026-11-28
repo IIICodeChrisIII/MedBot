@@ -8,3 +8,5 @@ harness/results/tmp-*
 *.log
 .idea/
 .vscode/
+api/index.js
+.vercel

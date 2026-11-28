@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules
+dist
+sessions
+harness/results/*
+!harness/results/summary.json
+.idea
+.vscode
+.claude
+*.log

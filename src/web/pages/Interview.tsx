@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { api, go, openBoardWindow, useSessionStream, fmtClock, type TurnView } from '../api';
+import { api, go, openBoardWindow, rememberSession, useSessionStream, fmtClock, type TurnView } from '../api';
 import { MoodFace, TopBar, latencyClass } from '../components';
 import { VoiceClient, type VoiceStatus } from '../voice';
 
@@ -32,6 +32,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const isVoice = s?.mode === 'voice';
   const turns: TurnView[] = view?.turns ?? [];
 
+  useEffect(() => rememberSession(sessionId), [sessionId]);
   useEffect(() => {
     const t = setInterval(() => tick((x) => x + 1), 1000);
     return () => clearInterval(t);

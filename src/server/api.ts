@@ -1,8 +1,8 @@
 import { Router, type Request, type Response } from 'express';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { loadRegistry, newSession, presetsFor, ROOT, CASES_DIR, type Registry } from '../engine/registry';
 import { MockProvider, providerFromEnv, type LLM } from '../engine/llm';
 import { Session, type SessionData } from '../engine/session';
@@ -13,14 +13,28 @@ import { recallToolDefinition } from '../engine/patient';
 import { realtimeSessionConfig, mintClientSecret, REALTIME_MODELS, voiceFor, pickVoice } from './realtime';
 import { draftCase, validateCaseJson } from '../engine/casegen';
 import { nextMove, type Style } from '../../harness/students';
+import { createStore, HOSTED } from './store';
 
-const SESSIONS_DIR = path.join(ROOT, 'sessions');
 const RESULTS_DIR = path.join(ROOT, 'harness', 'results');
-mkdirSync(SESSIONS_DIR, { recursive: true });
+
+/** Keeps the function alive after the response on Vercel (no-op elsewhere). */
+async function afterResponse(p: Promise<unknown>) {
+  try {
+    const { waitUntil } = await import('@vercel/functions');
+    waitUntil(p);
+  } catch {
+    /* local: the process keeps running anyway */
+  }
+}
 
 export async function createApi() {
   const router = Router();
-  let reg: Registry = loadRegistry();
+  const store = await createStore();
+  let reg: Registry = loadRegistry(undefined, await store.customCases().catch(() => []));
+  const refreshRegistry = async () => {
+    reg = loadRegistry(undefined, await store.customCases().catch(() => []));
+    return reg;
+  };
   const realLLM: LLM = await providerFromEnv(process.env);
   const mockLLM = new MockProvider();
   const apiKey = process.env.OPENAI_API_KEY?.trim();
@@ -31,18 +45,25 @@ export async function createApi() {
   bus.setMaxListeners(100);
   let activeId: string | null = null;
 
+  const savedRev = new Map<string, number>();
+  /** Save now (used after every change on the hosted version, where nothing survives the request otherwise). */
+  async function persist(s: Session) {
+    try {
+      await store.putSession(s.toJSON());
+      savedRev.set(s.data.id, Date.now());
+    } catch (e) {
+      console.error('save failed', e);
+    }
+  }
   const saveTimers = new Map<string, NodeJS.Timeout>();
   function scheduleSave(s: Session) {
+    if (store.kind !== 'file') return; // hosted: routes call persist() explicitly
     if (saveTimers.has(s.data.id)) return;
     saveTimers.set(
       s.data.id,
       setTimeout(() => {
         saveTimers.delete(s.data.id);
-        try {
-          writeFileSync(path.join(SESSIONS_DIR, `${s.data.id}.json`), JSON.stringify(s.toJSON(), null, 1));
-        } catch (e) {
-          console.error('save failed', e);
-        }
+        void persist(s);
       }, 400),
     );
   }
@@ -52,8 +73,8 @@ export async function createApi() {
     bus.emit('active', id);
   }
 
-  function get(req: Request, res: Response): Session | null {
-    const s = sessions.get(String(req.params.id));
+  async function need(req: Request, res: Response): Promise<Session | null> {
+    const s = await load(String(req.params.id));
     if (!s) {
       res.status(404).json({ error: 'unknown session' });
       return null;
@@ -68,11 +89,17 @@ export async function createApi() {
     };
   }
 
-  /** Restore a saved session (for replay or after a server restart). */
-  function restore(id: string): Session | null {
-    const file = path.join(SESSIONS_DIR, `${id}.json`);
-    if (!existsSync(file)) return null;
-    const data = JSON.parse(readFileSync(file, 'utf8')) as SessionData;
+  /** A session from memory, or from the store (after a restart, or when another server instance on Vercel changed it). */
+  async function load(id: string): Promise<Session | null> {
+    const cached = sessions.get(id);
+    if (cached) {
+      if (store.kind !== 'redis') return cached;
+      const rev = await store.getRevision(id).catch(() => 0);
+      if (rev <= (savedRev.get(id) ?? 0)) return cached;
+    }
+    const data = (await store.getSession(id).catch(() => null)) as SessionData | null;
+    if (!data) return cached ?? null;
+    if (!reg.cases.has(data.caseId)) await refreshRegistry();
     const c = reg.cases.get(data.caseId);
     const p = reg.personas.get(data.personaId);
     if (!c || !p) return null;
@@ -81,23 +108,50 @@ export async function createApi() {
     const s = new Session({ id: data.id, case: c, persona: p, nativePersona: reg.personas.get(c.nativePersona), llm: data.provider.kind === 'mock' ? mockLLM : realLLM, mode: data.mode }, data);
     s.onChange(() => scheduleSave(s));
     sessions.set(id, s);
+    savedRev.set(id, Date.now());
     return s;
   }
 
+  // ---------------------------------------------------------------- access code (hosted version)
+  // With APP_ACCESS_CODE set, every API call needs the cookie that /login sets. Protects the OpenAI key's budget.
+
+  const accessCode = process.env.APP_ACCESS_CODE?.trim();
+  const accessToken = accessCode ? createHash('sha256').update(`frank:${accessCode}`).digest('hex').slice(0, 32) : '';
+  const hasAccess = (req: Request) => {
+    if (!accessCode) return true;
+    const cookies = String(req.headers.cookie ?? '').split(';').map((c) => c.trim());
+    return cookies.includes(`frank_access=${accessToken}`);
+  };
+  router.post('/login', (req, res) => {
+    if (!accessCode || String(req.body?.code ?? '').trim() === accessCode) {
+      res.setHeader('Set-Cookie', `frank_access=${accessToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${HOSTED ? '; Secure' : ''}`);
+      return void res.json({ ok: true });
+    }
+    res.status(401).json({ error: 'Wrong code' });
+  });
+  router.use((req, res, next) => {
+    if (req.path === '/login' || req.path === '/config' || hasAccess(req)) return next();
+    res.status(401).json({ error: 'Access code required', locked: true });
+  });
+
   // ---------------------------------------------------------------- config
 
-  router.get('/config', (_req, res) => {
+  router.get('/config', (req, res) => {
+    if (!hasAccess(req)) return void res.json({ locked: true });
     res.json({
+      locked: false,
       provider: { kind: realLLM.kind, model: realLLM.model },
       realtime: { available: !!apiKey, defaultModel: defaultRealtime, models: REALTIME_MODELS },
       promptVersion: PROMPT_VERSION,
       activeId,
+      hosted: HOSTED,
+      storage: store.kind,
       problems: reg.problems,
     });
   });
 
-  router.get('/presets', (_req, res) => {
-    reg = loadRegistry();
+  router.get('/presets', async (_req, res) => {
+    await refreshRegistry();
     res.json(
       presetsFor(reg).map((p) => {
         const c = reg.cases.get(p.caseId)!;
@@ -122,8 +176,8 @@ export async function createApi() {
 
   // ---------------------------------------------------------------- sessions
 
-  router.post('/sessions', (req, res) => {
-    reg = loadRegistry();
+  router.post('/sessions', async (req, res) => {
+    await refreshRegistry();
     const body = req.body ?? {};
     const preset = presetsFor(reg).find((p) => p.id === body.presetId);
     const caseId = body.caseId ?? preset?.caseId ?? 'frank';
@@ -136,7 +190,7 @@ export async function createApi() {
       const s = newSession(reg, { id, caseId, personaId, llm, mode, realtimeModel: mode === 'voice' ? realtimeModel : undefined });
       s.onChange(() => scheduleSave(s));
       sessions.set(id, s);
-      scheduleSave(s);
+      await persist(s);
       setActive(id);
       res.json({ id, ...view(s) });
     } catch (e) {
@@ -144,42 +198,31 @@ export async function createApi() {
     }
   });
 
-  router.get('/sessions', (_req, res) => {
-    const files = readdirSync(SESSIONS_DIR)
-      .filter((f) => f.endsWith('.json'))
-      .map((f) => ({ f, m: statSync(path.join(SESSIONS_DIR, f)).mtimeMs }))
-      .sort((a, b) => b.m - a.m)
-      .slice(0, 30);
-    const list = files.map(({ f }) => {
-      try {
-        const d = JSON.parse(readFileSync(path.join(SESSIONS_DIR, f), 'utf8')) as SessionData;
-        return { id: d.id, caseId: d.caseId, personaId: d.personaId, mode: d.mode, status: d.status, studentTurns: d.studentTurns, startedAt: d.startedAt };
-      } catch {
-        return null;
-      }
-    });
-    res.json(list.filter(Boolean));
+  router.get('/sessions', async (_req, res) => {
+    res.json(await store.listSessions(40).catch(() => []));
   });
 
-  router.get('/sessions/:id', (req, res) => {
-    const s = sessions.get(req.params.id) ?? restore(req.params.id);
+  router.get('/sessions/:id', async (req, res) => {
+    const s = await load(req.params.id);
     if (!s) return void res.status(404).json({ error: 'unknown session' });
     res.json(view(s));
   });
 
-  router.get('/sessions/:id/full', (req, res) => {
-    const s = sessions.get(req.params.id) ?? restore(req.params.id);
+  router.get('/sessions/:id/full', async (req, res) => {
+    const s = await load(req.params.id);
     if (!s) return void res.status(404).json({ error: 'unknown session' });
     res.json({ data: s.toJSON(), snapshot: s.snapshot(), case: s.case, persona: s.persona });
   });
 
   router.post('/sessions/:id/student', async (req, res) => {
-    const s = get(req, res);
+    const s = await need(req, res);
     if (!s) return;
     const text = String(req.body?.text ?? '').trim().slice(0, 1000);
     if (!text) return void res.status(400).json({ error: 'empty' });
     try {
-      const { student, patient } = await s.studentTurn(text, { interruption: !!req.body?.interruption });
+      const { student, patient, ledger } = await s.studentTurn(text, { interruption: !!req.body?.interruption });
+      await persist(s);
+      void afterResponse(ledger.then(() => persist(s)));
       res.json({ student: { text: student.text, deltas: student.deltas, trustAfter: student.trustAfter, emotion: student.emotion }, patient: { text: patient.text, latencyMs: patient.latencyMs, source: patient.source }, ...view(s) });
     } catch (e) {
       res.status(400).json({ error: (e as Error).message });
@@ -187,29 +230,29 @@ export async function createApi() {
   });
 
   /** Continue an old session where it stopped (optionally switching between text and voice). */
-  router.post('/sessions/:id/resume', (req, res) => {
-    const s = sessions.get(req.params.id) ?? restore(req.params.id);
+  router.post('/sessions/:id/resume', async (req, res) => {
+    const s = await load(req.params.id);
     if (!s) return void res.status(404).json({ error: 'unknown session' });
     const mode = req.body?.mode === 'voice' || req.body?.mode === 'text' ? req.body.mode : s.data.mode;
     if (mode === 'voice' && !apiKey) return void res.status(400).json({ error: 'Voice needs the API key.' });
     s.data.mode = mode;
     if (mode === 'voice' && !s.data.provider.realtimeModel) s.data.provider.realtimeModel = REALTIME_MODELS.includes(req.body?.realtimeModel) ? req.body.realtimeModel : defaultRealtime;
     s.resume();
-    scheduleSave(s);
+    await persist(s);
     setActive(s.data.id);
     res.json({ id: s.data.id, ...view(s) });
   });
 
   router.post('/sessions/:id/end', async (req, res) => {
-    const s = get(req, res);
+    const s = await need(req, res);
     if (!s) return;
     s.end();
-    scheduleSave(s);
+    await persist(s);
     res.json({ ok: true });
   });
 
   router.get('/sessions/:id/report', async (req, res) => {
-    const s = sessions.get(req.params.id) ?? restore(req.params.id);
+    const s = await load(req.params.id);
     if (!s) return void res.status(404).json({ error: 'unknown session' });
     const key = `${s.data.id}:${s.data.studentTurns}:${s.data.status}`;
     let rep = reports.get(key);
@@ -224,15 +267,15 @@ export async function createApi() {
     res.json({ report: rep, snapshot: s.snapshot(), truths: s.case.facts.map((f) => ({ id: f.id, truth: f.truth, category: f.category })), hiddenDiagnosis: s.case.hiddenDiagnosis });
   });
 
-  router.get('/sessions/:id/history', (req, res) => {
-    const s = sessions.get(req.params.id) ?? restore(req.params.id);
+  router.get('/sessions/:id/history', async (req, res) => {
+    const s = await load(req.params.id);
     if (!s) return void res.status(404).json({ error: 'unknown session' });
     res.setHeader('Content-Disposition', `attachment; filename="history-${s.data.id}.json"`);
     res.json(buildHistory(s.case, s.data));
   });
 
-  router.get('/sessions/:id/export', (req, res) => {
-    const s = sessions.get(req.params.id) ?? restore(req.params.id);
+  router.get('/sessions/:id/export', async (req, res) => {
+    const s = await load(req.params.id);
     if (!s) return void res.status(404).json({ error: 'unknown session' });
     res.setHeader('Content-Disposition', `attachment; filename="session-${s.data.id}.json"`);
     res.json(s.toJSON());
@@ -241,7 +284,7 @@ export async function createApi() {
   // ---------------------------------------------------------------- voice mode
 
   router.post('/realtime/token', async (req, res) => {
-    const s = sessions.get(String(req.body?.sessionId));
+    const s = await load(String(req.body?.sessionId));
     if (!s) return void res.status(404).json({ error: 'unknown session' });
     if (!apiKey) return void res.status(400).json({ error: 'No OPENAI_API_KEY in .env: voice mode needs the key. Use text mode.' });
     const model = s.data.provider.realtimeModel ?? defaultRealtime;
@@ -254,43 +297,47 @@ export async function createApi() {
     }
   });
 
-  router.get('/sessions/:id/instructions', (req, res) => {
-    const s = get(req, res);
+  router.get('/sessions/:id/instructions', async (req, res) => {
+    const s = await need(req, res);
     if (!s) return;
     res.json({ instructions: s.instructions('voice') });
   });
 
-  router.post('/sessions/:id/recall', (req, res) => {
-    const s = get(req, res);
+  router.post('/sessions/:id/recall', async (req, res) => {
+    const s = await need(req, res);
     if (!s) return;
     const b = req.body ?? {};
     const out = s.recall({ topic: String(b.topic ?? 'other'), specificity: String(b.specificity ?? 'general'), question: String(b.question ?? '') });
+    await persist(s);
     res.json(out);
   });
 
   router.post('/sessions/:id/voice/student', async (req, res) => {
-    const s = get(req, res);
+    const s = await need(req, res);
     if (!s) return;
     const text = String(req.body?.text ?? '').trim();
     if (!text) return void res.json({ instructions: s.instructions('voice') });
     const turn = await s.voiceStudent(text, { interruption: !!req.body?.interruption });
+    await persist(s);
     res.json({ instructions: s.instructions('voice'), trust: turn.trustAfter, emotion: turn.emotion, deltas: turn.deltas });
   });
 
   router.post('/sessions/:id/voice/patient', async (req, res) => {
-    const s = get(req, res);
+    const s = await need(req, res);
     if (!s) return;
     const text = String(req.body?.text ?? '').trim();
     if (!text) return void res.json({ instructions: s.instructions('voice') });
     const before = s.data.flags.length;
     await s.voicePatient(text, { latencyMs: typeof req.body?.latencyMs === 'number' ? req.body.latencyMs : undefined, interrupted: !!req.body?.interrupted });
+    await persist(s);
     res.json({ instructions: s.instructions('voice'), newFlags: s.data.flags.slice(before) });
   });
 
-  router.post('/sessions/:id/voice/usage', (req, res) => {
-    const s = get(req, res);
+  router.post('/sessions/:id/voice/usage', async (req, res) => {
+    const s = await need(req, res);
     if (!s) return;
     s.addRealtimeUsage(s.data.provider.realtimeModel ?? defaultRealtime, req.body?.usage ?? {});
+    void afterResponse(persist(s));
     res.json({ ok: true });
   });
 
@@ -317,11 +364,12 @@ export async function createApi() {
     const attach = (id: string | null) => {
       off?.();
       off = null;
-      current = id ? (sessions.get(id) ?? restore(id)) : null;
+      current = id ? (sessions.get(id) ?? null) : null;
       if (current) off = current.onChange(queue);
       send();
     };
-    attach(want === 'active' ? activeId : want);
+    if (want !== 'active' && !sessions.has(want)) void load(want).then(() => attach(want));
+    else attach(want === 'active' ? activeId : want);
     const onActive = (id: string | null) => {
       if (want === 'active') attach(id);
     };
@@ -343,8 +391,8 @@ export async function createApi() {
     res.json({ ok: true });
   });
 
-  router.post('/demo/activate/:id', (req, res) => {
-    const s = sessions.get(req.params.id) ?? restore(req.params.id);
+  router.post('/demo/activate/:id', async (req, res) => {
+    const s = await load(req.params.id);
     if (!s) return void res.status(404).json({ error: 'unknown session' });
     setActive(s.data.id);
     res.json({ ok: true });
@@ -368,14 +416,14 @@ export async function createApi() {
     res.json(validateCaseJson(req.body?.case));
   });
 
-  router.post('/cases', (req, res) => {
+  router.post('/cases', async (req, res) => {
     const v = validateCaseJson(req.body?.case);
     if (!v.case) return void res.status(400).json({ error: 'The case does not match the schema.', problems: v.problems });
     const c = { ...v.case, reviewed: false };
     if (!/^[a-z0-9-]+$/.test(c.id)) return void res.status(400).json({ error: 'id must be lower-case letters, digits and dashes' });
     if (['frank', 'sabine', 'personas'].includes(c.id)) return void res.status(400).json({ error: 'That id belongs to a built-in case; choose another id.' });
-    writeFileSync(path.join(CASES_DIR, `${c.id}.json`), JSON.stringify(c, null, 2) + '\n');
-    reg = loadRegistry();
+    await store.putCase(c);
+    await refreshRegistry();
     res.json({ ok: true, id: c.id, problems: v.problems });
   });
 
@@ -387,7 +435,7 @@ export async function createApi() {
 
   /** Quick stress test for a new case: three simulated students, ten turns each. */
   router.post('/cases/:id/quicktest', async (req, res) => {
-    reg = loadRegistry();
+    await refreshRegistry();
     const c = reg.cases.get(req.params.id);
     if (!c) return void res.status(404).json({ error: 'unknown case' });
     const llm = req.body?.mock || realLLM.kind === 'mock' ? mockLLM : realLLM;

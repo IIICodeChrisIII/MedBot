@@ -38,6 +38,9 @@ export interface Preset {
 }
 
 export interface Config {
+  locked?: boolean;
+  hosted?: boolean;
+  storage?: string;
   provider: { kind: string; model: string };
   realtime: { available: boolean; defaultModel: string; models: string[] };
   promptVersion: string;
@@ -72,12 +75,72 @@ export const api = {
 };
 
 /** Live session state over Server-Sent Events. sessionId 'active' follows whatever interview is running. */
+/** Is this the hosted (Vercel) version? There the server is stateless, so views poll instead of streaming. */
+let hostedP: Promise<boolean> | null = null;
+export function isHosted(): Promise<boolean> {
+  hostedP ??= fetch('/api/config')
+    .then((r) => r.json())
+    .then((c: Config) => !!c.hosted)
+    .catch(() => false);
+  return hostedP;
+}
+
+/** The last interview opened in this browser (the board follows it on the hosted version). */
+export function rememberSession(id: string) {
+  try {
+    localStorage.setItem('frank.lastSession', id);
+  } catch {
+    /* private mode */
+  }
+}
+export function lastSession(): string | null {
+  try {
+    return localStorage.getItem('frank.lastSession');
+  } catch {
+    return null;
+  }
+}
+
 export function useSessionStream(sessionId: string): { view: SessionView | null; idle: boolean; connected: boolean } {
   const [view, setView] = useState<SessionView | null>(null);
   const [idle, setIdle] = useState(false);
   const [connected, setConnected] = useState(false);
   useEffect(() => {
-    const es = new EventSource(`/api/events?session=${encodeURIComponent(sessionId)}`);
+    let stop = false;
+    let es: EventSource | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    isHosted().then((hosted) => {
+      if (stop) return;
+      if (!hosted) {
+        es = openStream();
+        return;
+      }
+      const poll = async () => {
+        const id = sessionId === 'active' ? lastSession() : sessionId;
+        if (!id) {
+          setView(null);
+          setIdle(true);
+        } else {
+          try {
+            const r = await fetch(`/api/sessions/${encodeURIComponent(id)}`);
+            if (r.ok) {
+              setView(await r.json());
+              setIdle(false);
+              setConnected(true);
+            } else if (r.status === 404) {
+              setView(null);
+              setIdle(true);
+            }
+          } catch {
+            setConnected(false);
+          }
+        }
+        if (!stop) timer = setTimeout(poll, document.hidden ? 4000 : 1200);
+      };
+      poll();
+    });
+    function openStream() {
+      const es = new EventSource(`/api/events?session=${encodeURIComponent(sessionId)}`);
     es.addEventListener('snapshot', (e) => {
       setView(JSON.parse((e as MessageEvent).data));
       setIdle(false);
@@ -88,7 +151,13 @@ export function useSessionStream(sessionId: string): { view: SessionView | null;
     });
     es.onopen = () => setConnected(true);
     es.onerror = () => setConnected(false);
-    return () => es.close();
+      return es;
+    }
+    return () => {
+      stop = true;
+      es?.close();
+      if (timer) clearTimeout(timer);
+    };
   }, [sessionId]);
   return { view, idle, connected };
 }
@@ -114,5 +183,6 @@ export function fmtClock(ms: number): string {
 }
 
 export function openBoardWindow() {
+  // Locally the board follows the active interview; hosted, it follows the last interview in this browser.
   window.open('#/board', 'frank-board', 'width=1600,height=1000');
 }

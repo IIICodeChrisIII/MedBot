@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { CaseSchema, PersonaSchema, lintCase, type Case, type Persona } from './schema';
@@ -7,7 +7,21 @@ import type { LLM } from './llm';
 
 /** Node-only: loads cases and personas from /cases. (The web app gets them through the API.) */
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+/** Project root: the nearest folder above this file (or the working directory) that holds cases/personas.json. */
+function findRoot(): string {
+  const starts = [path.dirname(fileURLToPath(import.meta.url)), process.cwd()];
+  for (const start of starts) {
+    let dir = start;
+    for (let i = 0; i < 6; i++) {
+      if (existsSync(path.join(dir, 'cases', 'personas.json'))) return dir;
+      const up = path.dirname(dir);
+      if (up === dir) break;
+      dir = up;
+    }
+  }
+  return process.cwd();
+}
+export const ROOT = findRoot();
 export const CASES_DIR = path.join(ROOT, 'cases');
 
 export interface Registry {
@@ -16,7 +30,8 @@ export interface Registry {
   problems: string[];
 }
 
-export function loadRegistry(dir = CASES_DIR): Registry {
+/** extra: cases stored elsewhere (e.g. made with the case creator on the hosted version). */
+export function loadRegistry(dir = CASES_DIR, extra: unknown[] = []): Registry {
   const personasRaw = JSON.parse(readFileSync(path.join(dir, 'personas.json'), 'utf8'));
   const personas = new Map<string, Persona>();
   for (const p of personasRaw) {
@@ -25,8 +40,11 @@ export function loadRegistry(dir = CASES_DIR): Registry {
   }
   const cases = new Map<string, Case>();
   const problems: string[] = [];
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'personas.json' && !f.startsWith('_'))) {
-    const raw = JSON.parse(readFileSync(path.join(dir, file), 'utf8'));
+  const sources: [string, unknown][] = readdirSync(dir)
+    .filter((f) => f.endsWith('.json') && f !== 'personas.json' && !f.startsWith('_'))
+    .map((f) => [f, JSON.parse(readFileSync(path.join(dir, f), 'utf8'))]);
+  for (const x of extra) sources.push([`stored:${(x as { id?: string }).id ?? '?'}`, x]);
+  for (const [file, raw] of sources) {
     const res = CaseSchema.safeParse(raw);
     if (!res.success) {
       problems.push(`${file}: ${res.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`);
