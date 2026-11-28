@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Case, Fact } from './schema';
-import { levelDepth, levelLabel, CATEGORY_LABELS } from './schema';
+import { levelDepth, levelLabel, isKeyFact, CATEGORY_LABELS } from './schema';
 import type { SessionData, StudentTurn, PatientTurn } from './session';
 import type { LLM, Usage } from './llm';
 import { fmtClock } from './text';
@@ -19,6 +19,10 @@ export interface ReportChip {
   depth: 1 | 2 | 3;
   state: 'found' | 'volunteered' | 'missed';
   redFlag: boolean;
+  /** A key teaching point (schema isKeyFact). */
+  key: boolean;
+  /** Why this fact matters (the case's teaching note), for red flags and key facts. */
+  why?: string;
   t?: number;
 }
 
@@ -81,6 +85,8 @@ export function buildReport(c: Case, d: SessionData, personaLabel: string, trust
         depth: levelDepth(f, i + 1),
         state: r ? (r.via === 'volunteered' ? 'volunteered' : 'found') : 'missed',
         redFlag: f.redFlag,
+        key: isKeyFact(f),
+        ...(f.teach && (f.redFlag || isKeyFact(f)) ? { why: f.teach } : {}),
         t: r?.t,
       });
     });

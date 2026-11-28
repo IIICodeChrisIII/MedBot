@@ -105,6 +105,14 @@ export const FactSchema = z.object({
 });
 export type Fact = z.infer<typeof FactSchema>;
 
+/**
+ * A key fact: one the case author wrote a teaching note for, and not already a red flag. The iceberg highlights
+ * three tiers: red flags (safety), key facts (teaching points), and everything else.
+ */
+export function isKeyFact(f: Pick<Fact, 'redFlag' | 'teach'>): boolean {
+  return !f.redFlag && !!f.teach;
+}
+
 export const CaseSchema = z.object({
   id: z.string(),
   version: z.number().int(),

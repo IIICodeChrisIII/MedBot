@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { go } from '../api';
-import { Iceberg, MoodFace, Speech, TopBar, depthLabels, type BergChip } from '../components';
+import { Iceberg, MoodFace, Speech, TopBar, chipTier, depthLabels, type BergChip } from '../components';
 import { fmtLeft, peer, peerName, recordRound, setPeerName, useRoom, type Cue, type PeerMessage, type RoleCard, type RoomView, type Signal } from '../peer';
 import { PeerVoice, type PeerVoiceStatus } from '../peer-voice';
 import { recordSession, totalXp } from '../../engine/learner';
@@ -779,7 +779,7 @@ function Result({ view, roomId, onAct }: { view: V; roomId: string; onAct: () =>
       [1, 2, 3].map((dep) =>
         r.report.chips
           .filter((c) => c.depth === dep)
-          .map((c) => ({ key: `${c.factId}:${c.level}`, label: c.label, state: !drained && c.state === 'missed' ? 'hidden' : c.state === 'missed' ? 'missed' : c.state === 'volunteered' ? 'volunteered' : 'found', redFlag: c.redFlag && c.state === 'missed' && drained })),
+          .map((c) => ({ key: `${c.factId}:${c.level}`, label: c.label, state: !drained && c.state === 'missed' ? 'hidden' : c.state === 'missed' ? 'missed' : c.state === 'volunteered' ? 'volunteered' : 'found', tier: chipTier(c) })),
       ),
     [r, drained],
   );

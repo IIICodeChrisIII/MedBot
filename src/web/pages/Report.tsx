@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, fmtClock, go, type CommunicationReport, type ReportResponse, type Report as R } from '../api';
-import { Iceberg, Speech, TopBar, depthLabels, type BergChip } from '../components';
+import { api, fmtClock, go, type CommunicationReport, type Reflection, type ReportResponse, type Report as R } from '../api';
+import { FlagMark, Iceberg, KeyMark, Speech, TopBar, chipTier, depthLabels, type BergChip } from '../components';
+import { VERDICT_LABELS } from '../../engine/reflect';
 import { SKILL_LABELS } from '../../engine/coach';
 import { BADGES, levelInfo, recordSession, totalXp, type SessionRecord } from '../../engine/learner';
 import { loadProfile, saveProfile } from '../learner-store';
@@ -10,7 +11,7 @@ import { STATIONS } from '../../engine/station';
 export function Report({ sessionId }: { sessionId: string }) {
   const [data, setData] = useState<ReportResponse | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [stage, setStage] = useState<'loading' | 'report'>('loading');
+  const [stage, setStage] = useState<'loading' | 'diagnose' | 'report'>('loading');
   const [phase, setPhase] = useState(0); // 0 water, 1 draining, 2 chips flipped, 3 notes
   const [showTruth, setShowTruth] = useState(false);
   const [comm, setComm] = useState<CommunicationReport | null>(null);
@@ -23,7 +24,7 @@ export function Report({ sessionId }: { sessionId: string }) {
       .report(sessionId)
       .then((d) => {
         setData(d);
-        setStage('report');
+        setStage(needsDiagnosis(d) ? 'diagnose' : 'report');
       })
       .catch((e) => setErr((e as Error).message));
   }, [sessionId]);
@@ -55,6 +56,18 @@ export function Report({ sessionId }: { sessionId: string }) {
 
   if (err) return <div className="page"><TopBar /><div className="notice err">{err}</div></div>;
   if (!data || stage === 'loading') return <div className="page"><TopBar /><p className="muted">Draining the water…</p></div>;
+  if (stage === 'diagnose')
+    return (
+      <Diagnose
+        sessionId={sessionId}
+        name={data.snapshot.patientName.split(' ')[0]!}
+        previous={data.reflection}
+        onDone={async () => {
+          setData(await api.report(sessionId));
+          setStage('report');
+        }}
+      />
+    );
 
   const rep: R = data.report;
   const rows: BergChip[][] = [1, 2, 3].map((d) =>
@@ -64,12 +77,16 @@ export function Report({ sessionId }: { sessionId: string }) {
         key: `${c.factId}:${c.level}`,
         label: c.label,
         state: phase < 2 && c.state === 'missed' ? 'hidden' : c.state === 'missed' ? 'missed' : c.state === 'volunteered' ? 'volunteered' : 'found',
-        redFlag: c.redFlag && c.state === 'missed' && phase >= 2,
-        title: c.t != null ? `found at ${fmtClock(c.t)}` : 'not found',
+        tier: chipTier(c),
+        title: [c.redFlag ? 'Red flag' : c.key ? 'Key fact' : '', c.t != null ? `found at ${fmtClock(c.t)}` : 'not found', c.why ? `Why it matters: ${c.why}` : ''].filter(Boolean).join(' · '),
       })),
   );
   const c = rep.counts;
   const s = data.snapshot;
+  const flags = data.outcome.redFlags;
+  const flagsFound = flags.filter((f) => f.found).length;
+  const viva = data.viva;
+  const verdictClass = viva?.verdict === 'correct' ? 'good' : viva?.verdict === 'partly' ? 'mid' : viva ? 'bad' : '';
   return (
     <div className="page">
       <TopBar
@@ -117,11 +134,19 @@ export function Report({ sessionId }: { sessionId: string }) {
         ))}
         <div className="split">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-            <Iceberg rows={rows} drained={phase >= 1} labels={depthLabels(s.patientSex)} tip={<Speech said={s.tip.patient} />} />
+            <Iceberg rows={rows} drained={phase >= 1} className="focus" labels={depthLabels(s.patientSex)} tip={<Speech said={s.tip.patient} />} />
             <p className="legend">
               <span className="lf">you found it</span>
               <span className="lv">came up by itself</span>
               <span className="lm">still hidden</span>
+              <span className="lr">
+                <FlagMark className="mk-inline" />
+                red flag
+              </span>
+              <span className="lk">
+                <KeyMark className="mk-inline" />
+                key fact
+              </span>
             </p>
           </div>
           <div className="coach">
@@ -141,17 +166,15 @@ export function Report({ sessionId }: { sessionId: string }) {
         <div className="cards3">
           {data.reflection ? (
             <div className="card">
-              <p className="label">Your reflection</p>
+              <p className="label">
+                Your diagnosis{viva ? <> · <span className="num">{viva.score}/100</span></> : null}
+              </p>
+              <blockquote className="yours">
+                {data.reflection.differential || '(none given)'}
+                {data.reflection.reasoning ? `\n\nWhat points to it: ${data.reflection.reasoning}` : ''}
+              </blockquote>
+              {viva ? <p style={{ margin: 0, fontSize: 16 }}>{viva.feedback}</p> : null}
               {data.calibration ? <p className={`calib ${data.calibration.verdict}`}>{data.calibration.message}</p> : null}
-              {data.viva ? (
-                <>
-                  <p className="label" style={{ marginTop: 12 }}>
-                    Your differential · <span className="num">{data.viva.score}/100</span>
-                  </p>
-                  <blockquote className="yours">{data.reflection.differential}</blockquote>
-                  <p style={{ margin: 0, fontSize: 16 }}>{data.viva.feedback}</p>
-                </>
-              ) : null}
             </div>
           ) : null}
           {data.sprint ? (
@@ -170,71 +193,39 @@ export function Report({ sessionId }: { sessionId: string }) {
         </div>
 
         <div className="tiles">
+          <div className="tile" title={viva?.feedback}>
+            <span className="label">Diagnosis</span>
+            <span className={`v ${verdictClass}`}>
+              {viva ? viva.score : '–'}
+              {viva ? <small>/100</small> : null}
+            </span>
+            <span className={`sub ${verdictClass}`}>{viva ? (viva.verdict ? VERDICT_LABELS[viva.verdict] : 'graded') : 'not given'}</span>
+          </div>
+          <div className="tile" title={flags.map((f) => `${f.found ? '✓' : '✗'} ${f.label}`).join('\n')}>
+            <span className="label">Red flags found</span>
+            <span className={`v ${flags.length ? (flagsFound === flags.length ? 'good' : 'bad') : ''}`}>
+              {flags.length ? flagsFound : '–'}
+              {flags.length ? <small>/{flags.length}</small> : null}
+            </span>
+            <span className={`sub ${flags.length && flagsFound < flags.length ? 'bad' : ''}`}>
+              {!flags.length ? 'none in this case' : flagsFound === flags.length ? 'all checked' : `${flags.length - flagsFound} missed`}
+            </span>
+          </div>
           <div className="tile">
             <span className="label">Facts found</span>
             <span className="v">
               {c.factsFound}
               <small>/{c.factsTotal}</small>
             </span>
-            <span className="muted" style={{ fontSize: 14 }}>
+            <span className="sub">
               {c.factsPartial} partly, {c.factsMissed} missed
-            </span>
-          </div>
-          <div className="tile">
-            <span className="label">Open : closed</span>
-            <span className="v">
-              {c.openQuestions}
-              <small> : {c.closedQuestions}</small>
             </span>
           </div>
           <div className="tile">
             <span className="label">Empathy</span>
             <span className="v">{c.empathy}</span>
+            <span className="sub">empathic statements</span>
           </div>
-          <div className="tile">
-            <span className="label">Jargon</span>
-            <span className={`v ${c.jargon ? 'bad' : ''}`}>{c.jargon}</span>
-          </div>
-          <div className="tile">
-            <span className="label">Interruptions</span>
-            <span className={`v ${c.interruptions ? 'bad' : ''}`}>{c.interruptions}</span>
-          </div>
-          {rep.delivery?.medianWpm != null ? (
-            <div className="tile" title="Words a minute on your longer questions. About 130 to 160 is easy for a patient to follow.">
-              <span className="label">Your pace</span>
-              <span className={`v ${rep.delivery.fastTurns >= 2 ? 'bad' : ''}`}>
-                {rep.delivery.medianWpm}
-                <small> words/min</small>
-              </span>
-              {rep.delivery.fastest ? (
-                <span className="muted" style={{ fontSize: 14 }}>
-                  fastest {rep.delivery.fastest.wpm}, {rep.delivery.fastTurns} fast
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-          {rep.delivery ? (
-            <div className="tile" title="um, uh, er (the transcript may miss some)">
-              <span className="label">Filler words</span>
-              <span className="v">{rep.delivery.fillers}</span>
-              <span className="muted" style={{ fontSize: 14 }}>
-                {rep.delivery.longPauses ? `${rep.delivery.longPauses} long pause${rep.delivery.longPauses > 1 ? 's' : ''}` : 'no long pauses'}
-              </span>
-            </div>
-          ) : null}
-          <div className="tile">
-            <span className="label">Median reply</span>
-            <span className="v">
-              {rep.latency.median != null ? rep.latency.median : '–'}
-              <small> ms</small>
-            </span>
-          </div>
-          {data.hints.length ? (
-            <div className="tile">
-              <span className="label">Hints used</span>
-              <span className="v">{data.hints.length}</span>
-            </div>
-          ) : null}
         </div>
 
         <Communication comm={comm} />
@@ -281,6 +272,65 @@ export function Report({ sessionId }: { sessionId: string }) {
           ) : null}
         </div>
       </main>
+    </div>
+  );
+}
+
+/**
+ * The diagnosis step comes before the report whenever the student talked to the patient and has not yet given a
+ * diagnosis for this ending (after "Continue interview" and a new end, it is asked again, with the old answer filled in).
+ */
+function needsDiagnosis(d: ReportResponse): boolean {
+  if (d.snapshot.studentTurns === 0) return false;
+  if (!d.reflection) return true;
+  return d.snapshot.endedAt != null && d.reflection.at < d.snapshot.endedAt;
+}
+
+/** After "End interview", before the water drains: what do you think is wrong? Graded, counts towards the score. */
+function Diagnose({ sessionId, name, previous, onDone }: { sessionId: string; name: string; previous: Reflection | null; onDone: () => Promise<void> }) {
+  const [dx, setDx] = useState(previous?.differential ?? '');
+  const [why, setWhy] = useState(previous?.reasoning ?? '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <div className="page">
+      <TopBar left={<b>Your diagnosis</b>} />
+      <form
+        className="reflect"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!dx.trim() || busy) return;
+          setBusy(true);
+          setErr(null);
+          try {
+            await api.diagnose(sessionId, dx.trim(), why.trim());
+            await onDone();
+          } catch (e2) {
+            setErr((e2 as Error).message);
+            setBusy(false);
+          }
+        }}
+      >
+        <p className="kicker">Before the water drains</p>
+        <h2>What do you think is wrong with {name}?</h2>
+        <label className="q" htmlFor="dx">
+          Your diagnosis
+        </label>
+        <input id="dx" type="text" autoFocus autoComplete="off" maxLength={300} value={dx} onChange={(e) => setDx(e.target.value)} placeholder="Your working diagnosis" />
+        <label className="q" htmlFor="why">
+          What points to it? <span className="muted">(optional, earns extra points)</span>
+        </label>
+        <textarea id="why" rows={4} maxLength={1500} value={why} onChange={(e) => setWhy(e.target.value)} placeholder={'What you found in the interview that supports it, and how urgent it is.'} />
+        <div>
+          <button className="btn primary big" type="submit" disabled={!dx.trim() || busy}>
+            {busy ? 'Grading your diagnosis…' : 'Show my report'}
+          </button>
+        </div>
+        {err ? <div className="notice err">{err}</div> : null}
+        <p className="muted" style={{ fontSize: 14, margin: 0 }}>
+          Your diagnosis is graded against the case and counts towards your score. Only what you found in the interview counts as evidence.
+        </p>
+      </form>
     </div>
   );
 }
@@ -342,7 +392,7 @@ function XpCard({ xp }: { xp: { record: SessionRecord; before: number; after: nu
     ['Red flags', b.safety],
     ['Communication', b.communication],
     ['Honest self-check', b.reflection],
-    ['Differential', b.diagnosis],
+    ['Diagnosis', b.diagnosis],
     ['Station', b.station],
     ['Hints', b.hints],
   ];

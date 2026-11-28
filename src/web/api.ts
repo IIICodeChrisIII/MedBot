@@ -93,6 +93,10 @@ export const api = {
     fetch(`/api/sessions/${id}/resume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }) }).then((r) => j<SessionView & { id: string }>(r)),
   end: (id: string) => fetch(`/api/sessions/${id}/end`, { method: 'POST' }).then((r) => j<{ ok: boolean }>(r)),
   report: (id: string) => fetch(`/api/sessions/${id}/report`).then((r) => j<ReportResponse>(r)),
+  diagnose: (id: string, diagnosis: string, reasoning: string) =>
+    fetch(`/api/sessions/${id}/reflect`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ diagnosis, reasoning }) }).then((r) =>
+      j<{ reflection: Reflection; viva: Viva | null; calibration: Calibration | null }>(r),
+    ),
   communication: (id: string) => fetch(`/api/sessions/${id}/communication`).then((r) => j<CommunicationReport>(r)),
   note: (id: string) => fetch(`/api/sessions/${id}/note`).then((r) => j<{ note: string; source: string; fhir: unknown }>(r)),
   doorNote: (id: string) => fetch(`/api/sessions/${id}/doornote`).then((r) => j<{ patient: string; setting: string; task: string; station: Station; label: string; limitMs: number | null; readingMs: number; hints: boolean; description: string }>(r)),

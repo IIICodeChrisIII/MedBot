@@ -5,6 +5,8 @@ import { wilson } from '../src/engine/stats';
 import { ruleCommunication, communicationReport } from '../src/engine/coach';
 import { calibration, ruleViva, gradeDifferential } from '../src/engine/reflect';
 import { buildHistory } from '../src/engine/history';
+import { buildReport } from '../src/engine/feedback';
+import { isKeyFact } from '../src/engine/schema';
 import { ruleNote, fhirComposition } from '../src/engine/note';
 import { buildOutcome } from '../src/engine/outcome';
 import { sprintResult, STATIONS } from '../src/engine/station';
@@ -88,6 +90,39 @@ describe('reflection and viva', () => {
     expect(ruleViva(f, 'Angina, given chest pressure on the stairs; reflux; musculoskeletal').score).toBe(100);
     const s = session();
     expect((await gradeDifferential(mock, s.case, s.data, '')).viva.score).toBe(0);
+  });
+  it('grades a single diagnosis with a verdict; reasoning earns the rest', async () => {
+    const d = reg.cases.get('daniel')!;
+    const bare = ruleViva(d, 'Subarachnoid haemorrhage');
+    expect(bare.verdict).toBe('correct');
+    expect(bare.score).toBe(80);
+    expect(ruleViva(d, 'SAH', 'Worst headache of his life, came on within seconds during deadlifts').score).toBe(100);
+    expect(ruleViva(d, 'Migraine').verdict).toBe('wrong');
+    const s = session('daniel');
+    const { viva } = await gradeDifferential(mock, s.case, s.data, 'Subarachnoid bleed', 'Thunderclap onset');
+    expect(viva.verdict).toBe('correct');
+    expect(viva.score).toBe(100);
+  });
+});
+
+describe('iceberg emphasis', () => {
+  it('marks red flags and key teaching facts on report and board chips', async () => {
+    const s = session('frank');
+    await interview(s, ['What brings you in?']);
+    const rep = buildReport(s.case, s.data, 'x', 0);
+    const flag = rep.chips.find((c) => c.factId === 'at_rest')!;
+    expect(flag.redFlag).toBe(true);
+    expect(flag.key).toBe(false);
+    expect(flag.why).toMatch(/unstable angina/);
+    const key = rep.chips.find((c) => c.factId === 'family')!;
+    expect(key.key).toBe(true);
+    expect(key.why).toBeTruthy();
+    const plain = rep.chips.find((c) => c.factId === 'lifestyle')!;
+    expect(plain.key || plain.redFlag).toBe(false);
+    expect(plain.why).toBeUndefined();
+    const board = s.snapshot().rows.flatMap((r) => r.chips);
+    expect(board.find((c) => c.factId === 'family')!.key).toBe(true);
+    expect(isKeyFact({ redFlag: true, teach: 'x' })).toBe(false);
   });
 });
 

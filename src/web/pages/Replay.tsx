@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fmtClock } from '../api';
-import { Iceberg, Speech, TopBar, TrustMeter, depthLabels, type BergChip } from '../components';
+import { Iceberg, Speech, TopBar, TrustMeter, chipTier, depthLabels, type BergChip } from '../components';
 import type { SessionData } from '../../engine/session';
 import type { BoardSnapshot } from '../api';
 
@@ -37,7 +37,7 @@ export function Replay({ sessionId }: { sessionId: string }) {
       r.chips.map((c) => {
         const at = revealedAt.get(`${c.factId}:${c.level}`);
         const shown = at !== undefined && at <= T + 50;
-        return { key: `${c.factId}:${c.level}`, label: c.label, state: shown ? (at! > prevT ? 'new' : 'found') : 'hidden', redFlag: c.redFlag && shown };
+        return { key: `${c.factId}:${c.level}`, label: c.label, state: shown ? (at! > prevT ? 'new' : 'found') : 'hidden', tier: shown ? chipTier(c) : undefined };
       }),
     );
     const trustPoint = [...full.data.trustLog].reverse().find((p) => p.t <= T + 50) ?? full.data.trustLog[0]!;

@@ -368,7 +368,7 @@ export async function createApi() {
       station: d.station,
       reflection: d.reflection ?? null,
       viva: d.viva ?? null,
-      calibration: d.reflection ? calibration(s.case, d, d.reflection.confidence) : null,
+      calibration: d.reflection?.confidence != null ? calibration(s.case, d, d.reflection.confidence) : null,
       sprint: d.station === 'sprint' ? sprintResult(s.case, d) : null,
       outcome: buildOutcome(s.case, d),
       hints: d.hints,
@@ -377,22 +377,24 @@ export async function createApi() {
 
   // ---------------------------------------------------------------- after the interview: reflection, coach, note
 
-  /** Before the report: confidence (1-5) and the student's top three causes, graded against the hidden diagnosis. */
+  /** After "End interview", before the report: the student's diagnosis (and what points to it), graded against the hidden one. */
   router.post('/sessions/:id/reflect', async (req, res) => {
     const s = await need(req, res);
     if (!s) return;
-    const confidence = Math.max(1, Math.min(5, Math.round(Number(req.body?.confidence) || 3)));
-    const differential = String(req.body?.differential ?? '').trim().slice(0, 1500);
-    s.data.reflection = { confidence, differential, at: Date.now() };
+    const rawConfidence = Number(req.body?.confidence);
+    const confidence = Number.isFinite(rawConfidence) && rawConfidence > 0 ? Math.max(1, Math.min(5, Math.round(rawConfidence))) : undefined;
+    const differential = String(req.body?.diagnosis ?? req.body?.differential ?? '').trim().slice(0, 500);
+    const reasoning = String(req.body?.reasoning ?? '').trim().slice(0, 1500);
+    s.data.reflection = { ...(confidence ? { confidence } : {}), differential, ...(reasoning ? { reasoning } : {}), at: Date.now() };
     if (differential) {
-      const { viva, usage } = await gradeDifferential(s.llm, s.case, s.data, differential);
+      const { viva, usage } = await gradeDifferential(s.llm, s.case, s.data, differential, reasoning);
       s.addUsage(usage);
       s.data.viva = viva;
     } else {
       delete s.data.viva;
     }
     await persist(s);
-    res.json({ reflection: s.data.reflection, viva: s.data.viva ?? null, calibration: calibration(s.case, s.data, confidence) });
+    res.json({ reflection: s.data.reflection, viva: s.data.viva ?? null, calibration: confidence ? calibration(s.case, s.data, confidence) : null });
   });
 
   router.get('/sessions/:id/communication', async (req, res) => {

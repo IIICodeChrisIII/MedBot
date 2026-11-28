@@ -49,9 +49,19 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   by the ledger. Full model `gpt-realtime-2.1`, 3 patients, 24 answers: 0 leaks, 0 contradictions, 0 invented,
   first audio median **1.75 s**, 90th percentile 2.15 s (includes the recall look-up; $0.57). The mini model was
   faster on Frank (median 1.04 s, 8 answers, also clean): worth comparing by ear before the demo.
-- ~~Reflection before the report~~ (confidence 1-5 and a differential): **removed** on request, the report now opens
-  straight after the interview. The grading code (`src/engine/reflect.ts`, `POST /sessions/:id/reflect`) is still
-  there, and old sessions that have a reflection still show it in the report.
+- **Diagnosis after the interview** (replaces the old reflection screen, which asked for confidence and three
+  causes): after "End interview" the student must give a diagnosis, optionally with what points to it. The grader
+  (`src/engine/reflect.ts`, `POST /sessions/:id/reflect`) returns a verdict (correct / partly / wrong) and a score:
+  diagnosis 70, reasoning from elicited facts 20, safety 10 (offline rules: named 80, reasoning 20). It counts as
+  "Diagnosis" XP (up to 15). After "Continue interview" and a new end, it is asked again with the old answer filled in.
+- **Report tiles trimmed** to diagnosis (score and verdict), red flags found, facts found and empathy. Open/closed,
+  jargon, interruptions, pace, fillers, median reply and hints are gone from the tiles (jargon, interruptions and
+  pace still appear in the coaching notes).
+- **Iceberg emphasis**: three tiers, all drawn without changing chip sizes. Red flags: red triangle, red edge, a sonar
+  ping when they surface, hazard stripes when missed. Key facts (facts with a teaching note, `isKeyFact` in
+  `schema.ts`): star, outer ring, a light glint. On the report, routine facts are dimmed, and hovering a red flag or
+  key fact shows why it matters. On the live board and replay, marks appear only once a fact is revealed, so a
+  hidden chip never gives away that something important is behind it.
 - **How you communicated**: the six Calgary-Cambridge skills scored 0-2 with the student's own words as evidence
   and one tip each, plus up to three missed moments (patient showed a feeling, student moved on). Quotes that are
   not in the transcript are dropped. Works offline from the gate's tags.

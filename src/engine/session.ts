@@ -1,5 +1,5 @@
 import type { Case, Persona } from './schema';
-import { levelDepth, levelLabel } from './schema';
+import { isKeyFact, levelDepth, levelLabel } from './schema';
 import { compilePersona, type CompiledPersona } from './persona';
 import { applyTurn, initialTrust, moodFromTrust, EMOTION_TEXT, type TrustDelta, type TrustState, type TurnTags, type Emotion } from './trust';
 import { decide, volunteerCandidates, thresholds, type Ask, type Decision } from './disclosure';
@@ -530,6 +530,7 @@ export class Session {
           label: levelLabel(f, level),
           category: f.category,
           redFlag: f.redFlag,
+          key: isKeyFact(f),
           essential: f.essential,
           state: r ? ((r.via === 'recall' ? this.now() - r.t < 12000 : r.studentTurn === lastStudentIdx) ? 'new' : 'revealed') : 'hidden',
           via: r?.via,
@@ -590,6 +591,8 @@ export interface Chip {
   label: string;
   category: string;
   redFlag: boolean;
+  /** A key teaching point (see isKeyFact): highlighted on the iceberg once revealed. */
+  key: boolean;
   essential: boolean;
   state: 'hidden' | 'revealed' | 'new';
   via?: RevealEvent['via'];

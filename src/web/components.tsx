@@ -12,8 +12,37 @@ export interface BergChip {
   key: string;
   label: string;
   state: 'hidden' | 'found' | 'new' | 'missed' | 'volunteered';
-  redFlag?: boolean;
+  /**
+   * How important the fact is: 'flag' (red flag, a safety question) or 'key' (a teaching point). Shown only on
+   * revealed or missed chips, so a hidden chip never gives away that something important is behind it.
+   */
+  tier?: 'flag' | 'key';
   title?: string;
+}
+
+/** Tier of a fact for the iceberg: red flags first, then key teaching points. */
+export function chipTier(c: { redFlag: boolean; key?: boolean }): BergChip['tier'] {
+  return c.redFlag ? 'flag' : c.key ? 'key' : undefined;
+}
+
+/** A red warning triangle: the mark of a red flag on the iceberg. */
+export function FlagMark({ className = 'mk' }: { className?: string }) {
+  return (
+    <svg className={`${className} flagmk`} viewBox="0 0 20 18" aria-hidden="true">
+      <path className="tri" d="M10 1.2 L18.8 16.8 L1.2 16.8 Z" />
+      <path className="bang" d="M10 6.6 V11.2" />
+      <circle className="dot" cx="10" cy="14" r="1.15" />
+    </svg>
+  );
+}
+
+/** A small star: the mark of a key fact on the iceberg. */
+export function KeyMark({ className = 'mk' }: { className?: string }) {
+  return (
+    <svg className={`${className} keymk`} viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 1.3 L10 5.6 L14.7 6.2 L11.3 9.4 L12.1 14.1 L8 11.8 L3.9 14.1 L4.7 9.4 L1.3 6.2 L6 5.6 Z" />
+    </svg>
+  );
 }
 
 /**
@@ -97,9 +126,11 @@ export function Iceberg(props: { rows: BergChip[][]; tip: ReactNode; drained?: b
                     <span
                       key={c.key}
                       title={c.title}
-                      className={`chip ${c.state === 'new' ? 'found new' : c.state === 'found' ? 'found' : c.state === 'volunteered' ? 'vol' : 'missed'} ${c.redFlag ? 'flag' : ''}`}
+                      className={`chip ${c.state === 'new' ? 'found new' : c.state === 'found' ? 'found' : c.state === 'volunteered' ? 'vol' : 'missed'} ${c.tier ? `t-${c.tier}` : ''}`}
                     >
+                      {c.tier === 'flag' ? <FlagMark /> : c.tier === 'key' ? <KeyMark /> : null}
                       {c.label}
+                      {c.tier ? <span className="sr">{c.tier === 'flag' ? ' (red flag)' : ' (key fact)'}</span> : null}
                     </span>
                   ),
                 )}
@@ -118,7 +149,7 @@ export function snapshotRows(s: BoardSnapshot): BergChip[][] {
       key: `${c.factId}:${c.level}`,
       label: c.label,
       state: c.state === 'hidden' ? 'hidden' : c.state === 'new' ? 'new' : c.via === 'volunteered' ? 'volunteered' : 'found',
-      redFlag: c.redFlag && c.state === 'hidden' ? false : c.redFlag,
+      tier: c.state === 'hidden' ? undefined : chipTier(c),
     })),
   );
 }
