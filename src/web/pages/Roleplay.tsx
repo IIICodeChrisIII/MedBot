@@ -3,6 +3,8 @@ import { go } from '../api';
 import { Iceberg, MoodFace, Speech, TopBar, depthLabels, type BergChip } from '../components';
 import { fmtLeft, peer, peerName, recordRound, setPeerName, useRoom, type Cue, type PeerMessage, type RoleCard, type RoomView, type Signal } from '../peer';
 import { PeerVoice, type PeerVoiceStatus } from '../peer-voice';
+import { recordSession, totalXp } from '../../engine/learner';
+import { loadProfile, saveProfile } from '../learner-store';
 import '../peer.css';
 
 type V = RoomView;
@@ -756,10 +758,19 @@ function Result({ view, roomId, onAct }: { view: V; roomId: string; onAct: () =>
   const [showCase, setShowCase] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [fresh, setFresh] = useState(false);
+  const [xp, setXp] = useState<{ gained: number; total: number } | null>(null);
   useEffect(() => {
     window.scrollTo(0, 0);
     const t = setTimeout(() => setDrained(true), 700);
     setFresh(recordRound(`${roomId}:${round.no}`, role, round.label, r.score));
+    // The doctor's round counts in the learner profile like an AI interview: XP, streak, review cards.
+    if (role === 'doctor' && r.outcome) {
+      const before = loadProfile();
+      const had = before.sessions.some((x) => x.sessionId === r.outcome!.sessionId);
+      const { profile, record } = recordSession(before, r.outcome);
+      if (!had) saveProfile(profile);
+      setXp({ gained: record.xp.total, total: totalXp(had ? before : profile) });
+    }
     return () => clearTimeout(t);
   }, [roomId, round.no]);
 
@@ -787,6 +798,11 @@ function Result({ view, roomId, onAct }: { view: V; roomId: string; onAct: () =>
           </p>
           <h1>The water drains away.</h1>
           {fresh && myBadges.length ? <p className="newbadges">New: {myBadges.map((b) => b.label).join(', ')} ★</p> : null}
+          {xp ? (
+            <p className="xpline">
+              +{xp.gained} XP in your <a href="#/learn">learning profile</a> ({xp.total} total){r.outcome?.cards.length ? ` · ${r.outcome.cards.length} missed warning sign${r.outcome.cards.length > 1 ? 's' : ''} added to your review cards` : ''}
+            </p>
+          ) : null}
         </div>
 
         <div className="scorecards">

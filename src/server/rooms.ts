@@ -6,6 +6,7 @@ import type { LLM } from '../engine/llm';
 import { Session, openingFor, type SessionData, type StudentTurn } from '../engine/session';
 import { compilePersona } from '../engine/persona';
 import { buildReport, type Report } from '../engine/feedback';
+import { buildOutcome, type Outcome } from '../engine/outcome';
 import { EMOTION_TEXT } from '../engine/trust';
 import { levelDepth, levelLabel } from '../engine/schema';
 import {
@@ -181,6 +182,8 @@ export interface RoundResult {
   feedback: PeerFeedback;
   truths: { id: string; truth: string; category: string }[];
   hiddenDiagnosis: string;
+  /** For the doctor's learner profile (XP, streak, review cards), like an AI interview. */
+  outcome?: Outcome;
 }
 
 export interface Round {
@@ -323,6 +326,11 @@ export interface RoleplayDeps {
   mockLLM: LLM;
   apiKey?: string;
   kv?: KV;
+  /** The shared key's daily spend: add to it, and ask whether the cap is reached (null = not reached). */
+  charge?: (usd: number) => Promise<void>;
+  overCap?: () => Promise<number | null>;
+  /** Rate limit (true = over the limit). */
+  limited?: (key: string, max: number, windowMs: number) => boolean;
 }
 
 export async function mountRoleplay(router: Router, deps: RoleplayDeps) {
@@ -405,11 +413,12 @@ export async function mountRoleplay(router: Router, deps: RoleplayDeps) {
     const c = reg.cases.get(round.caseId);
     const p = reg.personas.get(round.personaId);
     if (!c || !p) return null;
-    const opts = { id: `peer-${room.id}-r${round.no}`, case: c, persona: p, nativePersona: reg.personas.get(c.nativePersona), llm: llmFor(room), mode: room.mode };
+    const opts = { id: `peer-${room.id}-r${round.no}`, case: c, persona: p, nativePersona: reg.personas.get(c.nativePersona), llm: llmFor(room), mode: room.mode, station: 'osce' as const };
     const session = round.session ? new Session(opts, round.session) : new Session(opts);
     if (!round.session) {
       // The human patient opens the conversation themselves; drop the scripted opening line.
       session.data.turns = [];
+      session.data.timeLimitMs = round.durationMs;
       if (round.startedAt) session.data.startedAt = round.startedAt;
     }
     return { session, monitor: new PeerMonitor(session, round.monitor) };
@@ -442,13 +451,18 @@ export async function mountRoleplay(router: Router, deps: RoleplayDeps) {
           }
           return;
         }
-        const llm = llmFor(room);
+        // Past the daily cap the coach keeps going on the offline rules (free); the chat never stops.
+        const capped = llmFor(room).kind !== 'mock' && deps.overCap ? (await deps.overCap()) !== null : false;
+        const llm = capped ? deps.mockLLM : llmFor(room);
+        h.session.llm = llm;
+        const costBefore = h.session.data.usage.costUsd;
         for (const m of msgs.slice(0, 6)) {
           try {
             if (m.from === 'doctor') await h.monitor.doctorTurn(m.text);
             else {
               const recent = h.session.data.turns.slice(-4).map((t) => ({ role: (t.role === 'student' ? 'doctor' : 'patient') as PeerRole, text: t.text }));
               const det = await detectStatements(llm, h.session.case, m.text, recent);
+              h.session.addUsage(det.usage);
               h.monitor.patientTurn(m.text, det);
             }
           } catch (e) {
@@ -459,6 +473,7 @@ export async function mountRoleplay(router: Router, deps: RoleplayDeps) {
         round.session = h.session.data;
         round.monitor = h.monitor.state;
         await saveRoom(room);
+        await deps.charge?.(h.session.data.usage.costUsd - costBefore).catch(() => undefined);
       }
     } finally {
       await unlock(K.lock(id), token);
@@ -472,7 +487,10 @@ export async function mountRoleplay(router: Router, deps: RoleplayDeps) {
     const endedAt = round.endedAt ?? Date.now();
     const timeLeftMs = Math.max(0, (round.startedAt ?? endedAt) + round.durationMs - endedAt);
     const score = scoreRound(c, session.data, monitor.state, { durationMs: round.durationMs, timeLeftMs });
-    const { feedback } = await peerFeedback(llmFor(room), c, session.data, report, score, monitor.state);
+    const capped = deps.overCap ? (await deps.overCap()) !== null : false;
+    const { feedback, usage } = await peerFeedback(capped ? deps.mockLLM : llmFor(room), c, session.data, report, score, monitor.state);
+    session.addUsage(usage);
+    await deps.charge?.(usage?.costUsd ?? 0).catch(() => undefined);
     round.session = session.data;
     round.monitor = monitor.state;
     round.result = {
@@ -481,6 +499,7 @@ export async function mountRoleplay(router: Router, deps: RoleplayDeps) {
       feedback,
       truths: c.facts.map((f) => ({ id: f.id, truth: f.truth, category: f.category })),
       hiddenDiagnosis: c.hiddenDiagnosis,
+      outcome: session.data.studentTurns > 0 ? buildOutcome(c, session.data) : undefined,
     };
     round.status = 'ended';
   }
@@ -818,6 +837,8 @@ export async function mountRoleplay(router: Router, deps: RoleplayDeps) {
     const uid = uidOf(req);
     const text = String(req.body?.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 600);
     if (!text) return fail(res, 400, 'empty');
+    const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? 'local').split(',')[0]!.trim();
+    if (deps.limited?.(`${ip}:${uid}:peer`, 60, 60_000)) return fail(res, 429, 'Slow down a little: too many messages in the last minute.');
     const room = await loadRoom(req.params.id);
     if (!room) return fail(res, 404, 'This room does not exist (any more).');
     const round = current(room);
@@ -907,6 +928,7 @@ export async function mountRoleplay(router: Router, deps: RoleplayDeps) {
     const role = roleOf(round, uid);
     if (!room || !round || !role) return fail(res, 403, 'not in this room');
     if (!deps.apiKey) return fail(res, 400, 'No OpenAI key on the server: captions use the browser instead.');
+    if (deps.overCap && (await deps.overCap()) !== null) return fail(res, 429, "Today's spending limit is reached: captions use the browser instead.");
     const c = deps.reg().cases.get(round.caseId);
     const prompt =
       role === 'doctor'

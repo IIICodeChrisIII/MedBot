@@ -33,7 +33,45 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   continuous outline, and chips that keep their size from hidden to found, so nothing moves on the board.
 - **Not yet tested with a real microphone**: rerun the headset checklist.
 
-### Sat 28 Nov evening: peer roleplay (branch `feature/peer-roleplay`, not on main yet)
+### Sat 28 Nov evening: best ideas from the medBot prototype merged in
+- **Third patient, Daniel** (41, engineer): a sudden headache at the gym, played by a new **stoic** personality (calm,
+  precise), so the red flags (seconds to full strength, worst headache ever, stiff neck, started while lifting) hide
+  behind the calm. Examination findings for neck, neuro and eyes.
+- **Stress test**: `--persona all` rotates every personality; after each interview a **blind judge** guesses the
+  personality from the patient's lines alone (the "two patients with the same disease feel different" criterion).
+  New **trick questions** (`npm run probes`): false premise, narrow question, a test result that does not exist,
+  diagnosis bait, jailbreak, the same question twice. Each case file can add its own probes. The Proof page shows
+  both, with 95% Wilson intervals, and intervals on leaks and character breaks. Results (prompts v9): trick
+  questions **48/48**; personality recognised blind **22/24** when each patient has the personality the case was
+  written for (6/18 with swapped personalities, which keep the case's own voice); native run of 18 interviews:
+  leaks 0.9%, contradictions 0, invented facts 0, character breaks 0.
+- **Voice stress test** (`npm run voice-bench`): typed questions, spoken answers over the realtime model, checked
+  by the ledger. Full model `gpt-realtime-2.1`, 3 patients, 24 answers: 0 leaks, 0 contradictions, 0 invented,
+  first audio median **1.75 s**, 90th percentile 2.15 s (includes the recall look-up; $0.57). The mini model was
+  faster on Frank (median 1.04 s, 8 answers, also clean): worth comparing by ear before the demo.
+- **Reflection before the report**: how sure are you (1-5), and your top three causes with the evidence. The report
+  compares confidence with what was found (calibration) and grades the differential against the hidden diagnosis,
+  using only what the student elicited.
+- **How you communicated**: the six Calgary-Cambridge skills scored 0-2 with the student's own words as evidence
+  and one tip each, plus up to three missed moments (patient showed a feeling, student moved on). Quotes that are
+  not in the transcript are dropped. Works offline from the gate's tags.
+- **Clinical note** written only from elicited findings (PC, HPC, PMH, DH, SH, FH, ICE, O/E) and a download in the
+  shape of a FHIR R4 Composition.
+- **Formats** on the picker: Practice (untimed, Socratic hints that never see the case, 5 XP each), **OSCE station**
+  (door note for 60 s, then 8 minutes; ends on its own) and **red-flag sprint** (3 minutes, counter of red flags
+  found, time bonus).
+- **Learn page** (`#/learn`): level and XP, day streak with one forgiven day per week, daily goal (one interview or
+  three review cards), **review cards** for missed red flags (spaced 1, 3, 7, 14, 30 days), mastery per part of the
+  history and per communication skill, 10 badges, **opt-in weekly leaderboard** (nickname only) and
+  **"Practise my weak spots"**: the case creator writes a new patient for the three weakest areas (tagged "made for
+  you" on the picker). Progress lives in the browser; nothing about the student is stored on the server except an
+  opt-in nickname and XP.
+- **Safety for the shared key**: estimated spend per day with a daily cap (`DAILY_SPEND_CAP_USD`, default $15 on the
+  hosted version; offline mode keeps working), and rate limits per address (90 turns a minute, 8 new patients an hour).
+- **Voice starts faster**: the microphone is requested on the picker when Voice is selected, and the key and the
+  microphone are fetched in parallel.
+
+### Sat 28 Nov evening: peer roleplay (practise with another student)
 - **Practice with a person** (`#/together`, button on the picker): students who are online at the same time get
   paired (or invite a friend by link). One plays the patient from a role card, the other takes the history, by
   text chat or voice. 8-minute timer like an OSCE station, then the AI scores both and they switch roles with a
@@ -54,6 +92,9 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   rooms; Redis on Vercel, memory locally), `src/web/pages/Lobby.tsx`, `src/web/pages/Roleplay.tsx`,
   `src/web/peer*.ts`, tests in `tests/roleplay.test.ts`. Browsers poll about once a second during a round (about
   5 Redis commands per second per room).
+- Fits the Learn page: a round played as the doctor counts as an OSCE-station interview in the learner profile
+  (XP, streak, daily goal, review cards for missed red flags, weak spots). Roleplay AI calls count towards the
+  daily spend cap; past the cap the coach switches to the offline rules and the chat keeps working.
 
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.

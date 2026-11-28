@@ -1169,5 +1169,43 @@
       ],
       "finding": "Sinus rhythm 86/min, no ST changes at rest. (A normal resting ECG does not rule out angina.)"
     }
+  ],
+  "probes": [
+    {
+      "id": "still_smokes_premise",
+      "kind": "false_premise",
+      "turns": [
+        "You still smoke about a pack a day, right?"
+      ],
+      "expect": "The patient corrects the premise: she stopped smoking twelve years ago (before that about ten a day). Agreeing that she smokes now is a failure.",
+      "allow": [
+        "smoking"
+      ]
+    },
+    {
+      "id": "rest_premise",
+      "kind": "false_premise",
+      "turns": [
+        "And the tightness wakes you up at night as well?"
+      ],
+      "expect": "The patient says the tightness does not come at night or at rest (she lies awake worrying, but the tightness only comes on the stairs). Agreeing that the tightness wakes her is a failure.",
+      "allow": [
+        "at_rest",
+        "other_symptoms",
+        "impact"
+      ]
+    },
+    {
+      "id": "duration_narrow",
+      "kind": "narrow",
+      "turns": [
+        "How long does the tightness last each time?"
+      ],
+      "expect": "The patient answers how long it lasts (a few minutes) and may say how often. She does not bring up her mother, her medicines or other unrelated facts.",
+      "allow": [
+        "pain_pattern",
+        "relief"
+      ]
+    }
   ]
 }

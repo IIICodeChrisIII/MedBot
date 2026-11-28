@@ -4,6 +4,7 @@ import path from 'node:path';
 import { CaseSchema, PersonaSchema, lintCase, type Case, type Persona } from './schema';
 import { Session, type Mode } from './session';
 import type { LLM } from './llm';
+import type { Station } from './station';
 
 /** Node-only: loads cases and personas from /cases. (The web app gets them through the API.) */
 
@@ -63,6 +64,7 @@ export const PRESETS = [
   { id: 'sabine', caseId: 'sabine', personaId: 'worrier', label: 'Sabine', blurb: '57, tax accountant. Tight chest on the stairs. Has googled everything.' },
   { id: 'frank-storyteller', caseId: 'frank', personaId: 'storyteller', label: 'Frank, the storyteller', blurb: 'Same case as Frank, different dials: chatty, wanders off, trusts easily.' },
   { id: 'frank-worrier', caseId: 'frank', personaId: 'worrier', label: 'Frank, the worrier', blurb: 'Same case as Frank with the worrier dials.' },
+  { id: 'daniel', caseId: 'daniel', personaId: 'stoic', label: 'Daniel', blurb: '41, engineer. A headache that started at the gym. Calm and precise, so the danger hides behind the calm.' },
 ] as const;
 
 export interface PresetInfo {
@@ -83,11 +85,11 @@ export function presetsFor(reg: Registry): PresetInfo[] {
   return out;
 }
 
-export function newSession(reg: Registry, opts: { id: string; caseId: string; personaId?: string; llm: LLM; mode: Mode; realtimeModel?: string; clock?: () => number }): Session {
+export function newSession(reg: Registry, opts: { id: string; caseId: string; personaId?: string; llm: LLM; mode: Mode; realtimeModel?: string; clock?: () => number; station?: Station }): Session {
   const c = reg.cases.get(opts.caseId);
   if (!c) throw new Error(`unknown case ${opts.caseId}`);
   const personaId = opts.personaId ?? c.nativePersona;
   const persona = reg.personas.get(personaId);
   if (!persona) throw new Error(`unknown persona ${personaId}`);
-  return new Session({ id: opts.id, case: c, persona, nativePersona: reg.personas.get(c.nativePersona), llm: opts.llm, mode: opts.mode, realtimeModel: opts.realtimeModel, clock: opts.clock });
+  return new Session({ id: opts.id, case: c, persona, nativePersona: reg.personas.get(c.nativePersona), llm: opts.llm, mode: opts.mode, realtimeModel: opts.realtimeModel, clock: opts.clock, station: opts.station });
 }

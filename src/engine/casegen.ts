@@ -37,7 +37,7 @@ const GenFact = z.object({
 export const GenCaseSchema = z.object({
   id: z.string(),
   title: z.string(),
-  nativePersona: z.enum(['downplayer', 'worrier', 'storyteller']),
+  nativePersona: z.enum(['downplayer', 'worrier', 'storyteller', 'stoic']),
   profile: z.object({
     name: z.string(),
     age: z.number().int(),
@@ -133,7 +133,7 @@ export function casegenPrompt(example: Case): string {
     '- markers: 2-4 lower-case phrases from "says" that prove the level was said (needed for level 2). followupCues: lower-case phrases of a specific follow-up question for level 2.',
     '- topics: 6-15 lower-case words or phrases a student might use to ask about the fact. Fact ids: lower_snake_case and neutral (no content in the id).',
     '- depth: 1 = if you ask, 2 = if you follow up, 3 = if they trust you.',
-    '- nativePersona: downplayer (plays it down), worrier (fears the worst) or storyteller (chatty), whichever fits the brief.',
+    '- nativePersona: downplayer (plays it down), worrier (fears the worst), storyteller (chatty) or stoic (calm and precise, the danger hides behind the calm), whichever fits the brief.',
     '',
     `Example fact (JSON): ${JSON.stringify(ex)}`,
   ].join('\n');

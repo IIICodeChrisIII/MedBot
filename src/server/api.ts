@@ -14,9 +14,32 @@ import { realtimeSessionConfig, mintClientSecret, REALTIME_MODELS, voiceFor, pic
 import { draftCase, validateCaseJson } from '../engine/casegen';
 import { nextMove, type Style } from '../../harness/students';
 import { createStore, HOSTED } from './store';
+import { communicationReport, type CommunicationReport } from '../engine/coach';
+import { draftNote, fhirComposition } from '../engine/note';
+import { calibration, gradeDifferential } from '../engine/reflect';
+import { makeHint } from '../engine/hint';
+import { STATIONS, isStation, doorNote, sprintResult } from '../engine/station';
+import { buildOutcome } from '../engine/outcome';
 import { mountRoleplay } from './rooms';
 
 const RESULTS_DIR = path.join(ROOT, 'harness', 'results');
+
+/** What a weak-spot patient must make the student practise, per learning area (outcome.ts domains, coach skills). */
+const WEAK_SPOT_BRIEFS: Record<string, string> = {
+  symptoms: 'The main symptom needs a careful SOCRATES history: onset, character, timing and what makes it worse only come out with specific follow-up questions.',
+  red_flags: 'Two red-flag questions a hurried student would skip; the patient never mentions them unless asked directly.',
+  past_history: 'A relevant past illness the patient forgets to mention unless asked about previous illnesses and hospital stays.',
+  medication: 'A medication detail that matters (a recently started, stopped or forgotten tablet, or an over-the-counter remedy) that only comes out on a specific follow-up about medicines.',
+  lifestyle: 'Smoking or alcohol that the patient minimises at first; the real amount comes only on a kind, specific follow-up.',
+  family: 'A relevant family history that the patient shares fully only once they trust the student.',
+  social: 'Work and home life that change the plan (caring for someone, a physical job, living alone).',
+  ice: 'A hidden concern (depth 3, trust about 55) and clear ideas and expectations that the student has to ask for.',
+  open_questions: 'A patient who gives short answers to closed questions but tells much more when invited with open questions.',
+  listening: 'A talkative patient who mixes up the timeline, so the student has to summarise and check.',
+  empathy: 'An anxious patient (worrier persona) who opens up only after the student acknowledges the worry.',
+  signposting: 'A sensitive topic (alcohol, sexual or mental health) the patient answers only if the student explains why they ask.',
+  plain_language: 'A patient with very little health knowledge who does not understand medical words and says so.',
+};
 
 /** Keeps the function alive after the response on Vercel (no-op elsewhere). */
 async function afterResponse(p: Promise<unknown>) {
@@ -42,14 +65,36 @@ export async function createApi() {
   const defaultRealtime = process.env.OPENAI_REALTIME_MODEL?.trim() || 'gpt-realtime-2.1';
   const sessions = new Map<string, Session>();
   const reports = new Map<string, Report>();
+  const comms = new Map<string, CommunicationReport>();
+  const notes = new Map<string, { note: string; source: string }>();
   const bus = new EventEmitter();
   bus.setMaxListeners(100);
   let activeId: string | null = null;
+
+  // ---------------------------------------------------------------- spend (estimated) and the daily cap
+  // Every LLM call is priced in the engine; the change since the last save is added to today's total. With a cap
+  // (DAILY_SPEND_CAP_USD, default $15 on the hosted version) expensive calls stop for the day once it is reached.
+  const spendCap = Number(process.env.DAILY_SPEND_CAP_USD ?? (HOSTED ? 15 : 0)) || 0;
+  const today = () => new Date().toISOString().slice(0, 10);
+  const charged = new Map<string, number>();
+  const costOf = (s: Session) => s.data.usage.costUsd + s.data.usage.realtimeCostUsd;
+  async function charge(usd: number) {
+    if (usd > 0) await store.addSpend(today(), usd).catch(() => undefined);
+  }
+  async function overCap(): Promise<number | null> {
+    if (!spendCap) return null;
+    const spent = await store.getSpend(today()).catch(() => 0);
+    return spent >= spendCap ? spent : null;
+  }
 
   const savedRev = new Map<string, number>();
   /** Save now (used after every change on the hosted version, where nothing survives the request otherwise). */
   async function persist(s: Session) {
     try {
+      const cost = costOf(s);
+      const delta = cost - (charged.get(s.data.id) ?? cost);
+      charged.set(s.data.id, cost);
+      await charge(delta);
       await store.putSession(s.toJSON());
       savedRev.set(s.data.id, Date.now());
     } catch (e) {
@@ -104,12 +149,11 @@ export async function createApi() {
     const c = reg.cases.get(data.caseId);
     const p = reg.personas.get(data.personaId);
     if (!c || !p) return null;
-    data.recalls ??= [];
-    data.lockedAsks ??= [];
     const s = new Session({ id: data.id, case: c, persona: p, nativePersona: reg.personas.get(c.nativePersona), llm: data.provider.kind === 'mock' ? mockLLM : realLLM, mode: data.mode }, data);
     s.onChange(() => scheduleSave(s));
     sessions.set(id, s);
     savedRev.set(id, Date.now());
+    if (!charged.has(id)) charged.set(id, costOf(s)); // spent before this instance saw it: already counted
     return s;
   }
 
@@ -135,9 +179,36 @@ export async function createApi() {
     res.status(401).json({ error: 'Access code required', locked: true });
   });
 
+  // ---------------------------------------------------------------- rate limits and the spend cap
+  // Per address and per server instance (good enough to stop a runaway script or a stuck client).
+  const buckets = new Map<string, { n: number; reset: number }>();
+  function limited(key: string, max: number, windowMs: number): boolean {
+    const now = Date.now();
+    const b = buckets.get(key);
+    if (!b || b.reset < now) {
+      buckets.set(key, { n: 1, reset: now + windowMs });
+      return false;
+    }
+    b.n += 1;
+    return b.n > max;
+  }
+  const EXPENSIVE = /^\/(sessions(\/[^/]+\/(student|reflect|hint|voice\/(student|patient)))?|realtime\/token|casegen(\/weakspots)?|cases\/[^/]+\/quicktest)$/;
+  router.use(async (req, res, next) => {
+    if (req.method !== 'POST' || !EXPENSIVE.test(req.path)) return next();
+    const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? 'local').split(',')[0]!.trim();
+    const heavy = req.path.startsWith('/casegen') || req.path.endsWith('/quicktest');
+    if (limited(`${ip}:${heavy ? 'heavy' : 'turn'}`, heavy ? 8 : 90, heavy ? 3_600_000 : 60_000))
+      return void res.status(429).json({ error: heavy ? 'Too many new patients in the last hour. Try again later.' : 'Slow down a little: too many requests in the last minute.' });
+    if (req.body?.mock) return next(); // offline mode costs nothing
+    const spent = await overCap();
+    if (spent !== null)
+      return void res.status(429).json({ error: `Today's spending limit for the shared key is reached ($${spent.toFixed(2)} of $${spendCap}). Offline mode still works; the limit resets at midnight UTC.`, capReached: true });
+    next();
+  });
+
   // ---------------------------------------------------------------- config
 
-  router.get('/config', (req, res) => {
+  router.get('/config', async (req, res) => {
     if (!hasAccess(req)) return void res.json({ locked: true });
     res.json({
       locked: false,
@@ -148,6 +219,7 @@ export async function createApi() {
       hosted: HOSTED,
       storage: store.kind,
       problems: reg.problems,
+      spend: { today: await store.getSpend(today()).catch(() => 0), cap: spendCap || null },
     });
   });
 
@@ -170,6 +242,7 @@ export async function createApi() {
           reviewed: c.reviewed,
           openingLine: c.openingByPersona[p.personaId] ?? c.openingLine,
           swap: p.personaId !== c.nativePersona,
+          focus: c.focus,
         };
       }),
     );
@@ -186,9 +259,10 @@ export async function createApi() {
     const mode = body.mode === 'voice' ? 'voice' : 'text';
     const llm = body.mock || realLLM.kind === 'mock' ? mockLLM : realLLM;
     const realtimeModel = REALTIME_MODELS.includes(body.realtimeModel) ? body.realtimeModel : defaultRealtime;
+    const station = isStation(body.station) ? body.station : 'practice';
     const id = `${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}-${caseId}-${randomUUID().slice(0, 4)}`;
     try {
-      const s = newSession(reg, { id, caseId, personaId, llm, mode, realtimeModel: mode === 'voice' ? realtimeModel : undefined });
+      const s = newSession(reg, { id, caseId, personaId, llm, mode, realtimeModel: mode === 'voice' ? realtimeModel : undefined, station });
       s.onChange(() => scheduleSave(s));
       sessions.set(id, s);
       await persist(s);
@@ -220,6 +294,12 @@ export async function createApi() {
     if (!s) return;
     const text = String(req.body?.text ?? '').trim().slice(0, 1000);
     if (!text) return void res.status(400).json({ error: 'empty' });
+    const left = s.remainingMs();
+    if (left !== null && left < -5000) {
+      s.end();
+      await persist(s);
+      return void res.status(409).json({ error: 'Time is up for this station.', timeUp: true });
+    }
     try {
       const { student, patient, ledger } = await s.studentTurn(text, { interruption: !!req.body?.interruption });
       await persist(s);
@@ -265,7 +345,114 @@ export async function createApi() {
       }
       reports.set(key, rep);
     }
-    res.json({ report: rep, snapshot: s.snapshot(), truths: s.case.facts.map((f) => ({ id: f.id, truth: f.truth, category: f.category })), hiddenDiagnosis: s.case.hiddenDiagnosis });
+    const d = s.data;
+    res.json({
+      report: rep,
+      snapshot: s.snapshot(),
+      truths: s.case.facts.map((f) => ({ id: f.id, truth: f.truth, category: f.category })),
+      hiddenDiagnosis: s.case.hiddenDiagnosis,
+      station: d.station,
+      reflection: d.reflection ?? null,
+      viva: d.viva ?? null,
+      calibration: d.reflection ? calibration(s.case, d, d.reflection.confidence) : null,
+      sprint: d.station === 'sprint' ? sprintResult(s.case, d) : null,
+      outcome: buildOutcome(s.case, d),
+      hints: d.hints,
+    });
+  });
+
+  // ---------------------------------------------------------------- after the interview: reflection, coach, note
+
+  /** Before the report: confidence (1-5) and the student's top three causes, graded against the hidden diagnosis. */
+  router.post('/sessions/:id/reflect', async (req, res) => {
+    const s = await need(req, res);
+    if (!s) return;
+    const confidence = Math.max(1, Math.min(5, Math.round(Number(req.body?.confidence) || 3)));
+    const differential = String(req.body?.differential ?? '').trim().slice(0, 1500);
+    s.data.reflection = { confidence, differential, at: Date.now() };
+    if (differential) {
+      const { viva, usage } = await gradeDifferential(s.llm, s.case, s.data, differential);
+      s.addUsage(usage);
+      s.data.viva = viva;
+    } else {
+      delete s.data.viva;
+    }
+    await persist(s);
+    res.json({ reflection: s.data.reflection, viva: s.data.viva ?? null, calibration: calibration(s.case, s.data, confidence) });
+  });
+
+  router.get('/sessions/:id/communication', async (req, res) => {
+    const s = await load(req.params.id);
+    if (!s) return void res.status(404).json({ error: 'unknown session' });
+    const key = `${s.data.id}:${s.data.studentTurns}`;
+    let rep = comms.get(key);
+    if (!rep) {
+      const out = await communicationReport(s.llm, s.case, s.data);
+      rep = out.report;
+      comms.set(key, rep);
+      if (out.usage) {
+        s.addUsage(out.usage);
+        void afterResponse(persist(s));
+      }
+    }
+    res.json(rep);
+  });
+
+  router.get('/sessions/:id/note', async (req, res) => {
+    const s = await load(req.params.id);
+    if (!s) return void res.status(404).json({ error: 'unknown session' });
+    const key = `${s.data.id}:${s.data.studentTurns}`;
+    const h = buildHistory(s.case, s.data);
+    let n = notes.get(key);
+    if (!n) {
+      const out = await draftNote(s.llm, h);
+      n = { note: out.note, source: out.source };
+      notes.set(key, n);
+      if (out.usage) {
+        s.addUsage(out.usage);
+        void afterResponse(persist(s));
+      }
+    }
+    res.json({ ...n, fhir: fhirComposition(h, n.note) });
+  });
+
+  router.get('/sessions/:id/fhir', async (req, res) => {
+    const s = await load(req.params.id);
+    if (!s) return void res.status(404).json({ error: 'unknown session' });
+    const h = buildHistory(s.case, s.data);
+    const n = notes.get(`${s.data.id}:${s.data.studentTurns}`);
+    res.setHeader('Content-Disposition', `attachment; filename="composition-${s.data.id}.json"`);
+    res.json(fhirComposition(h, n?.note));
+  });
+
+  // ---------------------------------------------------------------- stations and hints
+
+  /** OSCE: the door note shown during reading time (no hidden facts). */
+  router.get('/sessions/:id/doornote', async (req, res) => {
+    const s = await load(req.params.id);
+    if (!s) return void res.status(404).json({ error: 'unknown session' });
+    res.json({ ...doorNote(s.case), station: s.data.station, ...STATIONS[s.data.station] });
+  });
+
+  /** Timed stations: reading is over, start the clock. */
+  router.post('/sessions/:id/begin', async (req, res) => {
+    const s = await need(req, res);
+    if (!s) return;
+    s.begin();
+    await persist(s);
+    res.json(view(s));
+  });
+
+  router.post('/sessions/:id/hint', async (req, res) => {
+    const s = await need(req, res);
+    if (!s) return;
+    if (!STATIONS[s.data.station].hints) return void res.status(400).json({ error: 'No hints in this station.' });
+    if (s.data.status !== 'active') return void res.status(400).json({ error: 'The interview has ended.' });
+    const h = await makeHint(s.llm, s.case, s.data);
+    s.addUsage(h.usage);
+    s.data.hints.push({ t: s.now(), area: h.area, text: h.text });
+    await persist(s);
+    res.json({ text: h.text, area: h.area, hintsUsed: s.data.hints.length });
   });
 
   router.get('/sessions/:id/history', async (req, res) => {
@@ -417,10 +604,72 @@ export async function createApi() {
     if (realLLM.kind === 'mock') return void res.status(400).json({ error: 'The case creator needs the API key in .env.' });
     try {
       const out = await draftCase(realLLM, brief, reg.cases.get('frank')!);
+      await charge(out.usage?.costUsd ?? 0);
       res.json({ case: out.case, problems: out.problems, costUsd: out.usage?.costUsd ?? 0 });
     } catch (e) {
       res.status(502).json({ error: (e as Error).message });
     }
+  });
+
+  /**
+   * "Practise my weak spots" (Duolingo-style): a new patient whose story hinges on the learner's weakest areas.
+   * The browser sends only area names (no transcripts); the case creator drafts, validates and saves the patient.
+   */
+  router.post('/casegen/weakspots', async (req, res) => {
+    if (realLLM.kind === 'mock') return void res.status(400).json({ error: 'Making a new patient needs the API key in .env.' });
+    const focus = (Array.isArray(req.body?.focus) ? req.body.focus : []).map(String).filter((k: string) => k in WEAK_SPOT_BRIEFS).slice(0, 3) as string[];
+    if (!focus.length) return void res.status(400).json({ error: 'No weak spots yet: finish an interview first.' });
+    await refreshRegistry();
+    const taken = [...reg.cases.values()].map((c) => c.title);
+    const brief = [
+      'Write a new patient for a medical student who wants to practise their weakest areas of history-taking:',
+      ...focus.map((k) => `- ${WEAK_SPOT_BRIEFS[k]}`),
+      'Pick a common presentation in general practice or the emergency department that a medical student must know, with one safety-critical red flag.',
+      `It must be clearly different from these existing patients: ${taken.join('; ')}.`,
+      'Make the patient a believable adult with a life of their own. Use a German first and last name.',
+    ].join('\n');
+    try {
+      const out = await draftCase(realLLM, brief, reg.cases.get('frank')!);
+      await charge(out.usage?.costUsd ?? 0);
+      const id = `${out.case.id.slice(0, 30)}-${randomUUID().slice(0, 4)}`;
+      const c = { ...out.case, id, focus, reviewed: false, reviewNotes: `Made for practice of: ${focus.join(', ')}. Drafted automatically; needs review by a clinician.` };
+      await store.putCase(c);
+      await refreshRegistry();
+      if (!reg.cases.has(id)) return void res.status(502).json({ error: 'The new patient did not validate. Try again.' });
+      res.json({ id, presetId: id, name: c.profile.name, age: c.profile.age, title: c.title, persona: c.nativePersona, focus, problems: out.problems, costUsd: out.usage?.costUsd ?? 0 });
+    } catch (e) {
+      res.status(502).json({ error: (e as Error).message });
+    }
+  });
+
+  // ---------------------------------------------------------------- leaderboard (opt-in nickname, weekly XP)
+
+  const weekOf = (t = Date.now()) => {
+    const d = new Date(t);
+    const shift = (d.getUTCDay() + 6) % 7;
+    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - shift)).toISOString().slice(0, 10);
+  };
+  router.get('/leaderboard', async (req, res) => {
+    const me = String(req.query.clientId ?? '');
+    const rows = (await store.leaderboard(weekOf()).catch(() => []))
+      .sort((a, b) => b.weekXp - a.weekXp || a.updatedAt - b.updatedAt)
+      .slice(0, 50)
+      .map((e, i) => ({ rank: i + 1, nickname: e.nickname, weekXp: e.weekXp, level: e.level, streak: e.streak, you: e.clientId === me }));
+    res.json({ week: weekOf(), rows });
+  });
+  router.post('/leaderboard', async (req, res) => {
+    const b = req.body ?? {};
+    const clientId = String(b.clientId ?? '').slice(0, 64);
+    const nickname = String(b.nickname ?? '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 20);
+    if (!clientId || nickname.length < 2) return void res.status(400).json({ error: 'Choose a nickname of at least two letters.' });
+    const num = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
+    await store.putLeader(weekOf(), { clientId, nickname, weekXp: num(b.weekXp, 20_000), level: num(b.level, 100), streak: num(b.streak, 400), updatedAt: Date.now() });
+    res.json({ ok: true });
+  });
+  router.delete('/leaderboard', async (req, res) => {
+    const clientId = String(req.body?.clientId ?? '').slice(0, 64);
+    if (clientId) await store.removeLeader(weekOf(), clientId);
+    res.json({ ok: true });
   });
 
   router.post('/cases/validate', (req, res) => {
@@ -484,7 +733,7 @@ export async function createApi() {
 
   // ---------------------------------------------------------------- peer roleplay (see rooms.ts)
 
-  await mountRoleplay(router, { reg: () => reg, refreshRegistry, realLLM, mockLLM, apiKey });
+  await mountRoleplay(router, { reg: () => reg, refreshRegistry, realLLM, mockLLM, apiKey, charge, overCap, limited });
 
   // ---------------------------------------------------------------- proof page
 

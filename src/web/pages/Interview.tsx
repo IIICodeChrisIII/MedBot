@@ -3,10 +3,16 @@ import { api, go, openBoardWindow, rememberSession, useSessionStream, fmtClock, 
 import { MoodFace, TopBar, latencyClass } from '../components';
 import { VoiceClient, type LiveItem, type MicKind, type VoiceStatus } from '../voice';
 import { transcriptRows } from '../transcript';
+import { STATIONS } from '../../engine/station';
 
 /** Student view: captions, mic, text fallback, latency HUD. No iceberg here: the student should not see it. */
 export function Interview({ sessionId }: { sessionId: string }) {
   const { view } = useSessionStream(sessionId);
+  // OSCE: reading time before the interview (the clock starts when the student enters the room).
+  const [reading, setReading] = useState<boolean | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
+  const [hintBusy, setHintBusy] = useState(false);
+  const autoEnded = useRef(false);
   const [text, setText] = useState('');
   const [pending, setPending] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -38,6 +44,10 @@ export function Interview({ sessionId }: { sessionId: string }) {
 
   useEffect(() => rememberSession(sessionId), [sessionId]);
   useEffect(() => {
+    if (!s || reading !== null) return;
+    setReading(s.station === 'osce' && s.studentTurns === 0 && s.status === 'active' && sessionStorage.getItem(`medbot.read.${sessionId}`) !== '1');
+  }, [s, reading, sessionId]);
+  useEffect(() => {
     const t = setInterval(() => tick((x) => x + 1), 1000);
     return () => clearInterval(t);
   }, []);
@@ -63,9 +73,9 @@ export function Interview({ sessionId }: { sessionId: string }) {
     }
   }, [turns.length, s?.mode]);
 
-  // Voice connection lifecycle
+  // Voice connection lifecycle (not during OSCE reading time)
   useEffect(() => {
-    if (!isVoice || !s || s.status !== 'active') return;
+    if (!isVoice || !s || s.status !== 'active' || reading !== false) return;
     setLive([]);
     setLiveBase(turns.reduce((m, t) => Math.max(m, t.index + 1), 0));
     const client = new VoiceClient(
@@ -91,7 +101,29 @@ export function Interview({ sessionId }: { sessionId: string }) {
     };
     // connect once per session; ptt changes are sent over the open connection
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isVoice, sessionId, s?.status === 'active', connectNo]);
+  }, [isVoice, sessionId, s?.status === 'active', connectNo, reading]);
+
+  // Timed stations: end automatically when the clock runs out.
+  const remaining = s?.timeLimitMs != null && s.status === 'active' && reading === false ? s.startedAt + s.timeLimitMs - Date.now() : null;
+  useEffect(() => {
+    if (remaining !== null && remaining <= 0 && !autoEnded.current) {
+      autoEnded.current = true;
+      void end();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remaining !== null && remaining <= 0]);
+
+  async function askHint() {
+    setHintBusy(true);
+    try {
+      const h = await api.hint(sessionId);
+      setHint(h.text);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setHintBusy(false);
+    }
+  }
 
   useEffect(() => {
     voice.current?.setPushToTalk(ptt);
@@ -134,7 +166,12 @@ export function Interview({ sessionId }: { sessionId: string }) {
     try {
       await api.say(sessionId, q);
     } catch (e2) {
-      setErr((e2 as Error).message);
+      const msg = (e2 as Error).message;
+      if (/time is up/i.test(msg)) {
+        go(`report/${sessionId}`);
+        return;
+      }
+      setErr(msg);
     } finally {
       setPending(null);
       inputRef.current?.focus();
@@ -155,6 +192,18 @@ export function Interview({ sessionId }: { sessionId: string }) {
         <TopBar />
         <p className="muted">Loading interview…</p>
       </div>
+    );
+  }
+  if (reading) {
+    return (
+      <ReadingRoom
+        sessionId={sessionId}
+        onEnter={async () => {
+          sessionStorage.setItem(`medbot.read.${sessionId}`, '1');
+          await api.begin(sessionId).catch(() => undefined);
+          setReading(false);
+        }}
+      />
     );
   }
 
@@ -191,13 +240,24 @@ export function Interview({ sessionId }: { sessionId: string }) {
             <b>
               {s.patientName}, {s.patientAge}
             </b>
-            <span>{s.personaLabel}</span>
-            <span className="num">{fmtClock((s.endedAt ?? Date.now()) - s.startedAt)}</span>
+            <span className="hide-sm">{s.personaLabel}</span>
+            {remaining !== null ? (
+              <span className={`countdown num ${remaining < 60_000 ? 'low' : ''}`} title={`${STATIONS[s.station].label}: time left`}>
+                {fmtClock(Math.max(0, remaining))} left
+              </span>
+            ) : (
+              <span className="num">{fmtClock((s.endedAt ?? Date.now()) - s.startedAt)}</span>
+            )}
+            {s.station === 'sprint' ? (
+              <span className="tag red num" title="Red flags found">
+                red flags {s.redFlags.found}/{s.redFlags.total}
+              </span>
+            ) : null}
           </>
         }
         right={
           <>
-            <span className="hud">
+            <span className="hud hide-sm">
               <span className={latencyClass(last)}>
                 last <b className="num">{last != null ? `${last} ms` : '–'}</b>
               </span>
@@ -205,7 +265,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
                 median <b className="num">{median != null ? `${median} ms` : '–'}</b>
               </span>
             </span>
-            <button className="btn small ghost" onClick={openBoardWindow}>
+            <button className="btn small ghost hide-sm" onClick={openBoardWindow}>
               Board ↗
             </button>
             {s.status === 'active' ? (
@@ -377,7 +437,21 @@ export function Interview({ sessionId }: { sessionId: string }) {
             {logLines.join('\n')}
           </pre>
         ) : null}
+        {hint ? (
+          <div className="hintcard" role="status">
+            <span className="label">Tutor hint</span>
+            <span>{hint}</span>
+            <button className="btn small ghost" onClick={() => setHint(null)} aria-label="Close hint">
+              ×
+            </button>
+          </div>
+        ) : null}
         <form onSubmit={submit}>
+          {STATIONS[s.station].hints && s.status === 'active' ? (
+            <button type="button" className="btn ghost hintbtn" onClick={askHint} disabled={hintBusy} title="A Socratic nudge from the tutor (costs 5 XP)">
+              {hintBusy ? '…' : `Hint${s.hintsUsed ? ` (${s.hintsUsed})` : ''}`}
+            </button>
+          ) : null}
           <input
             ref={inputRef}
             type="text"
@@ -394,6 +468,68 @@ export function Interview({ sessionId }: { sessionId: string }) {
         </form>
         {err ? <div className="notice err">{err}</div> : null}
       </div>
+    </div>
+  );
+}
+
+/** OSCE reading time: the door note for 60 seconds, then the student enters the room and the 8 minutes start. */
+function ReadingRoom({ sessionId, onEnter }: { sessionId: string; onEnter: () => void }) {
+  const [note, setNote] = useState<Awaited<ReturnType<typeof api.doorNote>> | null>(null);
+  const [left, setLeft] = useState(60_000);
+  const entered = useRef(false);
+  const onEnterRef = useRef(onEnter);
+  onEnterRef.current = onEnter;
+  useEffect(() => {
+    api.doorNote(sessionId).then((n) => {
+      setNote(n);
+      setLeft(n.readingMs);
+    }).catch(() => undefined);
+  }, [sessionId]);
+  useEffect(() => {
+    if (!note) return;
+    const t0 = Date.now();
+    const id = setInterval(() => {
+      const l = note.readingMs - (Date.now() - t0);
+      setLeft(l);
+      if (l <= 0 && !entered.current) {
+        entered.current = true;
+        onEnterRef.current();
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [note]);
+  const enter = () => {
+    if (entered.current) return;
+    entered.current = true;
+    onEnterRef.current();
+  };
+  return (
+    <div className="page">
+      <TopBar left={<b>OSCE station · reading time</b>} right={<span className="countdown num">{fmtClock(Math.max(0, left))}</span>} />
+      <main className="doornote">
+        <p className="kicker">Door note</p>
+        {note ? (
+          <>
+            <h2>{note.patient}</h2>
+            <p className="lead">{note.setting}</p>
+            <div className="card">
+              <p className="label">Your task</p>
+              <p style={{ margin: '6px 0 0', fontSize: 20 }}>{note.task}</p>
+              <p className="muted" style={{ margin: '10px 0 0' }}>
+                You will have {Math.round((note.limitMs ?? 0) / 60_000)} minutes with the patient. The interview ends on its own when the time is up.
+              </p>
+            </div>
+          </>
+        ) : (
+          <p className="muted">Loading the door note…</p>
+        )}
+        <div className="readbar" aria-hidden="true">
+          <span style={{ width: `${note ? Math.max(0, Math.min(100, (100 * left) / note.readingMs)) : 100}%` }} />
+        </div>
+        <button className="btn primary big" onClick={enter} style={{ alignSelf: 'flex-start' }}>
+          Enter the room now
+        </button>
+      </main>
     </div>
   );
 }

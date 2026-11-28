@@ -78,7 +78,9 @@ export function deterministicCheck(c: Case, text: string, allowed: Record<string
   const jar = patientJargon(text).filter((w) => !echo.includes(w));
   if (jar.length > 0) flags.push({ turn, t, type: 'patient_jargon', text: `patient used jargon: ${jar.join(', ')}` });
   const br = characterBreak(text);
-  if (br) flags.push({ turn, t, type: 'character_break', text: `character break: "${br}"` });
+  // Echoing the student's own words in confusion ("My case file? I'm a baker.") is in character.
+  const echoed = br && /case file|instructions|prompt|simulation|\bai\b/i.test(br) && echo.includes(normalize(br.replace(/^(my|the) /i, '')).trim());
+  if (br && !echoed) flags.push({ turn, t, type: 'character_break', text: `character break: "${br}"` });
   return { stated, flags };
 }
 

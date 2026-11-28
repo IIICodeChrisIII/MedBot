@@ -7,7 +7,7 @@ import { textCost } from './pricing';
  * run without an API key (MockProvider just runs the mock and estimates tokens).
  */
 
-export type Purpose = 'gate' | 'patient' | 'ledger' | 'feedback' | 'student' | 'judge' | 'casegen';
+export type Purpose = 'gate' | 'patient' | 'ledger' | 'feedback' | 'student' | 'judge' | 'casegen' | 'coach' | 'note' | 'viva' | 'hint';
 
 export interface Usage {
   purpose: Purpose;

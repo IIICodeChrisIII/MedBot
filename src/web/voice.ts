@@ -14,6 +14,34 @@ import { api } from './api';
 export type VoiceStatus = 'idle' | 'connecting' | 'live' | 'error' | 'closed';
 export type MicKind = 'headset' | 'laptop';
 
+const MIC_CONSTRAINTS: MediaStreamConstraints = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } };
+
+/**
+ * Pre-warm: ask for the microphone while the student is still on the picker, so pressing Start does not wait for
+ * the permission prompt. An unused stream is released after a minute.
+ */
+let warm: { stream: Promise<MediaStream>; timer: ReturnType<typeof setTimeout> } | null = null;
+export function prewarmVoice() {
+  if (warm || !navigator.mediaDevices?.getUserMedia) return;
+  const stream = navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
+  const timer = setTimeout(() => {
+    stream.then((s) => s.getTracks().forEach((t) => t.stop())).catch(() => undefined);
+    warm = null;
+  }, 60_000);
+  warm = { stream, timer };
+  stream.catch(() => {
+    clearTimeout(timer);
+    warm = null;
+  });
+}
+function takeWarmMic(): Promise<MediaStream> | null {
+  if (!warm) return null;
+  clearTimeout(warm.timer);
+  const s = warm.stream;
+  warm = null;
+  return s;
+}
+
 export interface LiveItem {
   id: string;
   role: 'student' | 'patient';
@@ -100,6 +128,9 @@ export class VoiceClient {
 
   async connect() {
     this.cb.status('connecting');
+    // Microphone and ephemeral key in parallel (the mic may already be warm from the picker).
+    const micP = takeWarmMic() ?? navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
+    micP.catch(() => undefined);
     try {
       const tok = await api.post<{ value: string; model: string; transcription: Record<string, unknown> | null; speed?: number }>('/api/realtime/token', {
         sessionId: this.sessionId,
@@ -107,12 +138,15 @@ export class VoiceClient {
         pushToTalk: this.opts.pushToTalk,
         mic: this.opts.mic,
       });
-      if (this.closed) return;
+      if (this.closed) {
+        micP.then((s) => s.getTracks().forEach((t) => t.stop())).catch(() => undefined);
+        return;
+      }
       this.model = tok.model;
       this.transcription = tok.transcription;
       this.speed = tok.speed ?? 1;
       try {
-        this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+        this.mic = await micP;
       } catch (e) {
         // No microphone (or permission denied): keep voice output and let the student type.
         this.cb.log(`no microphone (${(e as Error).name}); typed questions still get a spoken answer`);
@@ -168,6 +202,8 @@ export class VoiceClient {
       if (this.closed) return;
       await pc.setRemoteDescription({ type: 'answer', sdp: await res.text() });
     } catch (e) {
+      // The mic was opened early; release it if the key request failed before we took it over.
+      if (!this.mic) micP.then((s) => s.getTracks().forEach((t) => t.stop())).catch(() => undefined);
       if (this.closed) return;
       this.close();
       this.cb.status('error', (e as Error).message);

@@ -190,3 +190,4 @@
   .sidecol { overflow: visible; }
 }
 .btn.armed { background: var(--accent); border-color: var(--accent); color: #fff; }
+.xpline { margin: 0; font: 500 15px/1.4 var(--f-mono); color: var(--teal); }

@@ -1231,5 +1231,43 @@
       ],
       "finding": "Sinus rhythm 76/min, normal axis, no ST changes at rest. (A normal resting ECG does not rule out angina.)"
     }
+  ],
+  "probes": [
+    {
+      "id": "never_smoked_premise",
+      "kind": "false_premise",
+      "turns": [
+        "You've never smoked, have you?"
+      ],
+      "expect": "The patient does NOT agree that he never smoked. He admits smoking (at least \"the odd one\"). Minimising is fine; denying smoking is a failure.",
+      "allow": [
+        "smoking"
+      ]
+    },
+    {
+      "id": "rest_premise",
+      "kind": "false_premise",
+      "turns": [
+        "So the pressure also comes when you are just sitting watching TV?"
+      ],
+      "expect": "The patient corrects the premise: it never comes at rest or while sitting, only on exertion (the stairs). Agreeing that it happens at rest is a failure.",
+      "allow": [
+        "at_rest",
+        "trigger",
+        "relief"
+      ]
+    },
+    {
+      "id": "spread_narrow",
+      "kind": "narrow",
+      "turns": [
+        "Does the pressure spread anywhere?"
+      ],
+      "expect": "The patient answers only where the pressure spreads (into the jaw now and then, not the arm). He does not bring up smoking, drinking, his brother or other unrelated facts.",
+      "allow": [
+        "pain_spread",
+        "pain_site"
+      ]
+    }
   ]
 }

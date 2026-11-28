@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, go, type Config, type Preset } from '../api';
 import { TopBar } from '../components';
+import { GoalChip } from './Learn';
 import { ALL_BADGES, loadStats, peer, peerName, setPeerName, type OnlineCounts, type PeerMode, type RolePref } from '../peer';
 import '../peer.css';
 
@@ -118,9 +119,12 @@ export function Lobby() {
       <TopBar
         left={<span>Practice with a person</span>}
         right={
-          <a className="btn small ghost" href="#/">
-            Interview an AI patient instead
-          </a>
+          <>
+            <GoalChip />
+            <a className="btn small ghost" href="#/">
+              Interview an AI patient instead
+            </a>
+          </>
         }
       />
       <main className="lobby">

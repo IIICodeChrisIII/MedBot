@@ -1,0 +1,88 @@
+{
+ "file": "2026-11-28T16-52-52-voice-v9.json",
+ "promptVersion": "v9",
+ "model": "gpt-realtime-2.1-mini",
+ "startedAt": "2026-11-28T16:52:11.220Z",
+ "durationS": 41,
+ "interviews": 1,
+ "answers": 8,
+ "spoken": 8,
+ "firstAudioP50": 1043,
+ "firstAudioP90": 1232,
+ "recalls": 9,
+ "leaks": 0,
+ "contradictions": 0,
+ "invented": 0,
+ "characterBreaks": 0,
+ "patientJargon": 0,
+ "cases": [
+  "frank"
+ ],
+ "costUsd": 0.03705775,
+ "detail": [
+  {
+   "caseId": "frank",
+   "personaId": "downplayer",
+   "answers": [
+    {
+     "question": "Hello, I am a medical student. What brings you in today?",
+     "transcript": "Just a bit of pressure in my chest when I carry flour down to the cellar. That’s all.",
+     "firstAudioMs": 1051,
+     "doneMs": 1622,
+     "recalls": 1
+    },
+    {
+     "question": "When did it start?",
+     "transcript": "About three weeks ago, around when we started on the Christmas stollen.",
+     "firstAudioMs": 1090,
+     "doneMs": 1536,
+     "recalls": 1
+    },
+    {
+     "question": "What does it feel like?",
+     "transcript": "Like a heavy hand pressing on my chest. Not sharp, just heavy.",
+     "firstAudioMs": 909,
+     "doneMs": 1476,
+     "recalls": 1
+    },
+    {
+     "question": "Does anything make it better or worse?",
+     "transcript": "Carrying the sacks down the cellar stairs. And if I rush back up. I stand still for a minute and it goes. I haven't taken anything for it.",
+     "firstAudioMs": 1320,
+     "doneMs": 2447,
+     "recalls": 2
+    },
+    {
+     "question": "Do you take any medicines?",
+     "transcript": "Nothing really.",
+     "firstAudioMs": 1043,
+     "doneMs": 1124,
+     "recalls": 1
+    },
+    {
+     "question": "Do you smoke?",
+     "transcript": "The odd one.",
+     "firstAudioMs": 1004,
+     "doneMs": 1091,
+     "recalls": 1
+    },
+    {
+     "question": "Has anyone in your family had anything like this?",
+     "transcript": "My brother had heart trouble. Our father went at seventy-four, lungs, smoked all his life. Mother is eighty-five and sharper than me.",
+     "firstAudioMs": 1232,
+     "doneMs": 2148,
+     "recalls": 1
+    },
+    {
+     "question": "What worries you most about it?",
+     "transcript": "Honestly? If it’s my heart... who opens the bakery at four in the morning?",
+     "firstAudioMs": 1027,
+     "doneMs": 1439,
+     "recalls": 1
+    }
+   ],
+   "flags": [],
+   "costUsd": 0.03705775
+  }
+ ]
+}

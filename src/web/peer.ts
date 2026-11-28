@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { RoleCard, Cue, RoundScore, PeerFeedback, DoctorBrief, Badge, PeerRole } from '../engine/roleplay';
 import type { Report } from '../engine/feedback';
 import type { TrustDelta } from '../engine/trust';
+import type { Outcome } from '../engine/outcome';
 
 export type { RoleCard, Cue, RoundScore, PeerFeedback, DoctorBrief, Badge, PeerRole };
 export type RolePref = PeerRole | 'either';
@@ -118,6 +119,7 @@ export interface RoomView {
     ratingByMe: { stars: number; note: string } | null;
     ratingForMe: { stars: number; note: string } | null;
     transcript: { role: PeerRole; text: string; t: number }[];
+    outcome?: Outcome;
   };
 }
 

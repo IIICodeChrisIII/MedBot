@@ -116,12 +116,12 @@ describe('matching helpers', () => {
 
 // ---------------------------------------------------------------- the whole room flow over HTTP
 
-async function server() {
+async function server(extra: Partial<Parameters<typeof mountRoleplay>[1]> = {}) {
   const app = express();
   app.use(express.json());
   const router = express.Router();
   const mock = new MockProvider();
-  await mountRoleplay(router, { reg: () => reg, refreshRegistry: async () => reg, realLLM: mock, mockLLM: mock, kv: new MemoryKV() });
+  await mountRoleplay(router, { reg: () => reg, refreshRegistry: async () => reg, realLLM: mock, mockLLM: mock, kv: new MemoryKV(), ...extra });
   app.use('/api', router);
   const srv = app.listen(0);
   const base = `http://localhost:${(srv.address() as AddressInfo).port}/api`;
@@ -187,6 +187,9 @@ describe('rooms over HTTP', () => {
       );
       expect(done.body.result.score.doctor.points).toBeGreaterThan(0);
       expect(done.body.result.feedback.source).toBe('rules');
+      // The doctor's round feeds the learner profile like an AI interview.
+      expect(done.body.result.outcome.sessionId).toBe(`peer-${id}-r1`);
+      expect(done.body.result.outcome.station).toBe('osce');
 
       await post(`/peer/rooms/${id}/rate`, { uid: 'A', stars: 5, note: 'Great' });
       expect((await get(`/peer/rooms/${id}?uid=B`)).body.result.ratingForMe).toEqual({ stars: 5, note: 'Great' });
@@ -227,6 +230,37 @@ describe('rooms over HTTP', () => {
         (r) => r.body.round.status === 'ended',
       );
       expect(done.body.round.endReason).toBe('time');
+    } finally {
+      srv.close();
+    }
+  });
+
+  it('past the daily spend cap the coach runs on the free offline rules and the chat keeps working', async () => {
+    const paid = {
+      kind: 'openai' as const,
+      model: 'paid',
+      structured: async () => {
+        throw new Error('the paid model must not be called past the cap');
+      },
+      text: async () => {
+        throw new Error('the paid model must not be called past the cap');
+      },
+    };
+    const charged: number[] = [];
+    const { srv, post, get } = await server({ realLLM: paid, overCap: async () => 20, charge: async (usd) => void charged.push(usd) });
+    try {
+      await post('/peer/queue', { uid: 'A', name: 'Ana', pref: 'doctor', mode: 'text' });
+      const id = (await post('/peer/queue', { uid: 'B', name: 'Ben', pref: 'patient', mode: 'text' })).body.roomId;
+      await post(`/peer/rooms/${id}/ready`, { uid: 'A' });
+      await post(`/peer/rooms/${id}/ready`, { uid: 'B' });
+      expect((await post(`/peer/rooms/${id}/say`, { uid: 'A', text: 'Do you smoke?' })).status).toBe(200);
+      const r = await settle(
+        () => get(`/peer/rooms/${id}?uid=B`),
+        (x) => x.body.round.analyzed === 1,
+      );
+      expect(r.body.patient.cues.some((c: any) => c.kind === 'allow' && c.factId === 'smoking')).toBe(true);
+      expect(r.body.patient.permitted.smoking).toBe(1);
+      expect(charged.every((x) => x === 0)).toBe(true);
     } finally {
       srv.close();
     }
