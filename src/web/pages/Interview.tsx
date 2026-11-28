@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, go, openBoardWindow, rememberSession, useSessionStream, fmtClock, type TurnView } from '../api';
 import { MoodFace, TopBar, latencyClass } from '../components';
-import { VoiceClient, type LiveItem, type MicKind, type VoiceStatus } from '../voice';
+import { VoiceClient, pttWanted, setPttWanted, type LiveItem, type MicKind, type VoiceStatus } from '../voice';
 import { faceWanted, setFaceWanted, type FaceState } from '../face';
 import { transcriptRows } from '../transcript';
 import { STATIONS } from '../../engine/station';
@@ -25,7 +25,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
   // voice
   const [vStatus, setVStatus] = useState<VoiceStatus>('idle');
   const [vDetail, setVDetail] = useState('');
-  const [ptt, setPtt] = useState(() => localStorage.getItem('frank.ptt') === '1');
+  const [ptt, setPtt] = useState(pttWanted);
   const [level, setLevel] = useState(0);
   const [speaking, setSpeaking] = useState<'patient' | 'student' | null>(null);
   const [live, setLive] = useState<LiveItem[]>([]);
@@ -68,7 +68,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [rows.length, lastRow?.text, pending]);
   useEffect(() => localStorage.setItem('frank.mic', mic), [mic]);
-  useEffect(() => localStorage.setItem('frank.ptt', ptt ? '1' : '0'), [ptt]);
+  useEffect(() => setPttWanted(ptt), [ptt]);
   useEffect(() => setFaceWanted(faceOn), [faceOn]);
   useEffect(() => {
     api
@@ -424,11 +424,11 @@ export function Interview({ sessionId }: { sessionId: string }) {
               </span>
             </div>
             <div className="seg" role="group" aria-label="Microphone mode">
-              <button aria-pressed={!ptt} onClick={() => setPtt(false)}>
-                Hands-free
-              </button>
               <button aria-pressed={ptt} onClick={() => setPtt(true)}>
                 Push-to-talk
+              </button>
+              <button aria-pressed={!ptt} onClick={() => setPtt(false)}>
+                Hands-free
               </button>
             </div>
           </div>

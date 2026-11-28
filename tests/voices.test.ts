@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadRegistry, newSession, presetsFor } from '../src/engine/registry';
 import { MockProvider } from '../src/engine/llm';
-import { pickVoice, voiceFor } from '../src/server/realtime';
+import { pickVoice, turnDetection, voiceFor } from '../src/server/realtime';
+import { pttWanted, setPttWanted } from '../src/web/voice';
 
 const reg = loadRegistry();
 
@@ -37,5 +38,28 @@ describe('how the voice patient sounds', () => {
     s.data.levels.breathing = 1;
     const v = s.instructions('voice');
     expect(v).toMatch(/So far they know about: [^.]*breathing/);
+  });
+});
+
+describe('push-to-talk default', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('defaults server turn detection to push-to-talk unless hands-free is requested', () => {
+    expect(turnDetection({})).toBeNull();
+    expect(turnDetection({ pushToTalk: true })).toBeNull();
+    expect(turnDetection({ pushToTalk: false })).toMatchObject({ type: 'semantic_vad', eagerness: 'low' });
+  });
+
+  it('defaults browser preference to push-to-talk and persists explicit changes', () => {
+    const store = new Map<string, string>([['frank.ptt', '0']]);
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, v),
+    });
+    expect(pttWanted()).toBe(true);
+    setPttWanted(false);
+    expect(pttWanted()).toBe(false);
+    setPttWanted(true);
+    expect(pttWanted()).toBe(true);
   });
 });

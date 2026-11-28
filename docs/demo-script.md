@@ -8,7 +8,7 @@ live **board** for the judges. Presenter A talks to the judges; presenter B wear
 - [ ] Board window open on the second screen (**F8**), full screen (F11).
 - [ ] Headset plugged in and selected in Windows. Volume up.
 - [ ] One warm-up interview done (wakes everything up), then **F9** to reset.
-- [ ] Voice, full model (untick "cheaper voice model"), hands-free; switch to push-to-talk if the room is loud.
+- [ ] Voice, full model (untick "cheaper voice model"), push-to-talk (default — hold space or the mic button; switch to hands-free only in a quiet room).
 - [ ] Proof page loaded in a background tab (`#/proof`). Backup video on the desktop.
 
 ## The script
@@ -29,7 +29,7 @@ live **board** for the judges. Presenter A talks to the judges; presenter B wear
 ## If something goes wrong
 - **Voice does not connect**: type in the box (Frank still answers out loud if the connection is up, or in text
   mode). Or untick voice and run the same script in **text** mode: the board works the same.
-- **Room too loud**: switch to **Push-to-talk** (hold space).
+- **Room too loud**: stay on **Push-to-talk** (default; hold space or the mic button).
 - **Everything fails**: **Past sessions** → **Replay** the rehearsal session on the board, or play the backup video.
 - **Stuck**: F9 resets everything and returns to the picker.
 

@@ -153,6 +153,10 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   Earlier voice runs therefore built trust more slowly than text runs; trust-gated facts should open sooner now.
 - **Docs**: EU AI Act note in the README ("Responsible use": behaviour only, never inferred emotions, Art. 5(1)(f);
   the transcriber drops most "um/uh", so filler counts run low). Open items for humans are under "Needs a human".
+- **Push-to-talk is now the default** in voice mode (both browser preference under `medbot.ptt` so earlier saved
+  `frank.ptt=0` values switch over, and server `turnDetection` defaulting to `null`) because it works far more
+  reliably in loud hackathon/demo rooms; hands-free remains one click away in the voice bar. Tests in
+  `tests/voices.test.ts`.
 
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
@@ -197,6 +201,5 @@ were", "She can bring the tablets, I suppose"). Total: 225 real simulated interv
 6. Before judging: warm-up run, F9, board on the second screen, headset selected, voice model chosen.
 
 ## Open questions
-- Hands-free or push-to-talk at the table? Depends on the room noise test (checklist H).
 - Full voice model or mini for the demo? Depends on checklist M.
-- Turn-detection setting ("waits": long / medium / short)? Depends on checklist F.
+- Turn-detection setting ("waits": long / medium / short) when using hands-free? Depends on checklist F. (Push-to-talk is now the default for loud rooms.)

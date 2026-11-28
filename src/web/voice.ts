@@ -20,6 +20,27 @@ import { measureDelivery } from '../engine/delivery';
 export type VoiceStatus = 'idle' | 'connecting' | 'live' | 'error' | 'closed';
 export type MicKind = 'headset' | 'laptop';
 
+/**
+ * Is push-to-talk switched on in this browser? On by default because it is far more reliable in loud rooms;
+ * hands-free is one click away. Uses `medbot.ptt` so earlier auto-saved `frank.ptt=0` values do not keep
+ * existing browsers in hands-free mode.
+ */
+const PTT_PREF = 'medbot.ptt';
+export function pttWanted(): boolean {
+  try {
+    return localStorage.getItem(PTT_PREF) !== '0';
+  } catch {
+    return true;
+  }
+}
+export function setPttWanted(on: boolean) {
+  try {
+    localStorage.setItem(PTT_PREF, on ? '1' : '0');
+  } catch {
+    /* private mode */
+  }
+}
+
 const MIC_CONSTRAINTS: MediaStreamConstraints = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } };
 
 /**

@@ -482,7 +482,7 @@ export async function createApi() {
     if (!apiKey) return void res.status(400).json({ error: 'No OPENAI_API_KEY in .env: voice mode needs the key. Use text mode.' });
     const model = s.data.provider.realtimeModel ?? defaultRealtime;
     try {
-      const cfg = realtimeSessionConfig(s, model, { eagerness: req.body?.eagerness, pushToTalk: !!req.body?.pushToTalk, mic: req.body?.mic });
+      const cfg = realtimeSessionConfig(s, model, { eagerness: req.body?.eagerness, pushToTalk: req.body?.pushToTalk !== false, mic: req.body?.mic });
       const secret = await mintClientSecret(apiKey, cfg);
       const audio = (secret.sessionConfig.audio ?? {}) as { input?: { transcription?: unknown }; output?: { speed?: number } };
       res.json({

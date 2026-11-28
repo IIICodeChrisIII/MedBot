@@ -170,4 +170,4 @@ Checks every case file against the schema.
 - Text (gate, patient, ledger, harness): `gpt-6-luna`, reasoning effort `none`, picked automatically from
   the models the key allows.
 - Voice: `gpt-realtime-2.1` (demo) or `gpt-realtime-2.1-mini` (rehearsal checkbox), WebRTC with ephemeral keys,
-  semantic turn detection, `gpt-4o-mini-transcribe` for captions.
+  push-to-talk by default (optional hands-free semantic turn detection), `gpt-4o-mini-transcribe` for captions.

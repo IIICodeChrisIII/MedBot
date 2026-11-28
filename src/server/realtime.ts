@@ -11,7 +11,7 @@ export interface RealtimeOptions {
 }
 
 export function turnDetection(opts: RealtimeOptions) {
-  if (opts.pushToTalk) return null;
+  if (opts.pushToTalk !== false) return null;
   const eagerness = opts.eagerness && ['low', 'medium', 'high', 'auto'].includes(opts.eagerness) ? opts.eagerness : 'low';
   return { type: 'semantic_vad', eagerness, create_response: true, interrupt_response: true };
 }
