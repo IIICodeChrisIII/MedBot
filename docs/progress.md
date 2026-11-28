@@ -207,6 +207,9 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   such lines as character breaks. Tests: `tests/voice-echo.test.ts`. **Not yet tried with a real microphone.**
 - Headset still recommended: with laptop speakers the patient's voice can reach the mic; the new guard hides that,
   but the realtime model still hears it.
+- **Standalone Reveal.js slide deck** (`src/web/public/deck.html`, live at `/deck.html`): 7-slide dark clinical
+  presentation covering MedBot's system architecture, current models and voice/avatar stack, measured avatar latency
+  breakdown (~2.8–3.5 s vs ~1.0 s voice-only on mini), audio and avatar speed/quality upgrades, and phased roadmap.
 
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
