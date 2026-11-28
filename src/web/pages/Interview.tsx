@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, go, openBoardWindow, rememberSession, useSessionStream, fmtClock, type TurnView } from '../api';
 import { MoodFace, TopBar, latencyClass } from '../components';
 import { VoiceClient, type LiveItem, type MicKind, type VoiceStatus } from '../voice';
-import type { FaceState } from '../face';
+import { faceWanted, setFaceWanted, type FaceState } from '../face';
 import { transcriptRows } from '../transcript';
 import { STATIONS } from '../../engine/station';
 import type { Emotion } from '../../engine/trust';
@@ -37,7 +37,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const [showLog, setShowLog] = useState(false);
   // The patient's face (voice mode, when the server has an Anam key)
   const [faceAvail, setFaceAvail] = useState(false);
-  const [faceOn, setFaceOn] = useState(() => localStorage.getItem('frank.face') !== '0');
+  const [faceOn, setFaceOn] = useState(faceWanted);
   const [face, setFace] = useState<{ state: FaceState; detail?: string }>({ state: 'off' });
   const [clientNo, setClientNo] = useState(0);
   const [pace, setPace] = useState<{ wpm: number; fast: boolean } | null>(null);
@@ -69,7 +69,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
   }, [rows.length, lastRow?.text, pending]);
   useEffect(() => localStorage.setItem('frank.mic', mic), [mic]);
   useEffect(() => localStorage.setItem('frank.ptt', ptt ? '1' : '0'), [ptt]);
-  useEffect(() => localStorage.setItem('frank.face', faceOn ? '1' : '0'), [faceOn]);
+  useEffect(() => setFaceWanted(faceOn), [faceOn]);
   useEffect(() => {
     api
       .config()
@@ -466,9 +466,9 @@ export function Interview({ sessionId }: { sessionId: string }) {
               </label>
             ) : null}
             {faceAvail ? (
-              <label title="Show the patient's face, lip-synced to the voice. Off: voice only.">
+              <label title="Show the patient's face, lip-synced to the voice. Every minute uses the team's small Anam allowance: keep it off except for the presentation.">
                 <input type="checkbox" aria-label="Show the patient's face" checked={faceOn} onChange={(e) => setFaceOn(e.target.checked)} />
-                face
+                face (uses avatar minutes)
               </label>
             ) : null}
             <button className="btn small ghost" onClick={() => setShowLog((x) => !x)}>

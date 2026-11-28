@@ -4,6 +4,7 @@ import { Face, TopBar } from '../components';
 import { STATIONS, isStation } from '../../engine/station';
 import { GoalChip } from './Learn';
 import { prewarmVoice } from '../voice';
+import { faceWanted, setFaceWanted } from '../face';
 import '../peer.css';
 
 export function Picker() {
@@ -16,6 +17,7 @@ export function Picker() {
   });
   const [mode, setMode] = useState<'voice' | 'text'>(() => (localStorage.getItem('frank.mode') as 'voice' | 'text') ?? 'text');
   const [mini, setMini] = useState(() => localStorage.getItem('frank.mini') === '1');
+  const [face, setFace] = useState(faceWanted);
   const [mock, setMock] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -26,6 +28,7 @@ export function Picker() {
   }, []);
   useEffect(() => localStorage.setItem('frank.mode', mode), [mode]);
   useEffect(() => localStorage.setItem('frank.mini', mini ? '1' : '0'), [mini]);
+  useEffect(() => setFaceWanted(face), [face]);
   useEffect(() => localStorage.setItem('medbot.station', station), [station]);
   useEffect(() => {
     // A preset id from another page ("practise my weak spots") wins once it exists.
@@ -124,6 +127,11 @@ export function Picker() {
           {mode === 'voice' ? (
             <label className="check">
               <input type="checkbox" checked={mini} onChange={(e) => setMini(e.target.checked)} /> cheaper voice model (rehearsal)
+            </label>
+          ) : null}
+          {mode === 'voice' && config?.avatar?.available ? (
+            <label className="check" title="Live, lip-synced face for the patient. Every minute uses the team's small Anam allowance: keep it off except for the presentation.">
+              <input type="checkbox" checked={face} onChange={(e) => setFace(e.target.checked)} /> patient face (uses avatar minutes, save for the demo)
             </label>
           ) : null}
           <label className="check" title="Deterministic offline patient, no API calls">

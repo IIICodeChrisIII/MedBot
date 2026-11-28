@@ -13,6 +13,26 @@ import { Chunker, PcmResampler, int16ToBytes, rms } from './pcm';
  * stops hearing the patient (the face adds about half a second): latency, captions and barge-in use that time.
  */
 
+/**
+ * Is the face switched on in this browser? Off unless someone switches it on: every face minute comes out of a
+ * small Anam allowance that is kept for the presentation (see AGENTS.md).
+ */
+const FACE_PREF = 'medbot.faceOn';
+export function faceWanted(): boolean {
+  try {
+    return localStorage.getItem(FACE_PREF) === '1';
+  } catch {
+    return false;
+  }
+}
+export function setFaceWanted(on: boolean) {
+  try {
+    localStorage.setItem(FACE_PREF, on ? '1' : '0');
+  } catch {
+    /* private mode */
+  }
+}
+
 /** What the voice client needs from a face (a fake one in the tests). */
 export interface AvatarSink {
   /** Connected, video playing and able to take audio: replies go through the face. */

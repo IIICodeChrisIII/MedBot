@@ -30,6 +30,21 @@ Repository: https://github.com/IIICodeChrisIII/MedBot (private). Live site: http
 5. **Never** force-push `main`, rewrite pushed history, or commit secrets. `.env`, `.access-code` and
    `sessions/` are git-ignored; keep it that way, and never print the OpenAI key.
 
+## Avatar minutes: be very sparing
+
+The patient's live face (Anam, `ANAM_API_KEY`) runs on free accounts with **30 minutes per person in total**, and
+they are kept for the presentation. One account is already used up.
+
+- **Do not start face sessions** to test or verify anything unless a human explicitly asks for it in this session.
+  Test voice mode with the face switched off; test face code with the fakes in `tests/face.test.ts`.
+- The face is **off by default** in every browser (`medbot.faceOn` in localStorage; the "patient face" box on the
+  picker and the "face" box in the voice options). Never make it default to on, and never switch it on in a test
+  browser.
+- Every open interview with the face on uses minutes, even while nobody talks. If a human asks you to test the face,
+  keep it under a minute and end the interview right after.
+- Changing to a colleague's account: they put their own `ANAM_API_KEY` into `.env` themselves (never paste keys into
+  chat) and, for the live site, run `node scripts/vercel-env.mjs` and redeploy.
+
 ## Project notes
 
 - Windows: PowerShell blocks npm's `.ps1` launchers, so call tools through node, for example
