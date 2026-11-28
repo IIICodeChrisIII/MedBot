@@ -25,7 +25,7 @@ describe('patient voices', () => {
       expect(pickVoice(c.profile.sex, c.id)).toBe(expected);
     }
     // Persona swaps keep the patient's own human voice.
-    for (const caseId of ['lukas', 'margot', 'frank']) {
+    for (const caseId of ['daniel', 'lena', 'margot', 'frank']) {
       const voices = new Set(
         ['downplayer', 'storyteller', 'worrier', 'stoic'].map((personaId) =>
           voiceFor(newSession(reg, { id: `${caseId}-${personaId}`, caseId, personaId, llm: new MockProvider(), mode: 'voice' })),
@@ -53,42 +53,43 @@ describe('medical areas, default preset, and avatars', () => {
     const rawFrank = JSON.parse(JSON.stringify(reg.cases.get('frank')!));
     delete rawFrank.specialty;
     expect(CaseSchema.parse(rawFrank).specialty).toBe('general_medicine');
-    expect(reg.cases.get('lukas')!.specialty).toBe('neuroscience');
+    expect(reg.cases.get('lena')!.specialty).toBe('neuroscience');
     expect(reg.cases.get('margot')!.specialty).toBe('dementia');
     expect(reg.cases.get('daniel')!.specialty).toBe('neuroscience');
     expect(reg.cases.get('frank')!.specialty).toBe('cardiology');
     expect(reg.cases.get('sabine')!.specialty).toBe('cardiology');
   });
 
-  it('orders lukas first as default preset, includes margot, and attaches specialty metadata', () => {
-    expect(DEFAULT_PRESET_ID).toBe('lukas');
-    expect(PRESETS[0].id).toBe('lukas');
-    expect(PRESETS[1].id).toBe('margot');
+  it('orders daniel first as default preset, then lena, includes margot, and attaches specialty metadata', () => {
+    expect(DEFAULT_PRESET_ID).toBe('daniel');
+    expect(PRESETS[0].id).toBe('daniel');
+    expect(PRESETS[1].id).toBe('lena');
+    expect(PRESETS.some((p) => (p.id as string) === 'lukas')).toBe(false);
     const presets = presetsFor(reg);
     for (const p of presets) {
       expect(SPECIALTIES).toContain(p.specialty);
       expect(p.specialtyLabel).toBe(SPECIALTY_LABELS[p.specialty]);
     }
-    expect(presets[0]!.id).toBe('lukas');
+    expect(presets[0]!.id).toBe('daniel');
     expect(presets[0]!.specialty).toBe('neuroscience');
     expect(presets[0]!.specialtyLabel).toBe('Neuroscience');
-    expect(defaultPresetId(reg)).toBe('lukas');
+    expect(defaultPresetId(reg)).toBe('daniel');
 
     const margot = presets.find((p) => p.id === 'margot');
     expect(margot).toBeDefined();
     expect(margot!.specialty).toBe('dementia');
     expect(margot!.specialtyLabel).toBe('Memory & Dementia');
 
-    // Graceful fallback when lukas is absent from a subset registry.
-    const subset = { ...reg, cases: new Map([...reg.cases].filter(([id]) => id !== 'lukas')) };
+    // Graceful fallback when daniel is absent from a subset registry.
+    const subset = { ...reg, cases: new Map([...reg.cases].filter(([id]) => id !== 'daniel')) };
     expect(defaultPresetId(subset)).toBe(presetsFor(subset)[0]!.id);
   });
 
-  it('maps lukas to Kevin, margot to Marie, and gives daniel a distinct avatar', () => {
-    expect(avatarFor('lukas', 'male', 38)).toBe('ccf00c0e-7302-455b-ace2-057e0cf58127');
+  it('maps margot to Marie, lena to Julia, and gives daniel a distinct avatar', () => {
     expect(avatarFor('margot', 'female', 74)).toBe('f1135251-ff04-47c8-b4de-01dd2320513b');
+    expect(avatarFor('lena', 'female', 34)).toBe(AVATARS.cases.lena);
     expect(avatarFor('daniel', 'male', 41)).toBe(AVATARS.cases.daniel);
-    expect(avatarFor('daniel', 'male', 41)).not.toBe(AVATARS.cases.lukas);
+    expect(avatarFor('daniel', 'male', 41)).not.toBe(AVATARS.cases.lena);
     expect(new Set(Object.values(AVATARS.cases)).size).toBe(Object.keys(AVATARS.cases).length);
   });
 });
@@ -114,22 +115,24 @@ describe('API presets, specialties, and default session', () => {
   });
   afterAll(() => srv?.close());
 
-  it('serves specialties on /api/config, specialty + patient voice on /api/presets, and defaults /api/sessions to lukas', async () => {
+  it('serves specialties on /api/config, specialty + patient voice on /api/presets, and defaults /api/sessions to daniel', async () => {
     const cfg = await (await fetch(`${base}/api/config`)).json();
-    expect(cfg.defaultPresetId).toBe('lukas');
+    expect(cfg.defaultPresetId).toBe('daniel');
     expect(cfg.specialties).toEqual(SPECIALTIES.map((id) => ({ id, label: SPECIALTY_LABELS[id] })));
 
     const presets = await (await fetch(`${base}/api/presets`)).json();
-    expect(presets[0]).toMatchObject({ id: 'lukas', specialty: 'neuroscience', specialtyLabel: 'Neuroscience', voice: CASE_VOICES.lukas });
-    expect(presets[1]).toMatchObject({ id: 'margot', specialty: 'dementia', specialtyLabel: 'Memory & Dementia', voice: CASE_VOICES.margot });
+    expect(presets[0]).toMatchObject({ id: 'daniel', specialty: 'neuroscience', specialtyLabel: 'Neuroscience', voice: CASE_VOICES.daniel });
+    expect(presets[1]).toMatchObject({ id: 'lena', specialty: 'neuroscience', specialtyLabel: 'Neuroscience', voice: CASE_VOICES.lena });
+    expect(presets.find((p: { id: string }) => p.id === 'margot')).toMatchObject({ specialty: 'dementia', specialtyLabel: 'Memory & Dementia', voice: CASE_VOICES.margot });
+    expect(presets.some((p: { id: string }) => p.id === 'lukas')).toBe(false);
     expect(presets.find((p: { id: string }) => p.id === 'frank')).toMatchObject({ specialty: 'cardiology', specialtyLabel: 'Cardiology', voice: CASE_VOICES.frank });
     expect(presets.find((p: { id: string }) => p.id === 'frank-worrier')).toMatchObject({ voice: CASE_VOICES.frank });
 
     const started = await (
       await fetch(`${base}/api/sessions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'text', mock: true }) })
     ).json();
-    expect(started.id).toContain('-lukas-');
-    expect(started.snapshot.patientName).toContain('Lukas');
+    expect(started.id).toContain('-daniel-');
+    expect(started.snapshot.patientName).toContain('Daniel');
   });
 });
 

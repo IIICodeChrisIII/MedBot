@@ -8,7 +8,7 @@ import { buildHistory } from '../engine/history';
 import { EMOTION_TEXT } from '../engine/trust';
 
 /**
- * Text chat in the terminal:  npm run chat -- --case lukas [--persona worrier] [--mock] [--debug]
+ * Text chat in the terminal:  npm run chat -- --case daniel [--persona worrier] [--mock] [--debug]
  * Commands: /end (report), /board, /history, /interrupt <text>, /quit
  */
 

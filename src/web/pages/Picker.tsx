@@ -27,7 +27,7 @@ export function Picker() {
   const [allPresets, setPresets] = useState<Preset[]>([]);
   const [config, setConfig] = useState<Config | null>(null);
   const [area, setArea] = useState<string>('all');
-  const [sel, setSel] = useState(() => sessionStorage.getItem('medbot.pick') ?? 'lukas');
+  const [sel, setSel] = useState(() => sessionStorage.getItem('medbot.pick') ?? 'daniel');
   const [station, setStation] = useState<Station>(() => {
     const s = localStorage.getItem('medbot.station');
     return isStation(s) ? s : 'practice';

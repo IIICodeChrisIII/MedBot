@@ -803,7 +803,7 @@ export async function createApi() {
     if (!v.case) return void res.status(400).json({ error: 'The case does not match the schema.', problems: v.problems });
     const c = { ...v.case, reviewed: false };
     if (!/^[a-z0-9-]+$/.test(c.id)) return void res.status(400).json({ error: 'id must be lower-case letters, digits and dashes' });
-    if (['lukas', 'margot', 'daniel', 'lena', 'frank', 'sabine', 'personas'].includes(c.id)) return void res.status(400).json({ error: 'That id belongs to a built-in case; choose another id.' });
+    if (['margot', 'daniel', 'lena', 'frank', 'sabine', 'personas'].includes(c.id)) return void res.status(400).json({ error: 'That id belongs to a built-in case; choose another id.' });
     await store.putCase(c);
     await refreshRegistry();
     res.json({ ok: true, id: c.id, problems: v.problems });

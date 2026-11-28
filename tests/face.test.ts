@@ -146,10 +146,10 @@ describe('audio for the face', () => {
 
 describe('face server side', () => {
   it('gives each patient a face, and generated patients one by sex and age', () => {
-    expect(avatarFor('lukas', 'male', 38)).toBe('ccf00c0e-7302-455b-ace2-057e0cf58127');
+    expect(avatarFor('lena', 'female', 34)).toBe(AVATARS.cases.lena);
     expect(avatarFor('margot', 'female', 74)).toBe('f1135251-ff04-47c8-b4de-01dd2320513b');
     expect(avatarFor('daniel', 'male', 41)).toBe(AVATARS.cases.daniel);
-    expect(avatarFor('daniel', 'male', 41)).not.toBe(AVATARS.cases.lukas);
+    expect(avatarFor('daniel', 'male', 41)).not.toBe(AVATARS.cases.lena);
     expect(avatarFor('frank', 'male', 61)).toBe(AVATARS.cases.frank);
     expect(avatarFor('made-up', 'female', 30)).toBe(AVATARS.female.young);
     expect(avatarFor('made-up', 'male', 75)).toBe(AVATARS.male.old);
