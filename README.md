@@ -59,6 +59,7 @@ node .\node_modules\vercel\dist\vc.js deploy --prod
 | `src/engine/` | Pure TypeScript engine shared by text mode, voice mode and the harness |
 | `src/server/` | Express API, ephemeral Realtime keys, live board stream (SSE) |
 | `src/web/` | React app: picker, student view, board, report, proof, replay |
+| `src/engine/roleplay.ts`, `src/server/rooms.ts` | Peer roleplay: role card, AI monitor, scoring; lobby, matching, rooms |
 | `harness/` | Stress test: simulated students, judge, metrics |
 | `docs/` | OpenAI notes, demo script, voice test checklist, case review, progress |
 
@@ -84,6 +85,11 @@ node .\node_modules\vercel\dist\vc.js deploy --prod
    case file, which the teacher can edit in a form. A validator checks it, saving writes `cases/<id>.json`
    (`reviewed: false`), and a quick stress test with three simulated students shows leaks and gaps before
    anyone interviews the new patient. About 40 s and under a cent per draft.
+
+8. **Practice with a person** (`#/together`). Two students who are online at the same time are paired; one plays
+   the patient from a role card, the other takes the history (text or voice). The AI listens: it tells the patient
+   what the doctor has earned and how they feel, checks what the patient reveals, and scores both at the end
+   (points, acting score, badges, feedback). Then they switch roles with a new patient.
 
 ## Commands
 

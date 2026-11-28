@@ -20,6 +20,8 @@ import { Proof } from './pages/Proof';
 import { Sessions } from './pages/Sessions';
 import { Replay } from './pages/Replay';
 import { Create } from './pages/Create';
+import { Lobby } from './pages/Lobby';
+import { Roleplay } from './pages/Roleplay';
 
 /** Shown on the hosted version until the browser has entered the team's access code. */
 function Login() {
@@ -79,7 +81,7 @@ function App() {
         await api.reset().catch(() => undefined);
         setToast('Reset. Ready for the next interview.');
         setTimeout(() => setToast(null), 2000);
-        if (!window.location.hash.startsWith('#/board')) go('');
+        if (!/^#\/(board|room|together)/.test(window.location.hash)) go('');
       } else if (e.key === 'F10') {
         e.preventDefault();
         const root = document.documentElement;
@@ -112,6 +114,12 @@ function App() {
       break;
     case 'create':
       el = <Create />;
+      break;
+    case 'together':
+      el = <Lobby />;
+      break;
+    case 'room':
+      el = <Roleplay key={id} roomId={id!} />;
       break;
     case 'replay':
       el = <Replay key={id} sessionId={id!} />;

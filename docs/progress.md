@@ -33,6 +33,28 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   continuous outline, and chips that keep their size from hidden to found, so nothing moves on the board.
 - **Not yet tested with a real microphone**: rerun the headset checklist.
 
+### Sat 28 Nov evening: peer roleplay (branch `feature/peer-roleplay`, not on main yet)
+- **Practice with a person** (`#/together`, button on the picker): students who are online at the same time get
+  paired (or invite a friend by link). One plays the patient from a role card, the other takes the history, by
+  text chat or voice. 8-minute timer like an OSCE station, then the AI scores both and they switch roles with a
+  new patient.
+- **Role card** from the existing case files: who you are, how to act (from the persona dials), and the story in
+  three groups (tell when asked / only on a follow-up / only once you trust them), with suggested wording.
+- **AI monitor**: every doctor line runs through the normal gate and trust rules (no unlocking); the patient gets
+  live cues ("They asked about smoking. You can tell them now: ...", jargon, mood changes). Every patient line is
+  checked against the card (LLM, or markers and word overlap offline): what was told (doctor's credit), told too
+  early, made-up medical facts, out of role, doctor's words. The patient can mark a fact as told by hand.
+- **Scoring**: doctor points per uncovered level (deeper = more), red flags, the hidden fear, empathy, open
+  questions, ICE, minus jargon; patient acting score out of 100; 8 badges; peer star rating; AI feedback for both;
+  the drained iceberg and coaching notes from the normal report. Personal stats stay in the browser.
+- **Voice**: audio goes directly between the browsers (WebRTC, STUN only, offer/answer through the room); each
+  browser captions its own mic (OpenAI transcription session, or the browser's speech recognition) into the chat.
+  **Not tested with real microphones yet**, and a strict network can block the direct connection (text still works).
+- Code: `src/engine/roleplay.ts` (role card, monitor, detection, scoring), `src/server/rooms.ts` (lobby, matching,
+  rooms; Redis on Vercel, memory locally), `src/web/pages/Lobby.tsx`, `src/web/pages/Roleplay.tsx`,
+  `src/web/peer*.ts`, tests in `tests/roleplay.test.ts`. Browsers poll about once a second during a round (about
+  5 Redis commands per second per room).
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 

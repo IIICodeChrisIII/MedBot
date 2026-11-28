@@ -406,6 +406,23 @@ export class Session {
     return p;
   }
 
+  // ------------------------------------------------------------ peer roleplay (a human plays the patient)
+
+  /** Peer roleplay: a line from a human patient. The roleplay monitor decides which facts it revealed and how. */
+  recordHumanPatient(text: string, reveals: { factId: string; level: number; via: RevealEvent['via'] }[], flags: Flag[] = []): PatientTurn {
+    const revealed: { factId: string; level: number }[] = [];
+    for (const r of reveals) revealed.push(...this.reveal(r.factId, r.level, r.via));
+    this.data.flags.push(...flags);
+    return this.recordPatient(text, { source: 'human', revealed });
+  }
+
+  /** Peer roleplay: the human patient marked a fact as told by hand (for example when a caption was misheard). */
+  markRevealed(factId: string, level: number, via: RevealEvent['via']): { factId: string; level: number }[] {
+    const out = this.reveal(factId, level, via);
+    this.emit();
+    return out;
+  }
+
   /**
    * Reopen a saved or ended session. The clock is shifted so the interview continues from where it stopped
    * (the time away does not count, and timestamps stay in order).

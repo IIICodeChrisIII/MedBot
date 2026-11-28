@@ -14,6 +14,7 @@ import { realtimeSessionConfig, mintClientSecret, REALTIME_MODELS, voiceFor, pic
 import { draftCase, validateCaseJson } from '../engine/casegen';
 import { nextMove, type Style } from '../../harness/students';
 import { createStore, HOSTED } from './store';
+import { mountRoleplay } from './rooms';
 
 const RESULTS_DIR = path.join(ROOT, 'harness', 'results');
 
@@ -480,6 +481,10 @@ export async function createApi() {
     );
     res.json({ results });
   });
+
+  // ---------------------------------------------------------------- peer roleplay (see rooms.ts)
+
+  await mountRoleplay(router, { reg: () => reg, refreshRegistry, realLLM, mockLLM, apiKey });
 
   // ---------------------------------------------------------------- proof page
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, go, openBoardWindow, type Config, type Preset } from '../api';
 import { Face, TopBar } from '../components';
+import '../peer.css';
 
 export function Picker() {
   const [presets, setPresets] = useState<Preset[]>([]);
@@ -42,6 +43,7 @@ export function Picker() {
         right={
           <>
             <button className="btn small ghost" onClick={openBoardWindow}>Board window ↗</button>
+            <a className="btn small ghost" href="#/together">Practice with a person</a>
             <a className="btn small ghost" href="#/create">New patient</a>
             <button
               className="btn small ghost"
@@ -105,6 +107,13 @@ export function Picker() {
             {busy ? 'Starting…' : 'Start interview'}
           </button>
         </div>
+        <a className="peerpromo" href="#/together">
+          <span>
+            <b>New: practice with a real person.</b>
+            <span className="muted">Pair up with another student online now. One plays the patient from a role card, one takes the history; the AI coaches and scores you both.</span>
+          </span>
+          <span className="btn teal">Find a partner →</span>
+        </a>
         {mode === 'voice' && !voiceOk ? <div className="notice">Voice needs the API key and online mode. Text mode always works.</div> : null}
         {err ? <div className="notice err">{err}</div> : null}
         <p className="muted" style={{ fontSize: 14 }}>
