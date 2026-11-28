@@ -16,3 +16,6 @@ api/index.js
 .access-code
 .env.local
 data/
+
+# Generated test audio for the pace check (harness/pace-audio.ts)
+src/web/public/test-audio/

@@ -6,13 +6,14 @@ import { decide, volunteerCandidates, thresholds, type Ask, type Decision } from
 import { classifyTurn, followupKind } from './gate';
 import { normalize } from './text';
 import { examRequests } from './exam';
-import { buildInstructions, patientReply, recallOutput, seedFor, type PatientContext, type RecallOutput, type TurnPlan } from './patient';
+import { buildInstructions, paceSection, patientReply, recallOutput, seedFor, type PatientContext, type RecallOutput, type TurnPlan } from './patient';
 import { checkUtterance, type Flag, type LedgerEntry } from './ledger';
 import type { LLM, Msg, Usage } from './llm';
 import { PROMPT_VERSION } from './version';
 import { realtimeCost, type RealtimeUsage } from './pricing';
 import { STATIONS, type Station } from './station';
 import type { Reflection, Viva } from './reflect';
+import { DELIVERY, isRushing, measureDelivery, type Delivery, type DeliveryInput } from './delivery';
 
 export type Mode = 'text' | 'voice';
 
@@ -32,6 +33,8 @@ export interface StudentTurn {
   gateSource: string;
   /** Examination findings shown for this turn (examination on request). */
   exams: { id: string; label: string; finding: string }[];
+  /** Voice mode: how the student spoke (pace, fillers, pause before it). */
+  delivery?: Delivery;
 }
 
 export interface PatientTurn {
@@ -100,6 +103,8 @@ export interface SessionData {
   /** Before the report: confidence and the student's differential (see reflect.ts). */
   reflection?: Reflection;
   viva?: Viva;
+  /** Voice mode: how often the patient has been told to react to the student's pace (capped). */
+  paceNotes?: number;
 }
 
 export interface SessionOptions {
@@ -247,6 +252,18 @@ export class Session {
     };
   }
 
+  /** Voice mode: the remark the browser may add for the next answer (null when the student is not rushing). */
+  paceRemark(): string | null {
+    const p = this.paceNote();
+    return p ? paceSection(this.persona, p) : null;
+  }
+
+  /** Voice mode: the last student turn was rushed, so the patient remarks on it if the student keeps rushing. */
+  private paceNote(): { wpm: number; nth: number } | undefined {
+    const last = [...this.data.turns].reverse().find((t): t is StudentTurn => t.role === 'student');
+    return last?.tags.rushed && last.delivery?.wpm ? { wpm: last.delivery.wpm, nth: this.data.paceNotes ?? 1 } : undefined;
+  }
+
   instructions(mode: Mode = this.data.mode): string {
     return buildInstructions(this.ctx(), mode);
   }
@@ -285,7 +302,7 @@ export class Session {
    * Classify a student turn and update trust and emotion. In text mode (unlock=true) also run the disclosure
    * rules and unlock facts; in voice mode the realtime model unlocks facts through recall().
    */
-  async processStudent(text: string, opts: { interruption?: boolean; unlock: boolean; t?: number }): Promise<{ turn: StudentTurn; plan: TurnPlan }> {
+  async processStudent(text: string, opts: { interruption?: boolean; unlock: boolean; t?: number; delivery?: DeliveryInput }): Promise<{ turn: StudentTurn; plan: TurnPlan }> {
     const t = opts.t ?? this.now();
     const index = this.data.studentTurns;
     const recent = this.data.turns.slice(-6).map((x) => ({ role: x.role, text: x.text }));
@@ -315,7 +332,13 @@ export class Session {
     // Offline gate cannot tell which topic needs the word, so it blocks the whole turn; the LLM gate marks it per topic.
     const blockedIds = new Set(jargonUnexplained ? asked.filter((a) => a.dependsOnJargon !== false).map((a) => a.factId) : []);
     const jargonBlocked = jargonUnexplained && (blockedIds.size > 0 || asked.length === 0) ? result.tags.jargon : [];
-    const tags: TurnTags & { greeting: boolean } = { ...result.tags, interruption: !!opts.interruption, repeated };
+    // Voice mode: pace from the browser's timing. Rushing costs a little trust and makes the patient remark on it,
+    // at most DELIVERY.maxPaceReactions times per interview.
+    const delivery = opts.delivery ? measureDelivery(text, opts.delivery) : undefined;
+    const earlier = this.data.turns.flatMap((x) => (x.role === 'student' && x.delivery ? [x.delivery] : [])).slice(-3);
+    const rushed = !!delivery && isRushing([...earlier, delivery]) && (this.data.paceNotes ?? 0) < DELIVERY.maxPaceReactions;
+    if (rushed) this.data.paceNotes = (this.data.paceNotes ?? 0) + 1;
+    const tags: TurnTags & { greeting: boolean } = { ...result.tags, interruption: !!opts.interruption, repeated, ...(rushed ? { rushed } : {}) };
 
     const before = this.data.trust.trust;
     const { state, deltas } = applyTurn(this.data.trust, tags, index, this.persona.anxious);
@@ -345,6 +368,7 @@ export class Session {
       emotion: this.data.trust.emotion,
       gateSource: result.source,
       exams: exams.map((e) => ({ id: e.id, label: e.label, finding: e.finding })),
+      ...(delivery ? { delivery } : {}),
     };
     this.pushTurn(turn);
     this.data.trustLog.push({ studentTurn: index, t, trust: this.data.trust.trust, emotion: this.data.trust.emotion, deltas });
@@ -429,8 +453,8 @@ export class Session {
   }
 
   /** Voice mode: a completed student transcript. Updates trust and emotion; no unlocks. */
-  async voiceStudent(text: string, opts: { interruption?: boolean; t?: number }): Promise<StudentTurn> {
-    const { turn } = await this.processStudent(text, { interruption: opts.interruption, unlock: false, t: opts.t });
+  async voiceStudent(text: string, opts: { interruption?: boolean; t?: number; delivery?: DeliveryInput }): Promise<StudentTurn> {
+    const { turn } = await this.processStudent(text, { interruption: opts.interruption, unlock: false, t: opts.t, delivery: opts.delivery });
     return turn;
   }
 

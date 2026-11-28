@@ -1,5 +1,6 @@
 import { api } from './api';
 import { FaceClient, type AvatarSink, type FaceState } from './face';
+import { measureDelivery } from '../engine/delivery';
 
 /**
  * Browser side of voice mode: OpenAI Realtime speech-to-speech over WebRTC with an ephemeral key from our
@@ -70,6 +71,8 @@ export interface VoiceCallbacks {
   log(line: string): void;
   /** The patient's face (only when one was asked for with setFace). */
   face?(state: FaceState, detail?: string): void;
+  /** The student's measured pace for their last question (words a minute; long enough turns only). */
+  pace?(wpm: number, fast: boolean): void;
 }
 
 export interface VoiceOptions {
@@ -109,9 +112,34 @@ export class VoiceClient {
   private mic: MediaStream | null = null;
   private audioEl: HTMLAudioElement | null = null;
   private ctx: AudioContext | null = null;
-  private raf = 0;
+  /** Mic level and speech timing, every 20 ms (a timer, not animation frames: those stop in hidden windows). */
+  private meterTimer: ReturnType<typeof setInterval> | null = null;
   private lastVoiceAt = 0;
+  /** The mic's background level (RMS), for telling voice from room noise. */
+  private noiseFloor = 0.01;
   private turnEndAt = 0;
+  // How the student speaks (delivery.ts on the server turns this into pace and pauses)
+  /** When the current stretch of the student's voice began (a 400 ms gap starts a new one). */
+  private voiceOnsetAt = 0;
+  /** The utterance being measured: first to last voiced moment (start 0 = not heard yet). */
+  private utter: { start: number; end: number } | null = null;
+  /** The patient's last answer finished being heard: the student's pause starts here. */
+  private heardEndAt: number | null = null;
+  /** End of the student's previous utterance (a pause only counts when the patient spoke last). */
+  private studentEndAt: number | null = null;
+  /** Timing per student item, sent with its transcript. */
+  private timing = new Map<string, { speechMs: number; gapMs?: number }>();
+  // The patient's remark about rushing (see paceSection on the server)
+  /** Armed by the server after a rushed question: may go into the next answer. */
+  private paceNote: string | null = null;
+  /** The remark is in the instructions for the answer being made (until its audio starts). */
+  private remarkNow: string | null = null;
+  private remarkTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Latest instructions from our server; the remark is added to them for one answer only. */
+  private baseInstructions = '';
+  /** While armed, the next answer waits for its question's transcript, to check that question was fast too. */
+  private holdFor: string | null = null;
+  private holdTimer: ReturnType<typeof setTimeout> | null = null;
   private awaitingFirstAudio = false;
   private patientAudioStart = 0;
   private patientSpeaking = false;
@@ -261,13 +289,22 @@ export class VoiceClient {
         for (const v of buf) sum += v * v;
         const rms = Math.sqrt(sum / buf.length);
         const level = Math.min(1, rms * 8);
-        if (level > 0.12) this.lastVoiceAt = performance.now();
+        // Voice = clearly above this mic's own background (a fixed level misses quiet voices and far laptop mics,
+        // which made turn ends, latency and pace come out wrong). The floor drops at once to any quieter moment and
+        // rises only between words; during speech it barely moves (a new steady noise is accepted after a minute).
+        const voiced = rms > Math.max(0.004, this.noiseFloor * 4);
+        this.noiseFloor = rms < this.noiseFloor ? rms : this.noiseFloor + (rms - this.noiseFloor) * (voiced ? 0.0002 : 0.01);
+        if (voiced) {
+          const now = performance.now();
+          if (now - this.lastVoiceAt > 400) this.voiceOnsetAt = now;
+          this.lastVoiceAt = now;
+          if (this.utter && !this.utter.start) this.utter.start = now;
+        }
         this.cb.level(level);
-        this.raf = requestAnimationFrame(loop);
       };
-      loop();
+      this.meterTimer = setInterval(loop, 20);
     } catch {
-      /* the meter is cosmetic */
+      /* no meter: speech timing falls back to the realtime server's events */
     }
   }
 
@@ -382,9 +419,17 @@ export class VoiceClient {
         if (next.failed || !next.text) continue;
         try {
           if (next.role === 'student') {
-            const r = await api.post<{ instructions: string; index?: number; avatarCue?: string | null }>(`/api/sessions/${this.sessionId}/voice/student`, { text: next.text, interruption: !!next.interruption });
+            const r = await api.post<{ instructions: string; index?: number; avatarCue?: string | null; delivery?: { wpm?: number; fillers: number; fast: boolean } | null; paceNote?: string | null }>(
+              `/api/sessions/${this.sessionId}/voice/student`,
+              { text: next.text, interruption: !!next.interruption, delivery: this.timing.get(next.id) },
+            );
             next.serverIndex = r.index;
             this.updateInstructions(r.instructions);
+            if (r.paceNote !== undefined) this.setPaceNote(r.paceNote);
+            if (r.delivery?.wpm) {
+              this.cb.pace?.(r.delivery.wpm, r.delivery.fast);
+              this.cb.log(`your pace: ${r.delivery.wpm} words a minute${r.delivery.fast ? ' (fast)' : ''}${r.delivery.fillers ? `, ${r.delivery.fillers} filler word${r.delivery.fillers > 1 ? 's' : ''}` : ''}`);
+            }
             if (r.avatarCue !== undefined) this.avatar?.cue(r.avatarCue);
           } else {
             const r = await api.post<{ instructions: string; index?: number }>(`/api/sessions/${this.sessionId}/voice/patient`, {
@@ -403,6 +448,17 @@ export class VoiceClient {
     } finally {
       this.posting = false;
     }
+  }
+
+  /** Attach the measured timing of the student's utterance to its conversation item. */
+  private noteUtterance(itemId: string) {
+    const u = this.utter;
+    this.utter = null;
+    if (!u || !u.start || !u.end || u.end <= u.start) return;
+    const heard = this.heardEndAt;
+    const gapMs = heard !== null && (this.studentEndAt === null || heard > this.studentEndAt) && u.start > heard ? Math.round(u.start - heard) : undefined;
+    this.studentEndAt = u.end;
+    this.timing.set(itemId, { speechMs: Math.round(u.end - u.start), ...(gapMs !== undefined ? { gapMs } : {}) });
   }
 
   /** Tell the transcriber what the patient just said: it makes short answers ("No, not at all") easier to catch. */
@@ -584,6 +640,7 @@ export class VoiceClient {
 
   /** The whole reply has been heard (or cut off): its captions can be saved. */
   private replyHeardOut() {
+    this.heardEndAt = performance.now();
     this.clearFaceTimers();
     for (const i of this.list) if (i.role === 'patient' && i.audioStarted && !i.playedOut) i.playedOut = true;
     this.viaFace = false;
@@ -597,17 +654,24 @@ export class VoiceClient {
       case 'session.created':
       case 'session.updated':
         break;
-      case 'input_audio_buffer.speech_started':
+      case 'input_audio_buffer.speech_started': {
+        // The utterance began at the latest onset the mic heard (the server's event comes a little later).
+        const now = performance.now();
+        this.utter = { start: this.voiceOnsetAt > 0 && now - this.voiceOnsetAt < 2500 ? this.voiceOnsetAt : now - 250, end: 0 };
         this.studentStartedDuringPatient = this.patientAudible();
         if (this.studentStartedDuringPatient) this.bargeIn();
         this.cb.speaking('student');
         break;
+      }
       case 'input_audio_buffer.speech_stopped':
+        if (this.utter) this.utter.end = this.lastVoiceAt > this.utter.start ? this.lastVoiceAt : performance.now();
         this.markTurnEnd();
         this.cb.speaking(null);
         break;
       case 'input_audio_buffer.committed':
         if (ev.item_id) {
+          this.noteUtterance(ev.item_id);
+          if (this.paceNote && !this.holdFor) this.hold(ev.item_id);
           this.studentItem(ev.item_id, ev.previous_item_id);
           this.emitItems();
           void this.flush();
@@ -643,6 +707,7 @@ export class VoiceClient {
         item.text = String(ev.transcript ?? item.text).trim();
         item.final = true;
         if (!item.text) item.failed = true;
+        if (this.holdFor === item.id) this.release(item.text);
         this.emitItems();
         void this.flush();
         break;
@@ -651,6 +716,7 @@ export class VoiceClient {
         const item = this.addItem(ev.item_id, 'student');
         item.final = true;
         item.failed = true;
+        if (this.holdFor === item.id) this.release(null);
         this.cb.log(`transcription failed: ${ev.error?.message ?? ''}`);
         this.emitItems();
         void this.flush();
@@ -669,6 +735,8 @@ export class VoiceClient {
         break;
       }
       case 'output_audio_buffer.started': {
+        // The answer is on its way: the remark (if any) is in it, so the next one goes without.
+        if (this.remarkNow) this.clearRemark();
         this.patientSpeaking = true;
         this.patientAudioStart = performance.now();
         this.playing = { responseId: ev.response_id, start: this.patientAudioStart };
@@ -729,6 +797,8 @@ export class VoiceClient {
         break;
       case 'response.created':
         this.responseActive = true;
+        // The server answered on its own (the question came before it heard that we hold answers): no second one.
+        if (this.holdFor) this.dropHold();
         break;
       case 'response.done': {
         this.responseActive = false;
@@ -785,7 +855,69 @@ export class VoiceClient {
   }
 
   updateInstructions(instructions: string) {
-    this.send({ type: 'session.update', session: { type: 'realtime', instructions } });
+    this.baseInstructions = instructions;
+    this.pushInstructions();
+  }
+
+  private pushInstructions() {
+    const instructions = this.remarkNow ? `${this.baseInstructions}\n\n${this.remarkNow}` : this.baseInstructions;
+    if (instructions) this.send({ type: 'session.update', session: { type: 'realtime', instructions } });
+  }
+
+  /** Turn detection; while a remark is armed the server leaves the next answer to us (see hold). */
+  private sendTurnDetection() {
+    const turn_detection = this.opts.pushToTalk ? null : { type: 'semantic_vad', eagerness: this.opts.eagerness, create_response: !this.paceNote, interrupt_response: true };
+    this.send({ type: 'session.update', session: { type: 'realtime', audio: { input: { turn_detection } } } });
+  }
+
+  private setPaceNote(note: string | null) {
+    const changed = !!note !== !!this.paceNote;
+    this.paceNote = note;
+    if (changed) {
+      if (note) this.cb.log('you are rushing: the next answer may remark on it');
+      if (!this.opts.pushToTalk) this.sendTurnDetection();
+    }
+  }
+
+  /** Wait for this question's transcript before the answer is made (at most 2.5 s). */
+  private hold(itemId: string) {
+    this.holdFor = itemId;
+    if (this.holdTimer) clearTimeout(this.holdTimer);
+    this.holdTimer = setTimeout(() => this.release(null), 2500);
+  }
+
+  private dropHold() {
+    this.holdFor = null;
+    if (this.holdTimer) clearTimeout(this.holdTimer);
+    this.holdTimer = null;
+  }
+
+  /** Make the held answer: with the remark only if the question it answers was fast as well. */
+  private release(text: string | null) {
+    const id = this.holdFor;
+    if (!id) return;
+    this.dropHold();
+    const note = this.paceNote;
+    const d = text ? measureDelivery(text, this.timing.get(id) ?? {}) : null;
+    if (note && d?.fast) {
+      this.remarkNow = note;
+      if (this.remarkTimer) clearTimeout(this.remarkTimer);
+      this.remarkTimer = setTimeout(() => this.clearRemark(), 20_000);
+      this.pushInstructions();
+      this.cb.log(`the patient remarks on your pace (this question: ${d.wpm} words a minute)`);
+    }
+    this.send({ type: 'response.create' });
+    // Used up either way; the server arms it again if the student keeps rushing (at most twice per interview).
+    this.setPaceNote(null);
+  }
+
+  /** The answer with the remark has started (or never came): back to the plain instructions. */
+  private clearRemark() {
+    if (this.remarkTimer) clearTimeout(this.remarkTimer);
+    this.remarkTimer = null;
+    if (!this.remarkNow) return;
+    this.remarkNow = null;
+    this.pushInstructions();
   }
 
   setEagerness(eagerness: VoiceOptions['eagerness']) {
@@ -802,8 +934,7 @@ export class VoiceClient {
     this.opts.pushToTalk = on;
     const track = this.mic?.getAudioTracks()[0];
     if (track) track.enabled = !on;
-    const turn_detection = on ? null : { type: 'semantic_vad', eagerness: this.opts.eagerness, create_response: true, interrupt_response: true };
-    this.send({ type: 'session.update', session: { type: 'realtime', audio: { input: { turn_detection } } } });
+    this.sendTurnDetection();
   }
 
   pttDown() {
@@ -816,6 +947,8 @@ export class VoiceClient {
     this.send({ type: 'input_audio_buffer.clear' });
     const track = this.mic?.getAudioTracks()[0];
     if (track) track.enabled = true;
+    // Push-to-talk: the utterance starts when the mic first hears the voice after the press.
+    this.utter = { start: 0, end: 0 };
     this.cb.speaking('student');
   }
 
@@ -825,9 +958,11 @@ export class VoiceClient {
     // Keep the mic open a moment so the last syllable is not cut off.
     setTimeout(() => {
       if (track && this.opts.pushToTalk) track.enabled = false;
+      if (this.utter && this.utter.start) this.utter.end = this.lastVoiceAt > this.utter.start ? this.lastVoiceAt : 0;
       this.markTurnEnd();
       this.send({ type: 'input_audio_buffer.commit' });
-      this.send({ type: 'response.create' });
+      // Armed: the committed event holds the answer until the transcript is in (see hold).
+      if (!this.paceNote) this.send({ type: 'response.create' });
     }, 250);
     this.cb.speaking(null);
   }
@@ -866,8 +1001,10 @@ export class VoiceClient {
     for (const i of this.list) if (i.role === 'patient' && i.final) i.playedOut = true;
     void this.flush();
     this.closed = true;
-    cancelAnimationFrame(this.raf);
+    if (this.meterTimer) clearInterval(this.meterTimer);
     if (this.stuckTimer) clearTimeout(this.stuckTimer);
+    if (this.holdTimer) clearTimeout(this.holdTimer);
+    if (this.remarkTimer) clearTimeout(this.remarkTimer);
     this.clearFaceTimers();
     const face = this.face;
     this.face = null;

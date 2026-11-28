@@ -20,6 +20,24 @@ export interface PatientContext {
   corrections: string[];
 }
 
+/**
+ * Voice mode: the patient remarks on the student's rushing. The browser appends this to the instructions for one
+ * answer, and only when the question it answers was fast too (see VoiceClient: it waits for that question's
+ * transcript and measures it), so a student who has slowed down again does not get "Steady on".
+ */
+export function paceSection(per: CompiledPersona, pace: { wpm: number; nth: number }): string {
+  return [
+    'HOW THE STUDENT IS TALKING (measured)',
+    `The student is talking very fast (about ${pace.wpm} words a minute), faster than you can comfortably follow${per.anxious ? ', and the hurry makes you more nervous' : ''}. Start this answer with one short, natural remark about it in your own words, for example: "${rushedLine(per, pace.nth)}" Then answer what you understood.`,
+  ].join('\n');
+}
+
+/** What this patient says when the student talks too fast to follow (a different line for the second remark). */
+export function rushedLine(per: CompiledPersona, nth = 1): string {
+  const own = per.lines.rushed ?? [];
+  return own[(nth - 1) % Math.max(1, own.length)] ?? (per.anxious ? 'Sorry, that was very fast. Could you say it again, a bit slower?' : 'Sorry, could you say that a bit slower?');
+}
+
 export interface TurnPlan {
   decisions: Decision[];
   volunteered: { factId: string; level: number }[];

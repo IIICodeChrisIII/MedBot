@@ -48,6 +48,8 @@ const TAIL_MS = 350;
 const SPEECH_RMS = 0.006;
 const SILENT_MS = 500;
 const MAX_RECONNECTS = 3;
+/** "Concurrency limit reached": the last face session is still closing. Wait for it this many times (4 s apart). */
+const MAX_BUSY_RETRIES = 6;
 const CUE_TAGS = new Set(['happy', 'warm', 'playful', 'laughter', 'curious', 'supportive', 'concerned', 'sad', 'surprised', 'angry', 'distressed']);
 
 /** Copies the input to the main thread in blocks of about 20 ms. */
@@ -92,6 +94,7 @@ export class FaceClient implements AvatarSink {
   private blocked = false;
   private closed = false;
   private reconnects = 0;
+  private busyRetries = 0;
   private cueNow: string | null = null;
   private cueSent: string | null = null;
   private generation = 0;
@@ -173,7 +176,20 @@ export class FaceClient implements AvatarSink {
       this.updateReady();
     } catch (e) {
       if (this.closed || gen !== this.generation) return;
-      this.fail((e as Error).message || String(e));
+      const msg = (e as Error).message || String(e);
+      // The plan allows one face at a time; the previous interview's face takes a few seconds to close on Anam's side.
+      if (/concurren/i.test(msg) && this.busyRetries < MAX_BUSY_RETRIES) {
+        this.busyRetries += 1;
+        this.cb.log(`face: the previous face session is still open; trying again (${this.busyRetries}/${MAX_BUSY_RETRIES})`);
+        this.cb.state('connecting', 'waiting');
+        void this.client?.stopStreaming().catch(() => undefined);
+        this.client = null;
+        setTimeout(() => {
+          if (!this.closed && gen === this.generation) void this.start();
+        }, 4000);
+        return;
+      }
+      this.fail(msg);
     }
   }
 
@@ -202,6 +218,7 @@ export class FaceClient implements AvatarSink {
     this.ready = ready;
     if (ready) {
       this.reconnects = 0;
+      this.busyRetries = 0;
       this.sendCue();
     }
     this.cb.state(this.blocked ? 'blocked' : ready ? 'live' : 'connecting');
@@ -239,6 +256,7 @@ export class FaceClient implements AvatarSink {
   retry() {
     if (this.closed) return;
     this.reconnects = 0;
+    this.busyRetries = 0;
     void this.client?.stopStreaming().catch(() => undefined);
     this.client = null;
     this.input = null;

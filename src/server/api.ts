@@ -536,9 +536,11 @@ export async function createApi() {
     if (!s) return;
     const text = String(req.body?.text ?? '').trim();
     if (!text) return void res.json({ instructions: s.instructions('voice') });
-    const turn = await s.voiceStudent(text, { interruption: !!req.body?.interruption });
+    const dv = req.body?.delivery;
+    const delivery = dv && typeof dv === 'object' ? { speechMs: Number(dv.speechMs), gapMs: dv.gapMs == null ? undefined : Number(dv.gapMs) } : undefined;
+    const turn = await s.voiceStudent(text, { interruption: !!req.body?.interruption, delivery });
     await persist(s);
-    res.json({ instructions: s.instructions('voice'), index: turn.index, trust: turn.trustAfter, emotion: turn.emotion, deltas: turn.deltas, avatarCue: EMOTION_CUES[turn.emotion] });
+    res.json({ instructions: s.instructions('voice'), index: turn.index, trust: turn.trustAfter, emotion: turn.emotion, deltas: turn.deltas, avatarCue: EMOTION_CUES[turn.emotion], delivery: turn.delivery ?? null, paceNote: s.paceRemark() });
   });
 
   router.post('/sessions/:id/voice/patient', async (req, res) => {

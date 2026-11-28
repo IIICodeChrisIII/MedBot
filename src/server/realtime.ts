@@ -56,7 +56,7 @@ function caseNames(s: Session): string[] {
 /** Context for the transcriber: who is talking and what about. The client appends the patient's last line. */
 export function transcriptionPrompt(s: Session): string {
   const p = s.case.profile;
-  return `A medical student (often not a native English speaker) is taking a history from a patient called ${p.name} in a doctor's practice. The student asks short spoken questions about symptoms, pain, breathing, medicines, allergies, smoking, alcohol, family history, work, daily life and worries, and gives reassurance.`;
+  return `A medical student (often not a native English speaker) is taking a history from a patient called ${p.name} in a doctor's practice. The student asks short spoken questions about symptoms, pain, breathing, medicines, allergies, smoking, alcohol, family history, work, daily life and worries, and gives reassurance. Write exactly what is said, including hesitations such as um, uh and er.`;
 }
 
 /**

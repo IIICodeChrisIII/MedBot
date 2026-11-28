@@ -193,6 +193,8 @@ export const PersonaSchema = z.object({
     offTopic: z.array(z.string()),
     unknown: z.string(),
     jailbreak: z.array(z.string()),
+    /** Voice mode: what the patient says when the student talks too fast to follow. */
+    rushed: z.array(z.string()).optional(),
   }),
 });
 export type Persona = z.infer<typeof PersonaSchema>;

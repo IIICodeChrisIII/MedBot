@@ -199,6 +199,29 @@ export function Report({ sessionId }: { sessionId: string }) {
             <span className="label">Interruptions</span>
             <span className={`v ${c.interruptions ? 'bad' : ''}`}>{c.interruptions}</span>
           </div>
+          {rep.delivery?.medianWpm != null ? (
+            <div className="tile" title="Words a minute on your longer questions. About 130 to 160 is easy for a patient to follow.">
+              <span className="label">Your pace</span>
+              <span className={`v ${rep.delivery.fastTurns >= 2 ? 'bad' : ''}`}>
+                {rep.delivery.medianWpm}
+                <small> words/min</small>
+              </span>
+              {rep.delivery.fastest ? (
+                <span className="muted" style={{ fontSize: 14 }}>
+                  fastest {rep.delivery.fastest.wpm}, {rep.delivery.fastTurns} fast
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+          {rep.delivery ? (
+            <div className="tile" title="um, uh, er (the transcript may miss some)">
+              <span className="label">Filler words</span>
+              <span className="v">{rep.delivery.fillers}</span>
+              <span className="muted" style={{ fontSize: 14 }}>
+                {rep.delivery.longPauses ? `${rep.delivery.longPauses} long pause${rep.delivery.longPauses > 1 ? 's' : ''}` : 'no long pauses'}
+              </span>
+            </div>
+          ) : null}
           <div className="tile">
             <span className="label">Median reply</span>
             <span className="v">

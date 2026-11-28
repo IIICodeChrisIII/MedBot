@@ -5,6 +5,7 @@ import type { SessionData, StudentTurn, PatientTurn } from './session';
 import type { LLM, Usage } from './llm';
 import { fmtClock } from './text';
 import { effectiveMinTrust } from './disclosure';
+import { DELIVERY, summariseDelivery, type DeliverySummary } from './delivery';
 
 /**
  * End-of-session report ("the water drains away"). Everything countable is deterministic; one optional LLM call
@@ -54,6 +55,8 @@ export interface Report {
   trustTimeline: { t: number; trust: number; emotion: string }[];
   flags: SessionData['flags'];
   latency: { median: number | null; p90: number | null; n: number };
+  /** Voice mode: pace, filler words and pauses (null in text mode). */
+  delivery: DeliverySummary | null;
   costUsd: number;
   notesSource: 'rules' | 'llm';
 }
@@ -163,6 +166,27 @@ export function buildReport(c: Case, d: SessionData, personaLabel: string, trust
   if (students.length >= 6 && empathy.length === 0)
     notes.push({ kind: 'info', title: 'Empathy', text: `No empathic statements in ${students.length} turns. A short "That sounds worrying" goes a long way with ${name}.` });
 
+  // 7b. How the student spoke (voice mode): pace, filler words, long pauses. Behaviour only, never feelings.
+  const delivery = summariseDelivery(students);
+  if (delivery) {
+    const pace = delivery.medianWpm ?? delivery.fastest?.wpm;
+    if (pace !== undefined && (delivery.fastTurns >= 2 || pace >= DELIVERY.fastWpm))
+      notes.push({
+        kind: 'info',
+        title: 'Pace',
+        text: `Your questions came at about ${pace} words a minute${delivery.fastest ? ` (fastest ${delivery.fastest.wpm} at ${fmtClock(delivery.fastest.t)})` : ''}. Patients follow best at about ${DELIVERY.comfortable}; slow down most for important or worrying questions.`,
+        t: delivery.fastest?.t,
+      });
+    if (delivery.fillersPerMin !== null && delivery.fillers >= 5 && delivery.fillersPerMin >= 4)
+      notes.push({ kind: 'info', title: 'Filler words', text: `You said "um", "uh" or "er" ${delivery.fillers} times (about ${delivery.fillersPerMin} a minute of speaking). A short silent pause works better than a filler.` });
+    if (delivery.longPauses >= 2 && delivery.longestPauseMs !== null)
+      notes.push({
+        kind: 'info',
+        title: 'Long pauses',
+        text: `${delivery.longPauses} times you paused more than ${DELIVERY.longPauseMs / 1000} seconds before your next question (longest ${Math.round(delivery.longestPauseMs / 1000)} s). With a structure in mind (the main symptom, then past illnesses, medicines, family, daily life and the patient's own worries) the next question comes more easily.`,
+      });
+  }
+
   // 8. Something done well (pick the best one)
   const good: CoachNote[] = [];
   for (const f of c.facts) {
@@ -174,6 +198,8 @@ export function buildReport(c: Case, d: SessionData, personaLabel: string, trust
   for (const f of c.facts.filter((x) => x.redFlag && lvl(x) > 0)) good.push({ kind: 'good', title: 'Safety check', text: `You checked ${f.topicLabel}. That's the question that tells a doctor how urgent this is.` });
   if (empathy.length >= 2) good.push({ kind: 'good', title: 'Empathy', text: `${empathy.length} empathic statements. ${name} noticed: trust went up each time.` });
   if (students.some((s) => s.tags.greeting)) good.push({ kind: 'good', title: 'Good start', text: 'You introduced yourself. Patients relax when they know who they are talking to.' });
+  if (delivery && delivery.judged >= 4 && delivery.fastTurns <= 1 && delivery.medianWpm !== null && delivery.medianWpm <= DELIVERY.fastWpm - 15)
+    good.push({ kind: 'good', title: 'Calm pace', text: `You spoke at a steady pace (about ${delivery.medianWpm} words a minute), easy for ${name} to follow.` });
   if (good.length > 0) notes.push(good[0]!);
   if (good.length > 1 && notes.filter((n) => n.kind === 'good').length < 2) notes.push(good[1]!);
 
@@ -210,6 +236,7 @@ export function buildReport(c: Case, d: SessionData, personaLabel: string, trust
     trustTimeline: d.trustLog.map((x) => ({ t: x.t, trust: x.trust, emotion: x.emotion })),
     flags: d.flags,
     latency: { median: lat.length ? lat[Math.floor((lat.length - 1) / 2)]! : null, p90: lat.length ? lat[Math.floor((lat.length - 1) * 0.9)]! : null, n: lat.length },
+    delivery,
     costUsd: d.usage.costUsd + d.usage.realtimeCostUsd,
     notesSource: 'rules',
   };

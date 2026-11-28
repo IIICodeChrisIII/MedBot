@@ -116,6 +116,21 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - Code: `src/server/avatar.ts`, `src/web/face.ts`, `src/web/pcm.ts`, voice routing in `src/web/voice.ts`, tests in
   `tests/face.test.ts`. `node scripts/anam-avatars.mjs list|create` for faces.
 
+### Sat 28 Nov night: how the student speaks (pace, fillers, pauses)
+- Voice mode measures **pace** (syllables per second, shown as words a minute; fast from 260, very fast from 295),
+  **filler words** (from the transcript; gpt-transcribe drops most of them) and **pauses** before questions. The
+  browser times each utterance with its own mic meter (20 ms timer, adaptive noise floor); the server judges it
+  (`src/engine/delivery.ts`).
+- Rushing (one very fast or two fast questions) costs a little trust and arms a remark in the patient's own words
+  ("Steady on. One thing at a time."), at most twice per interview. The browser holds the next answer until that
+  question's transcript is in and adds the remark only if the student is still fast.
+- Report: Pace / Filler words / Long pauses / Calm pace notes and tiles; "your pace" in the interview HUD.
+- Behaviour only, never feelings: inferring a student's emotions from their voice is prohibited in education
+  (EU AI Act Art. 5(1)(f)). Worth mentioning to the Avelios mentors.
+- Tested end to end with recorded questions as a fake microphone (`harness/pace-audio.ts`). **Still to do: see
+  `docs/handoff-face-pace.md`** (re-check the remark with a fast question, voices marin/cedar, delivery cues,
+  real-headset test).
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 

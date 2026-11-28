@@ -40,6 +40,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const [faceOn, setFaceOn] = useState(() => localStorage.getItem('frank.face') !== '0');
   const [face, setFace] = useState<{ state: FaceState; detail?: string }>({ state: 'off' });
   const [clientNo, setClientNo] = useState(0);
+  const [pace, setPace] = useState<{ wpm: number; fast: boolean } | null>(null);
   const voice = useRef<VoiceClient | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -108,6 +109,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
         level: setLevel,
         log: (line) => setLogLines((l) => [...l.slice(-40), `${new Date().toLocaleTimeString()} ${line}`]),
         face: (state, detail) => setFace({ state, detail }),
+        pace: (wpm, fast) => setPace({ wpm, fast }),
       },
     );
     voice.current = client;
@@ -290,6 +292,11 @@ export function Interview({ sessionId }: { sessionId: string }) {
               <span className={latencyClass(median)}>
                 median <b className="num">{median != null ? `${median} ms` : '–'}</b>
               </span>
+              {isVoice ? (
+                <span className={pace?.fast ? 'slow' : 'ok'} title="Your pace on your last longer question, in words a minute. About 130 to 160 is easy for a patient to follow.">
+                  your pace <b className="num">{pace ? `${pace.wpm}/min` : '–'}</b>
+                </span>
+              ) : null}
             </span>
             <button className="btn small ghost hide-sm" onClick={openBoardWindow}>
               Board ↗
@@ -599,7 +606,9 @@ function FaceStage(p: {
     state === 'connecting'
       ? detail === 'reconnecting'
         ? `Reconnecting ${p.first}'s face…`
-        : `Connecting ${p.first}'s face…`
+        : detail === 'waiting'
+          ? `Waiting for the last face session to close…`
+          : `Connecting ${p.first}'s face…`
       : state === 'blocked'
         ? 'The browser paused the video until you click.'
         : state === 'failed'

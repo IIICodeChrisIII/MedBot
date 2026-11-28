@@ -17,6 +17,8 @@ export interface TurnTags {
   repeated: boolean;
   offTopic: boolean;
   manipulation: boolean;
+  /** Voice mode: the student is rushing (measured pace, see delivery.ts). Not set by the classifier. */
+  rushed?: boolean;
 }
 
 export interface TrustDelta {
@@ -42,6 +44,8 @@ export const TRUST_RULES = {
   ice: 6,
   jargon: -12,
   interruption: -8,
+  rushed: -3,
+  anxiousRushed: -5,
   closedStreak: -4,
   closedStreakLength: 3,
   irritatedTurns: 3,
@@ -104,6 +108,7 @@ export function applyTurn(prev: TrustState, tags: TurnTags, turnIndex: number, a
 
   // Losses
   if (tags.jargon.length > 0 && !tags.jargonExplained) deltas.push({ reason: `jargon: ${tags.jargon.join(', ')}`, amount: TRUST_RULES.jargon });
+  if (tags.rushed) deltas.push({ reason: 'talked very fast', amount: anxious ? TRUST_RULES.anxiousRushed : TRUST_RULES.rushed });
   if (tags.interruption) {
     deltas.push({ reason: 'interrupted', amount: TRUST_RULES.interruption });
     s.interruptionTurns.push(turnIndex);
