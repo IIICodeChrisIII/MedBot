@@ -33,6 +33,27 @@ export function Sessions() {
                 <td>{s.mode}</td>
                 <td className="num">{s.studentTurns}</td>
                 <td style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    className="btn small primary"
+                    onClick={async () => {
+                      const r = await api.resume(s.id).catch((e) => alert((e as Error).message));
+                      if (r) go(`interview/${r.id}`);
+                    }}
+                  >
+                    Continue
+                  </button>
+                  {s.mode === 'text' ? (
+                    <button
+                      className="btn small ghost"
+                      title="Continue this interview by voice"
+                      onClick={async () => {
+                        const r = await api.resume(s.id, 'voice').catch((e) => alert((e as Error).message));
+                        if (r) go(`interview/${r.id}`);
+                      }}
+                    >
+                      as voice
+                    </button>
+                  ) : null}
                   <a className="btn small" href={`#/replay/${s.id}`}>
                     Replay
                   </a>

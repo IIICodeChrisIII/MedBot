@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, fmtClock, type Report as R } from '../api';
+import { api, fmtClock, go, type Report as R } from '../api';
 import { Iceberg, Speech, TopBar, depthLabels, type BergChip } from '../components';
 
 /** "The water drains away": what the student found and what stayed hidden, with coaching notes. */
@@ -57,6 +57,15 @@ export function Report({ sessionId }: { sessionId: string }) {
             <a className="btn small ghost" href={`/api/sessions/${sessionId}/export`} download>
               Full session
             </a>
+            <button
+              className="btn small"
+              onClick={async () => {
+                const r = await api.resume(sessionId).catch((e) => setErr((e as Error).message));
+                if (r) go(`interview/${r.id}`);
+              }}
+            >
+              Continue interview
+            </button>
             <a className="btn small primary" href="#/">
               New interview
             </a>

@@ -185,9 +185,14 @@ export function Interview({ sessionId }: { sessionId: string }) {
                 End interview
               </button>
             ) : (
-              <a className="btn small teal" href={`#/report/${sessionId}`}>
-                See report
-              </a>
+              <>
+                <button className="btn small" onClick={() => api.resume(sessionId).catch((e) => setErr((e as Error).message))}>
+                  Continue
+                </button>
+                <a className="btn small teal" href={`#/report/${sessionId}`}>
+                  See report
+                </a>
+              </>
             )}
           </>
         }

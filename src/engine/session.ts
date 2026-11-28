@@ -406,6 +406,18 @@ export class Session {
     return p;
   }
 
+  /**
+   * Reopen a saved or ended session. The clock is shifted so the interview continues from where it stopped
+   * (the time away does not count, and timestamps stay in order).
+   */
+  resume() {
+    const lastT = this.data.turns.reduce((m, t) => Math.max(m, t.t), 0);
+    this.data.startedAt = this.clock() - lastT - 1000;
+    this.data.status = 'active';
+    this.data.endedAt = null;
+    this.emit();
+  }
+
   end() {
     if (this.data.status === 'ended') return;
     this.data.status = 'ended';

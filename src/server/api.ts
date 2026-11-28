@@ -76,7 +76,10 @@ export async function createApi() {
     const c = reg.cases.get(data.caseId);
     const p = reg.personas.get(data.personaId);
     if (!c || !p) return null;
+    data.recalls ??= [];
+    data.lockedAsks ??= [];
     const s = new Session({ id: data.id, case: c, persona: p, nativePersona: reg.personas.get(c.nativePersona), llm: data.provider.kind === 'mock' ? mockLLM : realLLM, mode: data.mode }, data);
+    s.onChange(() => scheduleSave(s));
     sessions.set(id, s);
     return s;
   }
@@ -181,6 +184,20 @@ export async function createApi() {
     } catch (e) {
       res.status(400).json({ error: (e as Error).message });
     }
+  });
+
+  /** Continue an old session where it stopped (optionally switching between text and voice). */
+  router.post('/sessions/:id/resume', (req, res) => {
+    const s = sessions.get(req.params.id) ?? restore(req.params.id);
+    if (!s) return void res.status(404).json({ error: 'unknown session' });
+    const mode = req.body?.mode === 'voice' || req.body?.mode === 'text' ? req.body.mode : s.data.mode;
+    if (mode === 'voice' && !apiKey) return void res.status(400).json({ error: 'Voice needs the API key.' });
+    s.data.mode = mode;
+    if (mode === 'voice' && !s.data.provider.realtimeModel) s.data.provider.realtimeModel = REALTIME_MODELS.includes(req.body?.realtimeModel) ? req.body.realtimeModel : defaultRealtime;
+    s.resume();
+    scheduleSave(s);
+    setActive(s.data.id);
+    res.json({ id: s.data.id, ...view(s) });
   });
 
   router.post('/sessions/:id/end', async (req, res) => {

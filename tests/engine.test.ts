@@ -224,6 +224,21 @@ describe('session (mock provider)', () => {
     const s2 = session();
     expect(s2.recall({ topic: 'smoking', specificity: 'general', question: 'How many cigarettes do you smoke a day?' }).say).toHaveLength(2);
   });
+  it('an ended session can be resumed where it stopped, with its levels and trust', async () => {
+    const s = session();
+    await s.studentTurn('Do you smoke?');
+    s.end();
+    const restored = new (s.constructor as typeof import('../src/engine/session').Session)(
+      { id: 't', case: s.case, persona: reg.personas.get('downplayer')!, llm: new MockProvider(), mode: 'text', clock: () => (clock += 1000) },
+      JSON.parse(JSON.stringify(s.toJSON())),
+    );
+    restored.resume();
+    expect(restored.data.status).toBe('active');
+    const { patient } = await restored.studentTurn('How many a day?');
+    expect(patient.text).toContain('pack a day');
+    const times = restored.data.turns.map((t) => t.t);
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+  });
   it('voice recall respects the same rules', () => {
     const s = session();
     expect(s.recall({ topic: 'worry', specificity: 'general', question: 'Anything worrying you?' }).status).toBe('not_yet');

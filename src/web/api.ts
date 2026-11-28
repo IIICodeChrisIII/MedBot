@@ -61,6 +61,8 @@ export const api = {
     fetch(`/api/sessions/${id}/student`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, interruption }) }).then((r) =>
       j<SessionView & { patient: { text: string; latencyMs: number; source: string } }>(r),
     ),
+  resume: (id: string, mode?: 'text' | 'voice') =>
+    fetch(`/api/sessions/${id}/resume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }) }).then((r) => j<SessionView & { id: string }>(r)),
   end: (id: string) => fetch(`/api/sessions/${id}/end`, { method: 'POST' }).then((r) => j<{ ok: boolean }>(r)),
   report: (id: string) => fetch(`/api/sessions/${id}/report`).then((r) => j<{ report: Report; snapshot: BoardSnapshot; truths: { id: string; truth: string; category: string }[]; hiddenDiagnosis: string }>(r)),
   sessions: () => fetch('/api/sessions').then((r) => j<{ id: string; caseId: string; personaId: string; mode: string; status: string; studentTurns: number; startedAt: number }[]>(r)),

@@ -294,7 +294,7 @@ export function recallToolDefinition(c: Case) {
         topic: {
           type: 'string',
           enum: [...ids, 'other'],
-          description: `Which topic the student is asking about: ${c.facts.map((f) => `${f.id} = ${f.topicLabel}`).join('; ')}; other = a health topic not in this list. Questions about taking anything FOR a condition are about medicines. If one question covers two topics, call recall once per topic.`,
+          description: `Which topic the student is asking about: ${c.facts.map((f) => `${f.id} = ${f.topicLabel}`).join('; ')}; other = a health topic not in this list. Questions about taking anything FOR a condition are about medicines. Questions about relatives (did your brother smoke? what did your mother have?) are about family only, never your own smoking or illnesses. If one question covers two topics, call recall once per topic.`,
         },
         specificity: {
           type: 'string',
