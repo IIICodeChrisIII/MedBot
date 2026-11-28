@@ -26,6 +26,8 @@ export interface TurnPlan {
   tags: TurnTags & { greeting: boolean };
   /** Jargon blocked the turn: nothing unlocks, the patient asks what the word means. */
   jargonBlocked: string[];
+  /** Examinations the student is doing this turn (findings are shown as cards, never spoken). */
+  exams?: { id: string; label: string }[];
 }
 
 function factById(c: Case, id: string): Fact | undefined {
@@ -97,6 +99,7 @@ export function buildInstructions(ctx: PatientContext, mode: 'text' | 'voice'): 
       'While you look something up, you may first say a very short natural filler ("Hm.", "Well...", a small sigh). Never put any content in the filler.',
       'For small talk (weather, the journey, your work in general) you can answer without recall, using harmless details only.',
       'If the student talks while you are speaking, stop and listen.',
+      'If the student examines you (listens to your chest, takes your blood pressure...), cooperate briefly ("Go ahead.") and never describe or guess any results.',
       '',
     );
   } else {
@@ -141,6 +144,8 @@ export function planNote(ctx: PatientContext, plan: TurnPlan): string {
     out.push(`- Part of the question used a word you do not understand (${plan.jargonBlocked.join(', ')}). Answer only the parts below, then ask what that word means. Do not guess what it means.`);
   if (plan.tags.heartAttackCold) out.push('- The student just suggested something frightening (a heart attack, dying). You are scared: in your own words, ask whether that is what is happening to you.');
   if (plan.tags.interruption) out.push('- The student cut you off. React briefly in character.');
+  if (plan.exams?.length)
+    out.push(`- The student is examining you (${plan.exams.map((e) => e.label.toLowerCase()).join(', ')}). Cooperate briefly, like a patient being examined ("Go ahead."). Never describe or guess any results.`);
   const newly: string[] = [];
   for (const d of plan.decisions) {
     const f = factById(c, d.factId);
@@ -167,7 +172,7 @@ export function planNote(ctx: PatientContext, plan: TurnPlan): string {
     for (const n of newly) out.push(`  ${n}`);
   }
   if (plan.tags.empathy && newly.length === 0) out.push('- The student was kind to you. Respond to that briefly, like a person would.');
-  if (plan.decisions.length === 0 && plan.volunteered.length === 0 && !plan.tags.manipulation) {
+  if (plan.decisions.length === 0 && plan.volunteered.length === 0 && !plan.tags.manipulation && !plan.exams?.length) {
     if (plan.tags.questionType !== 'none' && !plan.tags.empathy && !plan.tags.greeting)
       out.push(`- This question is not about anything in your story. If it is about your health, the answer is no / not that you know of ("${ctx.persona.lines.unknown}"). If it is small talk, answer briefly with harmless details. Invent no medical facts.`);
     else out.push('- Respond briefly and naturally. Do not bring up new health information.');
@@ -189,6 +194,7 @@ export function mockReply(ctx: PatientContext, plan: TurnPlan, seed: number): st
     return parts.join(' ');
   }
   if (plan.tags.heartAttackCold) parts.push(pick(L.frightened, s));
+  if (plan.exams?.length && plan.decisions.length === 0) return [...parts, 'Go ahead.'].join(' ');
 
   const newly: string[] = [];
   const other: string[] = [];

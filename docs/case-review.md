@@ -33,6 +33,12 @@ Hidden diagnosis: **stable angina pectoris, suspected coronary artery disease.**
 - [ ] ICE: read online it could be a heart attack or a blood clot; **real fear: her mother was told "it's
       stress" and died six months later**; wants every test.
 
+## Examination findings (shown as cards when the student asks to examine)
+- [ ] Frank: BP 162/96 (158/94 on repeat), pulse 78 regular, SpO2 97%, T 36.7, RR 14, BMI 29, heart sounds
+      normal, chest clear, no ankle oedema, nicotine-stained fingers, resting ECG sinus rhythm without ST changes.
+- [ ] Sabine: BP 132/84, pulse 88 regular, SpO2 98%, BMI 31, heart and lungs normal, no oedema, diabetic foot
+      check normal, resting ECG sinus rhythm without ST changes.
+
 ## Teaching design (please comment)
 - [ ] Which facts must a student find? (We count all facts except "exercise and diet".)
 - [ ] Are the trust thresholds sensible? Frank: alcohol amount at trust 45, brother's heart attack and his

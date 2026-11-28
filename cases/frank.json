@@ -1088,5 +1088,107 @@
       "boardLabel": "Wants a pill, no hospital",
       "depth": 2
     }
+  ],
+  "examination": [
+    {
+      "id": "observations",
+      "label": "Observations",
+      "triggers": [
+        "observations",
+        "vital signs",
+        "vitals",
+        "temperature",
+        "oxygen",
+        "saturation",
+        "sats",
+        "breathing rate"
+      ],
+      "finding": "Temperature 36.7 °C, respiratory rate 14/min, SpO2 97% on room air."
+    },
+    {
+      "id": "bp",
+      "label": "Blood pressure",
+      "triggers": [
+        "blood pressure",
+        "bp",
+        "cuff"
+      ],
+      "finding": "162/96 mmHg (right arm), 158/94 mmHg on repeat."
+    },
+    {
+      "id": "pulse",
+      "label": "Pulse",
+      "triggers": [
+        "pulse",
+        "heart rate"
+      ],
+      "finding": "78/min, regular, good volume."
+    },
+    {
+      "id": "heart",
+      "label": "Heart sounds",
+      "triggers": [
+        "heart",
+        "chest",
+        "stethoscope",
+        "auscultat",
+        "heart sounds"
+      ],
+      "finding": "S1 and S2 normal, no murmurs, no added sounds."
+    },
+    {
+      "id": "lungs",
+      "label": "Lungs",
+      "triggers": [
+        "lungs",
+        "chest",
+        "breathe in",
+        "breath sounds"
+      ],
+      "finding": "Vesicular breath sounds, no crackles or wheeze."
+    },
+    {
+      "id": "legs",
+      "label": "Ankles and legs",
+      "triggers": [
+        "ankles",
+        "legs",
+        "feet",
+        "swelling"
+      ],
+      "finding": "No ankle oedema. Foot pulses palpable."
+    },
+    {
+      "id": "hands",
+      "label": "Hands",
+      "triggers": [
+        "hands",
+        "fingers",
+        "nails"
+      ],
+      "finding": "Nicotine staining of the right index and middle fingers. No clubbing."
+    },
+    {
+      "id": "weight",
+      "label": "Height and weight",
+      "triggers": [
+        "weight",
+        "weigh",
+        "height",
+        "bmi"
+      ],
+      "finding": "178 cm, 92 kg, BMI 29."
+    },
+    {
+      "id": "ecg",
+      "label": "Resting ECG",
+      "triggers": [
+        "ecg",
+        "ekg",
+        "heart tracing",
+        "electrocardiogram"
+      ],
+      "finding": "Sinus rhythm 76/min, normal axis, no ST changes at rest. (A normal resting ECG does not rule out angina.)"
+    }
   ]
 }

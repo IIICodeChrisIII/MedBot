@@ -298,3 +298,6 @@ table.score td.num { font-family: var(--f-mono); }
 @media (prefers-reduced-motion: reduce) { .face.mood.talking .mouth { animation: none; } }
 .patientcard { display: flex; align-items: center; gap: 14px; max-width: 980px; width: 100%; margin: 0 auto; }
 .patientcard .who { display: flex; flex-direction: column; gap: 2px; }
+
+.examcard { align-self: center; max-width: 72%; background: var(--amber-soft); border: 1.5px dashed var(--amber); border-radius: 8px; padding: 10px 14px; font-size: 16.5px; line-height: 1.45; display: flex; flex-direction: column; gap: 3px; }
+.examcard .label { color: var(--amber); }

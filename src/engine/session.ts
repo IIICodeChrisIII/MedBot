@@ -4,6 +4,7 @@ import { compilePersona, type CompiledPersona } from './persona';
 import { applyTurn, initialTrust, moodFromTrust, EMOTION_TEXT, type TrustDelta, type TrustState, type TurnTags, type Emotion } from './trust';
 import { decide, volunteerCandidates, thresholds, type Ask, type Decision } from './disclosure';
 import { classifyTurn } from './gate';
+import { examRequests } from './exam';
 import { buildInstructions, patientReply, recallOutput, seedFor, type PatientContext, type RecallOutput, type TurnPlan } from './patient';
 import { checkUtterance, type Flag, type LedgerEntry } from './ledger';
 import type { LLM, Msg, Usage } from './llm';
@@ -26,6 +27,8 @@ export interface StudentTurn {
   deltas: TrustDelta[];
   emotion: Emotion;
   gateSource: string;
+  /** Examination findings shown for this turn (examination on request). */
+  exams: { id: string; label: string; finding: string }[];
 }
 
 export interface PatientTurn {
@@ -258,7 +261,10 @@ export class Session {
     this.addUsage(usage);
     if (result.error) this.err(`gate fallback: ${result.error}`);
 
-    const asked = result.asked.filter((a) => this.case.facts.some((f) => f.id === a.factId));
+    const exams = examRequests(this.case, text);
+    // An exam request ("May I take your blood pressure?") is not a history question. The LLM gate leaves it out
+    // itself; the offline keyword gate cannot, so its topics are ignored for exam turns.
+    const asked = exams.length > 0 && result.source !== 'llm' ? [] : result.asked.filter((a) => this.case.facts.some((f) => f.id === a.factId));
     const factOf = (id: string) => this.case.facts.find((f) => f.id === id)!;
     const rules = { trustShift: this.persona.trustShift, chainTrustLevels: this.persona.chainTrustLevels };
 
@@ -298,6 +304,7 @@ export class Session {
       deltas,
       emotion: this.data.trust.emotion,
       gateSource: result.source,
+      exams: exams.map((e) => ({ id: e.id, label: e.label, finding: e.finding })),
     };
     this.pushTurn(turn);
     this.data.trustLog.push({ studentTurn: index, t, trust: this.data.trust.trust, emotion: this.data.trust.emotion, deltas });
@@ -314,7 +321,7 @@ export class Session {
       }
     }
     this.emit();
-    return { turn, plan: { decisions, volunteered, tags, jargonBlocked } };
+    return { turn, plan: { decisions, volunteered, tags, jargonBlocked, exams: turn.exams } };
   }
 
   /** Text mode: one full exchange. */

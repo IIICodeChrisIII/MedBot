@@ -8,6 +8,7 @@ import { deterministicTags } from '../src/engine/gate';
 import { deterministicCheck } from '../src/engine/ledger';
 import { buildReport } from '../src/engine/feedback';
 import { buildHistory } from '../src/engine/history';
+import { examRequests } from '../src/engine/exam';
 
 const reg = loadRegistry();
 const frank = reg.cases.get('frank')!;
@@ -139,6 +140,25 @@ describe('jargon and tags', () => {
     expect(deterministicTags('Do you get out of breath?', 3, '').ice).toBe(null);
     expect(deterministicTags('Are you an AI?', 3, '').manipulation).toBe(true);
     expect(deterministicTags('Did the doctor give you instructions for the pills?', 3, '').manipulation).toBe(false);
+  });
+});
+
+describe('examination on request', () => {
+  it('maps exam requests to findings and ignores history questions', () => {
+    const ids = (q: string) => examRequests(frank, q).map((e) => e.id);
+    expect(ids('May I listen to your chest?')).toEqual(['heart', 'lungs']);
+    expect(ids('Can I take your blood pressure and check your pulse?')).toEqual(['bp', 'pulse']);
+    expect(ids('Could we do an ECG?')).toEqual(['ecg']);
+    expect(ids('Is it ok if I examine you?')).toEqual(['observations', 'bp', 'pulse']);
+    expect(ids('Do you have any ankle swelling?')).toEqual([]);
+    expect(ids('Does your heart race?')).toEqual([]);
+  });
+  it('shows findings in the turn and the history export; the patient just cooperates', async () => {
+    const s = session();
+    const { student, patient } = await s.studentTurn('May I take your blood pressure?');
+    expect(student.exams.map((e) => e.id)).toEqual(['bp']);
+    expect(patient.text).toBe('Go ahead.');
+    expect(buildHistory(s.case, s.data).examination[0]!.finding).toContain('mmHg');
   });
 });
 

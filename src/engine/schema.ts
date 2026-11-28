@@ -125,8 +125,21 @@ export const CaseSchema = z.object({
   /** Anything not in this list and not in the facts is answered "no / not that I know of". */
   negativesNote: z.string(),
   facts: z.array(FactSchema).min(1),
+  /** Examination on request: findings cards, so the patient never invents exam results. */
+  examination: z
+    .array(
+      z.object({
+        id: z.string(),
+        label: z.string(),
+        /** Lower-case words that name this examination in a request ("blood pressure", "listen to your chest"). */
+        triggers: z.array(z.string()),
+        finding: z.string(),
+      }),
+    )
+    .default([]),
 });
 export type Case = z.infer<typeof CaseSchema>;
+export type ExamItem = Case['examination'][number];
 
 const Dial = z.number().min(0).max(10);
 

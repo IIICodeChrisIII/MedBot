@@ -18,10 +18,16 @@ export function turnDetection(opts: RealtimeOptions) {
 
 export function realtimeSessionConfig(s: Session, model: string, opts: RealtimeOptions) {
   const transcribe = process.env.OPENAI_TRANSCRIBE_MODEL?.trim() || 'gpt-4o-mini-transcribe';
+  // On a reconnect mid-interview, give the new connection the last few turns so the patient picks up naturally.
+  const recent = s.data.turns.slice(-8);
+  const resume =
+    s.data.studentTurns > 0
+      ? `\n\nTHE CONVERSATION SO FAR (the line dropped for a moment; continue naturally, do not greet again)\n${recent.map((t) => `${t.role === 'student' ? 'Student' : 'You'}: ${t.text}`).join('\n')}`
+      : '';
   const cfg: Record<string, unknown> = {
     type: 'realtime',
     model,
-    instructions: s.instructions('voice'),
+    instructions: s.instructions('voice') + resume,
     output_modalities: ['audio'],
     audio: {
       input: {

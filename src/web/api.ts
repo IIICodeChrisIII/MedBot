@@ -10,6 +10,7 @@ export interface TurnView {
   text: string;
   t: number;
   latencyMs?: number;
+  exams?: { id: string; label: string; finding: string }[];
 }
 
 export interface SessionView {

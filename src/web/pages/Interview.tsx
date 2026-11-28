@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { api, go, openBoardWindow, useSessionStream, fmtClock, type TurnView } from '../api';
 import { MoodFace, TopBar, latencyClass } from '../components';
 import { VoiceClient, type VoiceStatus } from '../voice';
@@ -21,6 +21,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const [patientPartial, setPatientPartial] = useState('');
   const [logLines, setLogLines] = useState<string[]>([]);
   const [recentReply, setRecentReply] = useState(false);
+  const [connectNo, setConnectNo] = useState(0);
   const [showLog, setShowLog] = useState(false);
   const voice = useRef<VoiceClient | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -82,7 +83,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
     };
     // connect once per session; ptt changes are sent over the open connection
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isVoice, sessionId, s?.status === 'active']);
+  }, [isVoice, sessionId, s?.status === 'active', connectNo]);
 
   useEffect(() => {
     voice.current?.setPushToTalk(ptt);
@@ -204,13 +205,25 @@ export function Interview({ sessionId }: { sessionId: string }) {
       </div>
       <div className="transcript" ref={scroller} aria-live="polite" style={{ flex: 1, minHeight: 0 }}>
         {turns.map((t) => (
-          <div key={t.index} className={`bubble ${t.role} ${t.index === lastPatientIdx && !patientPartial ? 'latest' : ''}`}>
-            <span className="who">
-              {t.role === 'student' ? 'You' : first}
-              {t.role === 'patient' && t.latencyMs != null && s.mode === 'text' ? <span className="lat">{t.latencyMs} ms</span> : null}
-            </span>
-            {t.text}
-          </div>
+          <Fragment key={t.index}>
+            <div className={`bubble ${t.role} ${t.index === lastPatientIdx && !patientPartial ? 'latest' : ''}`}>
+              <span className="who">
+                {t.role === 'student' ? 'You' : first}
+                {t.role === 'patient' && t.latencyMs != null && s.mode === 'text' ? <span className="lat">{t.latencyMs} ms</span> : null}
+              </span>
+              {t.text}
+            </div>
+            {t.exams?.length ? (
+              <div className="examcard">
+                <span className="label">Examination findings</span>
+                {t.exams.map((e) => (
+                  <div key={e.id}>
+                    <b>{e.label}:</b> {e.finding}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </Fragment>
         ))}
         {pending ? (
           <>
@@ -303,7 +316,14 @@ export function Interview({ sessionId }: { sessionId: string }) {
             </button>
           </div>
         ) : null}
-        {vStatus === 'error' ? <div className="notice err">Voice problem: {vDetail}. You can keep going by typing below.</div> : null}
+        {isVoice && s.status === 'active' && (vStatus === 'error' || vStatus === 'closed') ? (
+          <div className="notice err" style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
+            <span>Voice {vStatus === 'error' ? `problem: ${vDetail}` : 'connection closed'}. You can keep typing below, or reconnect.</span>
+            <button className="btn small" onClick={() => setConnectNo((n) => n + 1)}>
+              Reconnect
+            </button>
+          </div>
+        ) : null}
         {showLog ? (
           <pre className="card mono" style={{ fontSize: 12, maxHeight: 160, overflow: 'auto', margin: 0 }}>
             {logLines.join('\n')}

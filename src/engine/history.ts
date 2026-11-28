@@ -35,6 +35,7 @@ export interface StructuredHistory {
   sessionId: string;
   patient: { name: string; age: number; sex: string; occupation: string };
   sections: { heading: string; items: HistoryItem[] }[];
+  examination: { label: string; finding: string }[];
   summary: string;
   transcriptTurns: number;
 }
@@ -67,6 +68,7 @@ export function buildHistory(c: Case, d: SessionData): StructuredHistory {
     sessionId: d.id,
     patient: { name: c.profile.name, age: c.profile.age, sex: c.profile.sex, occupation: c.profile.occupation },
     sections,
+    examination: [...new Map(d.turns.flatMap((t) => (t.role === 'student' ? (t.exams ?? []) : [])).map((e) => [e.id, { label: e.label, finding: e.finding }])).values()],
     summary,
     transcriptTurns: d.turns.filter((t): t is StudentTurn => t.role === 'student').length,
   };

@@ -64,7 +64,7 @@ export async function createApi() {
   function view(s: Session) {
     return {
       snapshot: s.snapshot(),
-      turns: s.data.turns.map((t) => ({ index: t.index, role: t.role, text: t.text, t: t.t, latencyMs: t.role === 'patient' ? t.latencyMs : undefined })),
+      turns: s.data.turns.map((t) => ({ index: t.index, role: t.role, text: t.text, t: t.t, latencyMs: t.role === 'patient' ? t.latencyMs : undefined, exams: t.role === 'student' && t.exams?.length ? t.exams : undefined })),
     };
   }
 
