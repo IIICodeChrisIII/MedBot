@@ -804,24 +804,24 @@
 
             <div class="kpi-grid">
               <div class="kpi">
-                <span class="lbl">Voice-Only Today</span>
-                <span class="val teal">~1.0 s</span>
-                <span class="desc">Median first audio on <code>gpt-realtime-2.1-mini</code> (1.75 s full)</span>
+                <span class="lbl">Fast Answers (measured)</span>
+                <span class="val teal">0.91 s</span>
+                <span class="desc">Median first audio on full <code>gpt-realtime-2.1</code>, 0 recall calls (was 1.79 s)</span>
               </div>
               <div class="kpi">
-                <span class="lbl">With Live Avatar</span>
-                <span class="val red">~2.8–3.5 s</span>
-                <span class="desc">Sequential <code>recall()</code> + browser tap + Anam lookahead</span>
+                <span class="lbl">After You Stop Talking</span>
+                <span class="val amber">1.53 s</span>
+                <span class="desc">Median incl. the gate time left (p90 1.83 s; was 1.79 / 2.23 s). Face adds 1.0–1.6 s today</span>
               </div>
               <div class="kpi">
                 <span class="lbl">Medical Safety</span>
                 <span class="val green">0.0% leaks</span>
-                <span class="desc">100 stress runs · 48/48 trick probes · 0 character breaks</span>
+                <span class="desc">100 text runs · 48/48 trick probes · 96 voice answers on v12, 0 leaks</span>
               </div>
               <div class="kpi">
-                <span class="lbl">Target Roadmap</span>
-                <span class="val amber">&lt;1.0 s → &lt;500 ms</span>
-                <span class="desc">Server audio pipe + faster TTS / EU on-prem or WebGPU face</span>
+                <span class="lbl">Next</span>
+                <span class="val amber">Fast face</span>
+                <span class="desc">Voice straight into the face over a WebSocket (built; to be measured with the face)</span>
               </div>
             </div>
 
@@ -999,15 +999,15 @@
                     <code>gpt-realtime-2.1-mini</code> <span style="color: var(--muted); font-size: 14px">(rehearsal)</span>
                   </td>
                   <td>
-                    Direct WebRTC voice with <code>recall()</code> tool. One consistent voice per patient across persona swaps:
+                    Fast answers: the text-mode gate decides before each answer and the model gets a note (no <code>recall()</code> pass; recall stays as backup). One voice per patient:
                     <code>cedar</code> (Lukas), <code>sage</code> (Margot), <code>echo</code> (Daniel), <code>ash</code> (Frank), <code>marin</code> (Sabine).
                   </td>
                 </tr>
                 <tr>
                   <td class="layer"><span class="pill teal">STT Captions</span></td>
                   <td class="models">
-                    <code>gpt-transcribe</code>
-                    <span class="subline">Auto-fallback: <code>gpt-4o-transcribe</code></span>
+                    <code>gpt-transcribe</code> + Deepgram <code>nova-3</code>
+                    <span class="subline">Live words while the student talks</span>
                   </td>
                   <td>
                     Prompted with patient/family names, clinical &amp; jargon keywords, plus rolling keywords from the last answer; paired with client-side echo filtering.
@@ -1016,7 +1016,7 @@
                 <tr>
                   <td class="layer"><span class="pill amber">Text &amp; Coaching</span></td>
                   <td class="models">
-                    <code>gpt-6-luna</code> <span style="color: var(--muted); font-size: 14px">(effort: <code>none</code>)</span>
+                    <code>gpt-6-luna</code> <span style="color: var(--muted); font-size: 14px">(effort <code>none</code>, gate on priority: 0.77 s)</span>
                     <span class="subline">+ deterministic offline mock</span>
                   </td>
                   <td>
@@ -1054,7 +1054,7 @@
             <div class="slide-head">
               <div>
                 <div class="kicker">03 / Latency Anatomy</div>
-                <h2>Why Avatar Latency Is ~2.8–3.5 s Today</h2>
+                <h2>Where the Time Goes: Before → Now</h2>
               </div>
               <span class="head-badge">Measured End-to-End</span>
             </div>
@@ -1062,7 +1062,7 @@
             <div class="bars-box">
               <div class="bar-row">
                 <div class="bar-meta">
-                  <span><strong>Live Avatar Path Today</strong> <span style="color: var(--muted)">(<code>gpt-realtime-2.1</code> full + Vercel + Anam Cara 4)</span></span>
+                  <span><strong>Live Avatar Path Before</strong> <span style="color: var(--muted)">(<code>gpt-realtime-2.1</code> full + Vercel + Anam Cara 4)</span></span>
                   <span class="total" style="color: var(--red)">~2.8 – 3.5 s</span>
                 </div>
                 <div class="track" role="img" aria-label="Stacked latency bar: 80 ms PTT, 1.5 to 1.8 s Realtime plus recall, 200 to 400 ms serverless hop, 1.0 to 1.6 s Anam avatar">
@@ -1075,13 +1075,14 @@
 
               <div class="bar-row">
                 <div class="bar-meta">
-                  <span><strong>Voice-Only Rehearsal Baseline</strong> <span style="color: var(--muted)">(<code>gpt-realtime-2.1-mini</code>, no avatar)</span></span>
-                  <span class="total" style="color: var(--teal)">~1.0 – 1.2 s</span>
+                  <span><strong>Fast Answers, Measured</strong> <span style="color: var(--muted)">(full <code>gpt-realtime-2.1</code>, voice, 24 answers)</span></span>
+                  <span class="total" style="color: var(--teal)">1.53 s median</span>
                 </div>
-                <div class="track slim" role="img" aria-label="Voice-only latency bar: 80 ms PTT plus ~1.0 s Realtime mini">
+                <div class="track slim" role="img" aria-label="Fast answers: 80 ms push-to-talk tail, gate time left 0 to 0.8 seconds, one model pass 0.95 seconds">
                   <div class="seg-bar seg-ptt" style="width: 6%">80 ms</div>
-                  <div class="seg-bar seg-rt" style="width: 28%">mini + recall() · ~1.0 s</div>
-                  <div class="seg-headroom">← ~1.8–2.2 s saved without avatar double-hop &amp; video lookahead</div>
+                  <div class="seg-bar seg-hop" style="width: 16%">gate left 0–0.8 s</div>
+                  <div class="seg-bar seg-rt" style="width: 26%">one pass · 0.95 s</div>
+                  <div class="seg-headroom">← no recall pass; the gate mostly runs while you talk</div>
                 </div>
               </div>
             </div>
@@ -1103,7 +1104,7 @@
                   <span class="ms" style="color: var(--teal)">1.5–1.8 s</span>
                 </div>
                 <p>
-                  Full model averages <strong>1.75 s</strong> (<code>1.04 s</code> on <code>mini</code>) because the model pauses for a sequential <code>recall()</code> tool call — plus <strong>200–400 ms</strong> for Vercel + Redis.
+                  Full model: <strong>1.79 s</strong> with a <code>recall()</code> pass, <strong>0.95 s</strong> without it (fast answers). Vercel + Redis add 200–400 ms; run the demo locally.
                 </p>
               </div>
 
@@ -1121,7 +1122,7 @@
             <div class="callout">
               <span class="pill teal">TAKEAWAY</span>
               <span>
-                <strong>Voice-only is already ~1.0 s on mini.</strong> Avatar lag comes from stacking a blocking tool round-trip, a browser audio double-hop, and video lookahead in series.
+                <strong>The recall pass is gone (fast answers).</strong> What is left: the gate when the student stops early, and the face's look-ahead, which the WebSocket path feeds faster than real time.
               </span>
             </div>
           </div>
@@ -1141,14 +1142,20 @@
             <div class="two-col">
               <div class="col-card teal">
                 <div class="col-head">
-                  <h3>Quick Wins Today</h3>
-                  <span class="pill teal">−0.9 to −1.2 s</span>
+                  <h3>Done (same models, no quality loss)</h3>
+                  <span class="pill teal">first audio 1.79 → 0.91 s</span>
                 </div>
                 <ul class="clean-list">
                   <li>
                     <div>
-                      <strong>Default to <code>gpt-realtime-2.1-mini</code></strong>
-                      <span class="note"><strong>−700 ms</strong> immediately (1.04 s vs 1.75 s median, 0 leaks in bench)</span>
+                      <strong>Fast answers (pre-recall)</strong>
+                      <span class="note">Live transcript (Deepgram) → text-mode gate while the student talks → note for the answer; <strong>0 recall passes</strong>, 0 leaks in the bench</span>
+                    </div>
+                  </li>
+                  <li>
+                    <div>
+                      <strong>Gate on OpenAI priority processing</strong>
+                      <span class="note">Same model and prompt: <strong>1.39 → 0.77 s</strong> median</span>
                     </div>
                   </li>
                   <li>
@@ -1159,8 +1166,8 @@
                   </li>
                   <li>
                     <div>
-                      <strong>Set <code>OPENAI_REALTIME_REASONING=off</code></strong>
-                      <span class="note">Skips extra reasoning steps on straightforward history turns</span>
+                      <strong>Fast face + subtitles</strong>
+                      <span class="note">Voice over a WebSocket straight into the face (to be measured with the face); subtitles under the face</span>
                     </div>
                   </li>
                   <li>
@@ -1169,12 +1176,7 @@
                       <span class="note"><strong>−200 ms</strong> by avoiding serverless cold hops &amp; Redis round-trips</span>
                     </div>
                   </li>
-                  <li>
-                    <div>
-                      <strong>Speculative pre-unlock on interim STT</strong>
-                      <span class="note">Run the deterministic gate while the student finishes speaking so facts are ready without blocking on <code>recall()</code></span>
-                    </div>
-                  </li>
+
                 </ul>
               </div>
 
@@ -1187,17 +1189,17 @@
                 <div class="stack-box">
                   <div class="shead">
                     <strong>Gemini Live API</strong>
-                    <span class="pill teal">~300–500 ms TTFA</span>
+                    <span class="pill amber">to be measured</span>
                   </div>
                   <p>
-                    <code>gemini-2.5-flash-native-audio</code> delivers native speech-to-speech with expressive, affective vocal tone and low first-audio delay.
+                    <code>gemini-3.8-live</code> (GA on Vertex, preview in AI Studio): native audio, cheaper. No official latency figures; our bench (<code>npm run voice-bench-gemini</code>) decides.
                   </p>
                 </div>
 
                 <div class="stack-box">
                   <div class="shead">
                     <strong>Modular Ultra-Fast Pipeline</strong>
-                    <span class="pill amber">&lt;75–90 ms TTS TTFB</span>
+                    <span class="pill amber">TTS 120–185 ms (independent)</span>
                   </div>
                   <p>
                     <strong>STT:</strong> Deepgram Nova-3 (low-latency streaming transcripts)<br />
@@ -1236,26 +1238,26 @@
               </thead>
               <tbody>
                 <tr>
-                  <td class="layer"><strong>Server-to-Server Pipe</strong><span class="subline">Anam Cara 4</span></td>
-                  <td><span class="pill teal">−300–500 ms</span></td>
-                  <td>Stream Realtime PCM directly to Anam in cloud (20 ms chunks) — removes browser AudioWorklet uplink double-hop.</td>
-                  <td>Fastest drop-in upgrade keeping Cara 4 &amp; Director Notes</td>
+                  <td class="layer"><strong>Anam Cara 4 + fast face</strong><span class="subline">today: 1.0–1.6 s measured</span></td>
+                  <td><span class="pill teal">built, to measure</span></td>
+                  <td>Realtime PCM over a WebSocket, faster than real time, straight into Anam (no browser re-recording); next: server-side via LiveKit.</td>
+                  <td>Keeps Cara 4, Director Notes and mood cues</td>
                 </tr>
                 <tr>
                   <td class="layer"><strong>Tavus CVI</strong><span class="subline">Phoenix-3 / Sparrow-0</span></td>
-                  <td><span class="pill teal">~600–800 ms</span></td>
-                  <td>End-to-end conversational video with natural turn-taking, head nods, and subtle micro-expressions.</td>
+                  <td><span class="pill amber">not published</span></td>
+                  <td>Strong micro-expressions; our own audio only via Echo mode (Daily app messages); Tavus calls its full pipeline the fast path. $0.31–0.37/min.</td>
                   <td>High-empathy live demos &amp; breaking bad news</td>
                 </tr>
                 <tr>
                   <td class="layer"><strong>HeyGen LiveAvatar</strong><span class="subline">WebRTC streaming</span></td>
-                  <td><span class="pill amber">~700–1000 ms</span></td>
-                  <td>Crisp 1080p studio-grade visual realism over WebRTC with clean lip alignment.</td>
+                  <td><span class="pill amber">not published</span></td>
+                  <td>LITE mode takes our 24 kHz PCM; poses only, no emotion control documented. ~1 credit/min.</td>
                   <td>Highest visual fidelity presentations</td>
                 </tr>
                 <tr>
                   <td class="layer"><strong>Simli / Ditto / LivePortrait</strong><span class="subline">EU GPU / On-Prem</span></td>
-                  <td><span class="pill green">~300–400 ms</span></td>
+                  <td><span class="pill green">&lt;300 ms (vendor)</span></td>
                   <td>Audio-driven face generated from a single portrait photo; self-hostable inside EU or hospital GPU infrastructure.</td>
                   <td>Hospital on-prem &amp; strict GDPR environments</td>
                 </tr>
@@ -1283,19 +1285,19 @@
 
             <div class="phase-grid">
               <div class="phase p1">
-                <span class="step">Phase 1 · Immediate</span>
+                <span class="step">Phase 1 · Done</span>
                 <h3>Now (HackaTUM Demo)</h3>
                 <div class="target">
-                  <b>~1.8–2.1 s</b>
-                  <span>with avatar · ~0.9 s voice-only</span>
+                  <b>0.91 s first audio</b>
+                  <span>1.53 s median after you stop · voice</span>
                 </div>
                 <ul>
-                  <li>Run <code>gpt-realtime-2.1-mini</code> as default voice model</li>
-                  <li>PTT release tail trimmed to <code>80 ms</code> (<code>−170 ms</code>/turn, done)</li>
-                  <li>Disable realtime reasoning (<code>OPENAI_REALTIME_REASONING=off</code>)</li>
-                  <li>Serve locally during demo to skip Vercel + Redis hop</li>
+                  <li>Fast answers: the gate decides while the student talks, no recall pass</li>
+                  <li>Gate on priority processing (0.77 s), PTT tail 80 ms</li>
+                  <li>Fast face (WebSocket audio into Anam) and subtitles under the face</li>
+                  <li>Serve locally during the demo to skip Vercel + Redis</li>
                 </ul>
-                <div class="outcome">Zero rewrite risk — keeps verified 0% leak disclosure gate and full Cara 4 demo reliability.</div>
+                <div class="outcome">Same full models, same text-mode gate: 0 leaks across 96 voice answers on v12.</div>
               </div>
 
               <div class="phase p2">
@@ -1306,9 +1308,9 @@
                   <span>end-to-end with live avatar</span>
                 </div>
                 <ul>
-                  <li>Server-side Realtime → Avatar audio bridge (20 ms PCM chunks)</li>
-                  <li>Speculative disclosure gate on streaming interim transcripts</li>
-                  <li>Adopt <strong>ElevenLabs Flash v2.5 / Cartesia Sonic 2</strong> or <strong>Gemini Live</strong> for faster, age-accurate voices</li>
+                  <li>Server-side voice worker: Realtime → Anam via LiveKit, session in memory</li>
+                  <li>Measure fast face; compare <strong>Gemini 3.8 Live</strong> with the same bench</li>
+                  <li>Try <strong>ElevenLabs Flash v2.5 / Cartesia</strong> voices for age-accurate patients (Margot, 74)</li>
                 </ul>
                 <div class="outcome">Cuts avatar delay in half and unlocks natural conversational cadence across diverse patient personas.</div>
               </div>
