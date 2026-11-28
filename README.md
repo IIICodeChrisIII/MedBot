@@ -28,6 +28,23 @@ npm run dev
 
 Open http://localhost:5178. Press **F8** for the live board window, **F9** to reset, **F10** to switch light/dark.
 
+## Hosted version (Vercel)
+
+Live at https://frank-virtual-patient.vercel.app (project `wuerth-platform/frank-virtual-patient`).
+Colleagues enter the team access code once per browser; the code is in `.access-code` (not in git).
+
+- The API runs as one Vercel function (`api/index.js`, bundled from `src/server/vercel-entry.ts`), the frontend
+  as static files from `dist/`. Sessions and teacher-made cases live in Upstash Redis (`KV_*` variables).
+- Environment variables on Vercel: `OPENAI_API_KEY`, `APP_ACCESS_CODE`, `OPENAI_TEXT_MODEL`, plus the Redis ones.
+  `node scripts/vercel-env.mjs` sets the first three from `.env` without printing them.
+- Redeploy after changes (PowerShell blocks npm's .ps1 launchers here, so call the CLI through node):
+
+```powershell
+node .\node_modules\vercel\dist\vc.js deploy --prod
+```
+
+- To change the access code: edit `.access-code`, run `node scripts/vercel-env.mjs`, then redeploy.
+
 ## What is where
 
 | Path | What |
