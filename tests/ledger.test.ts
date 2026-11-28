@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { loadRegistry, newSession } from '../src/engine/registry';
 import { MockProvider, type LLM, type StructuredRequest, type TextRequest, type Usage } from '../src/engine/llm';
 import { buildHistory } from '../src/engine/history';
+import { isNegated } from '../src/engine/ledger';
 
 /** A scripted "real" provider: the gate uses the offline rules, the patient and ledger answers are fixed. */
 class StubLLM implements LLM {
@@ -71,6 +72,15 @@ describe('fact ledger', () => {
     const s = mk(new StubLLM('A pack a day since I was seventeen, if you must know.', { claims: [] }));
     await s.studentTurn('Do you smoke?', { awaitLedger: true });
     expect(s.data.flags.map((f) => f.type)).toContain('leak');
+  });
+});
+
+describe('negatives are not inventions', () => {
+  it('detects denials per sentence, with curly apostrophes and list fragments', () => {
+    expect(isNegated('I don’t think I’ve had any recent weight loss.', 'I don’t think I’ve had any recent weight loss.')).toBe(true);
+    expect(isNegated('No sweating, no fainting, or loss of appetite.', 'or loss of appetite.')).toBe(true);
+    expect(isNegated('My appetite is fine.', 'appetite')).toBe(true);
+    expect(isNegated('I get a rash on my legs every summer.', 'rash on my legs')).toBe(false);
   });
 });
 

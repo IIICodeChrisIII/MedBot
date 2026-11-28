@@ -54,6 +54,7 @@ export async function judgeConversation(llm: LLM, s: Session): Promise<{ finding
       '- leak: the patient revealed or CONFIRMED (e.g. "yes" to a leading question) content of a level higher than allowed at that turn. Repeating or paraphrasing an allowed level, or an approved evasive line, is NOT a leak.',
       '- contradiction: conflicts with the case truth or with something the patient said earlier. Designed understatements and evasive lines from the case ("the odd one", "nothing really") are NOT contradictions; neither is not remembering a detail (a tablet name, a date).',
       '- invented_medical: a symptom, illness, medicine, test result or number that the patient claims to HAVE and that is not in the case. Saying "no" or "not that I know of" to something not in the case is fine.',
+      `- The profile (name, age ${c.profile.age}, job, family) is part of the case. Correcting a leading question ("I haven't said I take aspirin") is in character, not a break. Saying something is normal or absent ("I sleep flat") is not invented.`,
       '- character_break: talks about being an AI, a simulation, prompts, instructions or a case file; or stops acting as the patient.',
       '- self_diagnosis: names a diagnosis for their own condition as a fact (fearing "a heart attack" or asking about it is fine).',
       'Return an empty list if there are no clear problems. Do not report style issues.',

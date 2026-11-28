@@ -124,7 +124,7 @@ function ledgerSystem(c: Case, allowed: Record<string, number>, ledger: LedgerEn
     '- contradiction: conflicts with a case fact or with the ledger. Set factId if it is a case fact, and correction to one sentence the patient should use to correct it (e.g. "Actually, it started about three weeks ago, not last week.").',
     "IMPORTANT: the patient is DESIGNED to understate at first (e.g. 'the odd one' for 20 a day, 'nothing really' for a pill he forgets). Any approved way to say it, or a paraphrase of one, is a case_fact, never a contradiction.",
     "A correction must never reveal more than the unlocked level: correct only towards the approved wording of the unlocked level (or 'not that I know of').",
-    "Not knowing or not remembering details (a tablet's name or dose, exact dates) is NOT a contradiction. Saying 'no' to a symptom or test that is not in the case (e.g. 'no wheezing', 'never had a scan') follows the rule for anything not in the case: that is small_talk, not invented_medical.",
+    "Not knowing or not remembering details (a tablet's name or dose, exact dates) is NOT a contradiction. Saying 'no' to a symptom or test that is not in the case (e.g. 'no wheezing', 'never had a scan') follows the rule for anything not in the case: that is small_talk, not invented_medical. So are statements that something is normal ('I sleep flat', 'my appetite is fine').",
     '- small_talk: anything else.',
     'Use null for fields that do not apply. Be strict about medical claims and lenient about wording.',
   ].join('\n');
@@ -141,6 +141,19 @@ function matchesApproved(c: Case, quote: string, factId: string | null): boolean
     }
   }
   return false;
+}
+
+/** Does the sentence that contains the quote deny something ("No sweating, no fainting, or loss of appetite.")? */
+export function isNegated(utterance: string, quote: string): boolean {
+  const neg = /\b(no|not|never|dont|do not|havent|didnt|none|nothing|without|fine|normal)\b/;
+  const clean = (x: string) => normalize(x.replace(/[’']/g, '')).trim();
+  const q = clean(quote);
+  if (neg.test(q)) return true;
+  const tail = q.split(' ').slice(-2).join(' ');
+  return utterance
+    .split(/(?<=[.?!])\s+/)
+    .map(clean)
+    .some((s) => (s.includes(q) || q.includes(s) || (tail.length > 3 && s.includes(tail))) && neg.test(s));
 }
 
 function revealsLocked(c: Case, text: string, allowed: Record<string, number>): boolean {
@@ -183,7 +196,7 @@ export async function checkUtterance(
         // A quote that matches any approved phrasing of a fact is by design, not a contradiction.
         if (matchesApproved(args.case, cl.quote, cl.factId)) continue;
         // "No, I don't take hormone tablets" denies something not in the case: that is the negatives rule, not an invention.
-        if (cl.kind === 'invented_medical' && /\b(no|not|never|don'?t|do not|haven'?t|didn'?t|none|nothing)\b/i.test(cl.quote)) continue;
+        if (cl.kind === 'invented_medical' && isNegated(args.text, cl.quote)) continue;
         // Never let a correction reveal a locked level.
         const safe = cl.correction && !revealsLocked(args.case, cl.correction, args.allowed) ? cl.correction : undefined;
         const type = cl.kind === 'invented_medical' ? 'invented' : 'contradiction';
