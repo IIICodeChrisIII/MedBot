@@ -21,6 +21,7 @@ import { makeHint } from '../engine/hint';
 import { STATIONS, isStation, doorNote, sprintResult } from '../engine/station';
 import { buildOutcome } from '../engine/outcome';
 import { mountRoleplay } from './rooms';
+import { avatarFor, directorNotesFor, mintAnamToken, EMOTION_CUES } from './avatar';
 
 const RESULTS_DIR = path.join(ROOT, 'harness', 'results');
 
@@ -63,6 +64,9 @@ export async function createApi() {
   const mockLLM = new MockProvider();
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   const defaultRealtime = process.env.OPENAI_REALTIME_MODEL?.trim() || 'gpt-realtime-2.1';
+  // The patient's face (Anam, see avatar.ts): only with a key, and only on top of voice mode.
+  const anamKey = process.env.ANAM_API_KEY?.trim();
+  const anamModel = process.env.ANAM_AVATAR_MODEL?.trim() || 'cara-4.1-express';
   const sessions = new Map<string, Session>();
   const reports = new Map<string, Report>();
   const comms = new Map<string, CommunicationReport>();
@@ -192,7 +196,7 @@ export async function createApi() {
     b.n += 1;
     return b.n > max;
   }
-  const EXPENSIVE = /^\/(sessions(\/[^/]+\/(student|reflect|hint|voice\/(student|patient)))?|realtime\/token|casegen(\/weakspots)?|cases\/[^/]+\/quicktest)$/;
+  const EXPENSIVE = /^\/(sessions(\/[^/]+\/(student|reflect|hint|voice\/(student|patient)))?|realtime\/token|avatar\/token|casegen(\/weakspots)?|cases\/[^/]+\/quicktest)$/;
   router.use(async (req, res, next) => {
     if (req.method !== 'POST' || !EXPENSIVE.test(req.path)) return next();
     const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? 'local').split(',')[0]!.trim();
@@ -214,6 +218,7 @@ export async function createApi() {
       locked: false,
       provider: { kind: realLLM.kind, model: realLLM.model },
       realtime: { available: !!apiKey, defaultModel: defaultRealtime, models: REALTIME_MODELS },
+      avatar: { available: !!apiKey && !!anamKey },
       promptVersion: PROMPT_VERSION,
       activeId,
       hosted: HOSTED,
@@ -495,6 +500,22 @@ export async function createApi() {
     }
   });
 
+  /** A short-lived Anam session token for the patient's face (the key itself never leaves the server). */
+  router.post('/avatar/token', async (req, res) => {
+    const s = await load(String(req.body?.sessionId));
+    if (!s) return void res.status(404).json({ error: 'unknown session' });
+    if (!anamKey) return void res.status(400).json({ error: 'No ANAM_API_KEY in .env: the patient has no face. Voice still works.' });
+    const avatarId = avatarFor(s.case.id, s.case.profile.sex, s.case.profile.age);
+    if (!avatarId) return void res.status(404).json({ error: 'No face for this patient yet. Voice still works.' });
+    try {
+      const dials = reg.personas.get(s.data.personaId)?.dials ?? {};
+      const tok = await mintAnamToken(anamKey, { avatarId, avatarModel: anamModel, directorNotes: directorNotesFor(s, dials as Record<string, number>) });
+      res.json({ sessionToken: tok.sessionToken, avatarId, cue: EMOTION_CUES[s.data.trust.emotion] });
+    } catch (e) {
+      res.status(502).json({ error: (e as Error).message });
+    }
+  });
+
   router.get('/sessions/:id/instructions', async (req, res) => {
     const s = await need(req, res);
     if (!s) return;
@@ -517,7 +538,7 @@ export async function createApi() {
     if (!text) return void res.json({ instructions: s.instructions('voice') });
     const turn = await s.voiceStudent(text, { interruption: !!req.body?.interruption });
     await persist(s);
-    res.json({ instructions: s.instructions('voice'), index: turn.index, trust: turn.trustAfter, emotion: turn.emotion, deltas: turn.deltas });
+    res.json({ instructions: s.instructions('voice'), index: turn.index, trust: turn.trustAfter, emotion: turn.emotion, deltas: turn.deltas, avatarCue: EMOTION_CUES[turn.emotion] });
   });
 
   router.post('/sessions/:id/voice/patient', async (req, res) => {
@@ -746,6 +767,8 @@ export async function createApi() {
   return {
     router,
     llmInfo: () => `${realLLM.kind} (${realLLM.model})`,
-    realtimeInfo: () => (apiKey ? `${defaultRealtime} (ephemeral keys from /v1/realtime/client_secrets)` : 'off (no OPENAI_API_KEY)'),
+    realtimeInfo: () =>
+      (apiKey ? `${defaultRealtime} (ephemeral keys from /v1/realtime/client_secrets)` : 'off (no OPENAI_API_KEY)') +
+      (apiKey && anamKey ? `; patient face: Anam ${anamModel}, audio passthrough` : '; patient face: off (no ANAM_API_KEY)'),
   };
 }

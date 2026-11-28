@@ -96,6 +96,26 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   (XP, streak, daily goal, review cards for missed red flags, weak spots). Roleplay AI calls count towards the
   daily spend cap; past the cap the coach switches to the offline rules and the chat keeps working.
 
+### Sat 28 Nov night: the patient's live face (Anam)
+- Voice mode shows the patient as a **live, lip-synced video face** next to the captions (Anam Cara 4 avatars in
+  audio passthrough mode). The voice is still gpt-realtime-2.1: the browser taps the patient's audio, resamples it
+  to 24 kHz PCM and streams it to Anam, which returns the face with the voice in the same stream (so lips and voice
+  stay in sync); the direct audio is muted for that reply. The key stays on the server (`POST /api/avatar/token`
+  mints a short-lived session token). Faces: Frank = Gabriel, Sabine = Maria, Daniel = Kevin (stock avatars);
+  generated patients get one by sex and age.
+- The face acts the persona (Director Notes style prompt from the dials) and follows the mood live: anxious →
+  concerned, frightened → distressed, irritated → angry, relaxed/reassured → warm.
+- Timing: the face adds about **1.0–1.6 s** per answer (Anam buffers about half a second of audio before it
+  starts). Latency, the "talking" indicator, captions and barge-in follow the face's own audio, so cutting in while
+  the face is still finishing works and only what was heard is kept. If the face does not start speaking within
+  3.5 s, drops, or the browser blocks its sound, the reply plays directly and the voice carries on alone.
+- Tested in the browser with typed questions (the Browser pane has no microphone): connect in about 2 s, voice in
+  the face's stream, no double audio, barge-in, mood cue, face off/on. **Not tested with a real microphone yet.**
+- Plan limits (Anam): Free = 3-minute sessions, 30 minutes a month, one session at a time; Starter = 5-minute
+  sessions; Explorer = 10 minutes. When a session ends the face reconnects by itself (up to 3 times).
+- Code: `src/server/avatar.ts`, `src/web/face.ts`, `src/web/pcm.ts`, voice routing in `src/web/voice.ts`, tests in
+  `tests/face.test.ts`. `node scripts/anam-avatars.mjs list|create` for faces.
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 

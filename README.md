@@ -21,7 +21,8 @@ Copy-Item .env.example .env
 ```
 
 Put the team's OpenAI key into `.env` (`OPENAI_API_KEY=...`). Without a key everything still runs offline on a
-deterministic mock patient (text mode only).
+deterministic mock patient (text mode only). With an Anam key as well (`ANAM_API_KEY=...`), the patient in voice
+mode has a live, lip-synced face.
 
 ```powershell
 npm run dev
@@ -37,7 +38,8 @@ Colleagues enter the team access code once per browser; the code is in `.access-
 - The API runs as one Vercel function (`api/index.js`, bundled from `src/server/vercel-entry.ts`), the frontend
   as static files from `dist/`. Sessions and teacher-made cases live in Upstash Redis (`KV_*` variables).
 - Environment variables on Vercel: `OPENAI_API_KEY`, `APP_ACCESS_CODE`, `OPENAI_TEXT_MODEL`, plus the Redis ones.
-  `node scripts/vercel-env.mjs` sets the first three from `.env` without printing them.
+  `node scripts/vercel-env.mjs` sets the first three from `.env` without printing them. The patient's face needs
+  `ANAM_API_KEY` there too; it is not set on Vercel yet (every visitor would use the plan's face minutes).
 - Code lives at https://github.com/IIICodeChrisIII/MedBot (private); team rules for agents are in `AGENTS.md`.
 - Deploys are automatic: on this laptop, git hooks deploy `main` whenever it reaches GitHub (a push from here, or
   a pull of colleagues' commits). They check types and run the tests first; the log is `.git/vercel-deploy.log`.
@@ -98,6 +100,14 @@ node .\node_modules\vercel\dist\vc.js deploy --prod
     app with a bottom bar; review cards work offline.
 12. **Shared-key safety.** Estimated spend per day with a daily cap (`DAILY_SPEND_CAP_USD`, default $15 when hosted)
     and rate limits per address. Offline mode keeps working when the cap is reached.
+13. **The patient's face** (voice mode, needs `ANAM_API_KEY`). An Anam real-time avatar in audio passthrough mode:
+    the voice stays gpt-realtime's, the browser streams that audio to Anam (24 kHz PCM), and Anam sends back a
+    lip-synced face with the voice in the same stream. Anam never hears the student or decides what is said. The
+    face's expression follows the patient's mood (Director Notes cues: concerned, distressed, angry, warm), and its
+    style comes from the persona dials. It adds about 1 to 1.5 s before each answer; latency, captions and barge-in
+    use the moment the student actually hears the face. If the face fails or drops, the voice carries on alone.
+    The "face" box in the voice options switches it off. Faces per patient are in `src/server/avatar.ts`;
+    `node scripts/anam-avatars.mjs list` shows the stock faces, `create <name> <photo>` makes one from a portrait.
 
 8. **Practice with a person** (`#/together`). Two students who are online at the same time are paired; one plays
    the patient from a role card, the other takes the history (text or voice). The AI listens: it tells the patient

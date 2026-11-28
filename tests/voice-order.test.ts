@@ -27,7 +27,8 @@ function setup() {
     },
   );
   const ev = (e: Record<string, unknown>) => (client as any).onEvent(e) as Promise<void>;
-  const settle = () => new Promise((r) => setTimeout(r, 40));
+  // Long enough for two queued 5 ms posts on Windows, where timers fire in steps of about 15 ms.
+  const settle = () => new Promise((r) => setTimeout(r, 150));
   const turnPosts = () =>
     posts.filter((p) => /voice\/(student|patient)$/.test(p.url)).map((p) => `${p.url.endsWith('student') ? 'S' : 'P'}:${p.body.text}${p.body.interrupted ? ' [cut]' : ''}`);
   return { client, ev, settle, turnPosts, items: () => items };

@@ -2,8 +2,12 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, go, openBoardWindow, rememberSession, useSessionStream, fmtClock, type TurnView } from '../api';
 import { MoodFace, TopBar, latencyClass } from '../components';
 import { VoiceClient, type LiveItem, type MicKind, type VoiceStatus } from '../voice';
+import type { FaceState } from '../face';
 import { transcriptRows } from '../transcript';
 import { STATIONS } from '../../engine/station';
+import type { Emotion } from '../../engine/trust';
+
+const FACE_VIDEO_ID = 'patient-face';
 
 /** Student view: captions, mic, text fallback, latency HUD. No iceberg here: the student should not see it. */
 export function Interview({ sessionId }: { sessionId: string }) {
@@ -31,6 +35,11 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const [recentReply, setRecentReply] = useState(false);
   const [connectNo, setConnectNo] = useState(0);
   const [showLog, setShowLog] = useState(false);
+  // The patient's face (voice mode, when the server has an Anam key)
+  const [faceAvail, setFaceAvail] = useState(false);
+  const [faceOn, setFaceOn] = useState(() => localStorage.getItem('frank.face') !== '0');
+  const [face, setFace] = useState<{ state: FaceState; detail?: string }>({ state: 'off' });
+  const [clientNo, setClientNo] = useState(0);
   const voice = useRef<VoiceClient | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -59,6 +68,13 @@ export function Interview({ sessionId }: { sessionId: string }) {
   }, [rows.length, lastRow?.text, pending]);
   useEffect(() => localStorage.setItem('frank.mic', mic), [mic]);
   useEffect(() => localStorage.setItem('frank.ptt', ptt ? '1' : '0'), [ptt]);
+  useEffect(() => localStorage.setItem('frank.face', faceOn ? '1' : '0'), [faceOn]);
+  useEffect(() => {
+    api
+      .config()
+      .then((c) => setFaceAvail(!!c.avatar?.available))
+      .catch(() => undefined);
+  }, []);
   const patientCount = turns.filter((t) => t.role === 'patient').length;
   useEffect(() => {
     if (patientCount <= 1) return;
@@ -91,9 +107,11 @@ export function Interview({ sessionId }: { sessionId: string }) {
         speaking: setSpeaking,
         level: setLevel,
         log: (line) => setLogLines((l) => [...l.slice(-40), `${new Date().toLocaleTimeString()} ${line}`]),
+        face: (state, detail) => setFace({ state, detail }),
       },
     );
     voice.current = client;
+    setClientNo((n) => n + 1);
     client.connect();
     return () => {
       client.close();
@@ -102,6 +120,14 @@ export function Interview({ sessionId }: { sessionId: string }) {
     // connect once per session; ptt changes are sent over the open connection
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isVoice, sessionId, s?.status === 'active', connectNo, reading]);
+
+  // The face: on when the server offers it and the student has not switched it off. The video element is in the
+  // page before this runs (effects run after the render that shows it).
+  const showFace = !!isVoice && faceAvail && faceOn && s?.status === 'active' && reading === false;
+  useEffect(() => {
+    voice.current?.setFace(showFace ? FACE_VIDEO_ID : null);
+    if (!showFace) setFace({ state: 'off' });
+  }, [showFace, clientNo]);
 
   // Timed stations: end automatically when the clock runs out.
   const remaining = s?.timeLimitMs != null && s.status === 'active' && reading === false ? s.startedAt + s.timeLimitMs - Date.now() : null;
@@ -286,7 +312,19 @@ export function Interview({ sessionId }: { sessionId: string }) {
         }
       />
 
-      <div className="convo">
+      <div className={`convo ${showFace ? 'withface' : ''}`}>
+        {showFace ? (
+          <FaceStage
+            first={first}
+            name={s.patientName}
+            mood={s.emotion}
+            sex={s.patientSex}
+            talking={speaking === 'patient'}
+            face={face}
+            onUnblock={() => void voice.current?.unblockFace()}
+            onRetry={() => voice.current?.retryFace()}
+          />
+        ) : (
         <div className="patientcard">
           <MoodFace mood={s.emotion} sex={s.patientSex} talking={talkingNow} size={72} />
           <div className="who">
@@ -294,6 +332,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
             <span className="muted sub">{pending ? `${first} is thinking…` : speaking === 'patient' ? `${first} is talking` : ' '}</span>
           </div>
         </div>
+        )}
         <div
           className="transcript"
           ref={scroller}
@@ -419,6 +458,12 @@ export function Interview({ sessionId }: { sessionId: string }) {
                 </select>
               </label>
             ) : null}
+            {faceAvail ? (
+              <label title="Show the patient's face, lip-synced to the voice. Off: voice only.">
+                <input type="checkbox" aria-label="Show the patient's face" checked={faceOn} onChange={(e) => setFaceOn(e.target.checked)} />
+                face
+              </label>
+            ) : null}
             <button className="btn small ghost" onClick={() => setShowLog((x) => !x)}>
               {showLog ? 'hide log' : 'log'}
             </button>
@@ -530,6 +575,59 @@ function ReadingRoom({ sessionId, onEnter }: { sessionId: string; onEnter: () =>
           Enter the room now
         </button>
       </main>
+    </div>
+  );
+}
+
+/**
+ * The patient's face: live video from the face service, with the drawn face as a stand-in while it connects or
+ * when it is not available (the voice works either way).
+ */
+function FaceStage(p: {
+  first: string;
+  name: string;
+  mood: Emotion;
+  sex: string;
+  talking: boolean;
+  face: { state: FaceState; detail?: string };
+  onUnblock: () => void;
+  onRetry: () => void;
+}) {
+  const { state, detail } = p.face;
+  const live = state === 'live';
+  const msg =
+    state === 'connecting'
+      ? detail === 'reconnecting'
+        ? `Reconnecting ${p.first}'s face…`
+        : `Connecting ${p.first}'s face…`
+      : state === 'blocked'
+        ? 'The browser paused the video until you click.'
+        : state === 'failed'
+          ? `No face right now${detail ? ` (${detail})` : ''}. ${p.first} still talks.`
+          : '';
+  return (
+    <div className={`facestage ${live ? 'live' : ''}`}>
+      <video id={FACE_VIDEO_ID} autoPlay playsInline aria-label={`${p.name}, live video`} />
+      {!live ? (
+        <div className="faceveil">
+          <MoodFace mood={p.mood} sex={p.sex} talking={p.talking} size={112} />
+          {msg ? <span className="facemsg">{msg}</span> : null}
+          {state === 'blocked' ? (
+            <button className="btn small primary" onClick={p.onUnblock}>
+              Show {p.first}
+            </button>
+          ) : null}
+          {state === 'failed' ? (
+            <button className="btn small" onClick={p.onRetry}>
+              Try the face again
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <span className={`facetag ${p.talking ? 'talking' : ''}`}>
+        <b>{p.name}</b>
+        {p.talking ? <span className="eq" aria-label="talking"><i /><i /><i /></span> : null}
+      </span>
     </div>
   );
 }

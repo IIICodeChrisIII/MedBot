@@ -1,4 +1,5 @@
 import { api } from './api';
+import { FaceClient, type AvatarSink, type FaceState } from './face';
 
 /**
  * Browser side of voice mode: OpenAI Realtime speech-to-speech over WebRTC with an ephemeral key from our
@@ -9,6 +10,10 @@ import { api } from './api';
  * captions are right while transcripts are still arriving (a student transcript often completes after the
  * patient has started answering). Finished items are sent to our server strictly in that order, one at a time,
  * so the saved transcript has the same order and two requests never change the session at once.
+ *
+ * With a face (face.ts), each reply whose audio starts while the face is ready goes through the face instead of
+ * straight to the speaker. The student then hears it about half a second later, so latency, barge-in and "has
+ * been heard" follow the face's own audio, not the realtime server's events.
  */
 
 export type VoiceStatus = 'idle' | 'connecting' | 'live' | 'error' | 'closed';
@@ -63,6 +68,8 @@ export interface VoiceCallbacks {
   speaking(who: 'patient' | 'student' | null): void;
   level(v: number): void;
   log(line: string): void;
+  /** The patient's face (only when one was asked for with setFace). */
+  face?(state: FaceState, detail?: string): void;
 }
 
 export interface VoiceOptions {
@@ -91,6 +98,10 @@ interface Item extends LiveItem {
 const DEFAULT_WPS = 2.9;
 /** A transcript that has not arrived after this long no longer holds up the items after it. */
 const STUCK_MS = 7000;
+/** The face has not started speaking this long after a reply's audio began: play the voice directly instead. */
+const FACE_SILENT_GIVE_UP_MS = 3500;
+/** Assumed delay of the face before it has been measured. */
+const FACE_DELAY_GUESS_MS = 700;
 
 export class VoiceClient {
   private pc: RTCPeerConnection | null = null;
@@ -113,11 +124,28 @@ export class VoiceClient {
   private model = '';
   private closed = false;
   private pendingCalls = 0;
+  /** A response is being generated (between response.created and response.done): only then can it be cancelled. */
+  private responseActive = false;
   private transcription: Record<string, unknown> | null = null;
   private speed = 1;
   /** Measured speaking rate of this voice (words per second), from replies that played to the end. */
   private wps = 0;
   private playing: { responseId: string; start: number } | null = null;
+  /** The reply whose audio started last (kept after the server has finished sending it). */
+  private replyId: string | null = null;
+  // The face (see face.ts)
+  private face: FaceClient | null = null;
+  private avatar: AvatarSink | null = null;
+  private remote: MediaStream | null = null;
+  /** The current reply goes through the face (decided when its audio starts). */
+  private viaFace = false;
+  /** When the student started hearing the current reply (the face's own audio when it goes through the face). */
+  private heardStart: number | null = null;
+  private faceSpeaking = false;
+  /** Measured delay between the realtime audio and the face saying it. */
+  private faceDelay = 0;
+  private faceWatch: ReturnType<typeof setTimeout> | null = null;
+  private faceEnd: ReturnType<typeof setTimeout> | null = null;
   noMic = false;
 
   constructor(
@@ -172,7 +200,12 @@ export class VoiceClient {
       this.audioEl = new Audio();
       this.audioEl.autoplay = true;
       pc.ontrack = (e) => {
-        if (this.audioEl) this.audioEl.srcObject = e.streams[0]!;
+        const stream = e.streams[0]!;
+        this.remote = stream;
+        // Muted while a reply goes through the face, but always attached: Chrome only lets Web Audio (the face's
+        // tap) read remote WebRTC audio that a media element is playing.
+        if (this.audioEl) this.audioEl.srcObject = stream;
+        this.avatar?.attachSource(stream);
       };
       pc.addTrack(track, this.mic);
       const dc = pc.createDataChannel('oai-events');
@@ -349,9 +382,10 @@ export class VoiceClient {
         if (next.failed || !next.text) continue;
         try {
           if (next.role === 'student') {
-            const r = await api.post<{ instructions: string; index?: number }>(`/api/sessions/${this.sessionId}/voice/student`, { text: next.text, interruption: !!next.interruption });
+            const r = await api.post<{ instructions: string; index?: number; avatarCue?: string | null }>(`/api/sessions/${this.sessionId}/voice/student`, { text: next.text, interruption: !!next.interruption });
             next.serverIndex = r.index;
             this.updateInstructions(r.instructions);
+            if (r.avatarCue !== undefined) this.avatar?.cue(r.avatarCue);
           } else {
             const r = await api.post<{ instructions: string; index?: number }>(`/api/sessions/${this.sessionId}/voice/patient`, {
               text: next.text,
@@ -389,9 +423,18 @@ export class VoiceClient {
     this.awaitingFirstAudio = true;
   }
 
+  /** Can the student hear the patient right now (or is a reply on its way through the face)? */
+  private patientAudible(): boolean {
+    return this.patientSpeaking || (this.viaFace && (this.faceSpeaking || this.faceEnd !== null));
+  }
+
   private bargeIn() {
-    if (!this.patientSpeaking) return;
-    const played = Math.max(0, Math.round(performance.now() - this.patientAudioStart));
+    if (!this.patientAudible()) return;
+    const start = this.viaFace ? this.heardStart : this.patientAudioStart;
+    const played = start == null ? 0 : Math.max(0, Math.round(performance.now() - start));
+    // Clear first: the server then cuts the reply where its own audio stream stood, and the truncate below can only
+    // shorten that further (through the face the student has heard less than the server has sent).
+    if (this.patientSpeaking) this.send({ type: 'output_audio_buffer.clear' });
     const item = this.assistantItemId ? this.byId.get(this.assistantItemId) : undefined;
     if (item && !item.interrupted && !item.playedOut) {
       item.interrupted = true;
@@ -404,11 +447,149 @@ export class VoiceClient {
         this.emitItems();
       }
     }
-    this.send({ type: 'output_audio_buffer.clear' });
     this.patientSpeaking = false;
     this.playing = null;
+    if (this.viaFace) {
+      this.avatar?.interrupt();
+      this.replyHeardOut();
+    }
     this.cb.speaking('student');
     this.cb.log(`barge-in after ${played} ms`);
+  }
+
+  // ---------------------------------------------------------------- the face
+
+  /** Show the patient's face in this video element (null: voice only). */
+  setFace(videoId: string | null) {
+    if (this.face) {
+      this.onFaceLost();
+      this.face.close();
+      this.face = null;
+    }
+    this.attachAvatar(null);
+    if (!videoId || this.closed) return;
+    const face = new FaceClient(this.sessionId, videoId, {
+      state: (st, detail) => {
+        if (this.face !== face) return;
+        if (st !== 'live') this.onFaceLost();
+        this.cb.face?.(st, detail);
+      },
+      speech: (on) => {
+        if (this.face === face) this.onFaceSpeech(on);
+      },
+      log: (line) => this.cb.log(line),
+    });
+    this.face = face;
+    this.attachAvatar(face);
+    void face.start();
+  }
+
+  /** After the browser refused to play the face with sound: start it from a click. */
+  unblockFace() {
+    return this.face?.unblock();
+  }
+
+  retryFace() {
+    this.face?.retry();
+  }
+
+  /** Where replies go when the face is ready (exposed for tests, which use a fake face). */
+  attachAvatar(sink: AvatarSink | null) {
+    this.avatar = sink;
+    if (sink && this.remote) sink.attachSource(this.remote);
+  }
+
+  private setDirect(on: boolean) {
+    if (this.audioEl) this.audioEl.muted = !on;
+  }
+
+  private clearFaceTimers() {
+    if (this.faceWatch) clearTimeout(this.faceWatch);
+    if (this.faceEnd) clearTimeout(this.faceEnd);
+    this.faceWatch = null;
+    this.faceEnd = null;
+  }
+
+  /** The student starts hearing the current reply: speaking indicator and latency. */
+  private noteHeard(at: number) {
+    this.cb.speaking('patient');
+    if (this.awaitingFirstAudio && this.turnEndAt > 0) {
+      const ms = Math.round(at - this.turnEndAt);
+      this.awaitingFirstAudio = false;
+      const mine = this.responseItems(this.replyId ?? undefined);
+      const item = mine[0] ?? (this.assistantItemId ? this.byId.get(this.assistantItemId) : undefined);
+      if (item && item.latencyMs == null) item.latencyMs = ms;
+      this.cb.latency(ms);
+    }
+  }
+
+  private onFaceSpeech(on: boolean) {
+    if (this.closed) return;
+    this.faceSpeaking = on;
+    if (!this.viaFace) return;
+    if (on) {
+      if (this.faceWatch) clearTimeout(this.faceWatch);
+      this.faceWatch = null;
+      if (this.heardStart == null) {
+        this.heardStart = performance.now();
+        const d = Math.round(this.heardStart - this.patientAudioStart);
+        this.faceDelay = this.faceDelay ? Math.round(this.faceDelay * 0.6 + d * 0.4) : d;
+        this.cb.log(`face started speaking ${d} ms after the voice`);
+        this.noteHeard(this.heardStart);
+      } else {
+        this.cb.speaking('patient');
+      }
+      // The server is done and the face is still talking: wait for it to finish (with a generous fallback).
+      if (this.faceEnd) {
+        clearTimeout(this.faceEnd);
+        this.faceEnd = setTimeout(() => this.replyHeardOut(), 8000);
+      }
+    } else if (!this.patientSpeaking) {
+      this.replyHeardOut();
+    }
+  }
+
+  /** The face went away (failed, reconnecting, switched off) in the middle of a reply: play the rest directly. */
+  private onFaceLost() {
+    if (!this.viaFace) return;
+    this.viaFace = false;
+    this.setDirect(true);
+    if (this.patientSpeaking) {
+      if (this.faceWatch) clearTimeout(this.faceWatch);
+      this.faceWatch = null;
+      if (this.heardStart == null) {
+        this.heardStart = performance.now();
+        this.noteHeard(this.heardStart);
+      }
+    } else {
+      this.replyHeardOut();
+    }
+  }
+
+  /** The face never started saying this reply: play it directly and stop using the face (Retry brings it back). */
+  private faceGaveNoVoice() {
+    this.faceWatch = null;
+    if (!this.viaFace || this.heardStart != null) return;
+    this.cb.log('face: it did not start speaking; the patient talks without it');
+    this.avatar?.interrupt();
+    this.onFaceLost();
+    if (this.face) {
+      const face = this.face;
+      this.face = null;
+      this.attachAvatar(null);
+      face.close();
+      this.cb.face?.('failed', 'The face did not play the voice, so the patient talks without it.');
+    }
+  }
+
+  /** The whole reply has been heard (or cut off): its captions can be saved. */
+  private replyHeardOut() {
+    this.clearFaceTimers();
+    for (const i of this.list) if (i.role === 'patient' && i.audioStarted && !i.playedOut) i.playedOut = true;
+    this.viaFace = false;
+    this.heardStart = null;
+    this.cb.speaking(null);
+    void this.flush();
   }
 
   private async onEvent(ev: any) {
@@ -417,8 +598,8 @@ export class VoiceClient {
       case 'session.updated':
         break;
       case 'input_audio_buffer.speech_started':
-        this.studentStartedDuringPatient = this.patientSpeaking;
-        if (this.patientSpeaking) this.bargeIn();
+        this.studentStartedDuringPatient = this.patientAudible();
+        if (this.studentStartedDuringPatient) this.bargeIn();
         this.cb.speaking('student');
         break;
       case 'input_audio_buffer.speech_stopped':
@@ -491,15 +672,25 @@ export class VoiceClient {
         this.patientSpeaking = true;
         this.patientAudioStart = performance.now();
         this.playing = { responseId: ev.response_id, start: this.patientAudioStart };
+        this.replyId = ev.response_id ?? null;
         const mine = this.responseItems(ev.response_id);
         for (const i of mine) i.audioStarted = true;
-        this.cb.speaking('patient');
-        if (this.awaitingFirstAudio && this.turnEndAt > 0) {
-          const ms = Math.round(performance.now() - this.turnEndAt);
-          this.awaitingFirstAudio = false;
-          const item = mine[0] ?? (this.assistantItemId ? this.byId.get(this.assistantItemId) : undefined);
-          if (item && item.latencyMs == null) item.latencyMs = ms;
-          this.cb.latency(ms);
+        // Through the face when it is ready, else straight to the speaker. Decided per reply, never halfway.
+        const viaFace = !!this.avatar?.ready;
+        if (this.faceEnd) clearTimeout(this.faceEnd);
+        this.faceEnd = null;
+        this.viaFace = viaFace;
+        this.setDirect(!viaFace);
+        if (viaFace) {
+          this.avatar!.begin();
+          // Straight after another reply the face is still talking: it will say this one after it.
+          this.heardStart = this.faceSpeaking ? this.patientAudioStart + (this.faceDelay || FACE_DELAY_GUESS_MS) : null;
+          if (this.heardStart != null) this.noteHeard(this.heardStart);
+          if (this.faceWatch) clearTimeout(this.faceWatch);
+          this.faceWatch = setTimeout(() => this.faceGaveNoVoice(), FACE_SILENT_GIVE_UP_MS);
+        } else {
+          this.heardStart = this.patientAudioStart;
+          this.noteHeard(this.patientAudioStart);
         }
         break;
       }
@@ -515,18 +706,32 @@ export class VoiceClient {
             this.wps = this.wps ? this.wps * 0.6 + rate * 0.4 : rate;
           }
         }
-        // Everything that was playing is over now.
-        for (const i of this.list) if (i.role === 'patient' && i.audioStarted && !i.playedOut) i.playedOut = true;
         this.playing = null;
         this.patientSpeaking = false;
-        this.cb.speaking(null);
-        void this.flush();
+        if (this.viaFace && ev.type === 'output_audio_buffer.stopped') {
+          // The server has sent everything; the face is still saying the last part of it.
+          this.avatar?.finish();
+          if (!this.faceSpeaking) {
+            if (this.faceEnd) clearTimeout(this.faceEnd);
+            this.faceEnd = setTimeout(() => this.replyHeardOut(), (this.faceDelay || FACE_DELAY_GUESS_MS) + 1500);
+          } else {
+            this.faceEnd = setTimeout(() => this.replyHeardOut(), 8000);
+          }
+          break;
+        }
+        if (this.viaFace) this.avatar?.interrupt();
+        // Everything that was playing is over now.
+        this.replyHeardOut();
         break;
       }
       case 'response.function_call_arguments.done':
         if (ev.name === 'recall') await this.handleRecall(ev.call_id, ev.arguments);
         break;
+      case 'response.created':
+        this.responseActive = true;
+        break;
       case 'response.done': {
+        this.responseActive = false;
         const r = ev.response ?? {};
         if (r.usage) api.post(`/api/sessions/${this.sessionId}/voice/usage`, { usage: r.usage }).catch(() => undefined);
         if (r.status === 'failed') this.cb.log(`response failed: ${JSON.stringify(r.status_details ?? {}).slice(0, 200)}`);
@@ -603,9 +808,9 @@ export class VoiceClient {
 
   pttDown() {
     if (!this.opts.pushToTalk) return;
-    if (this.patientSpeaking) {
+    if (this.patientAudible()) {
       this.studentStartedDuringPatient = true;
-      this.send({ type: 'response.cancel' });
+      if (this.responseActive) this.send({ type: 'response.cancel' });
       this.bargeIn();
     }
     this.send({ type: 'input_audio_buffer.clear' });
@@ -628,9 +833,9 @@ export class VoiceClient {
   }
 
   async sendText(text: string) {
-    if (this.patientSpeaking) {
+    if (this.patientAudible()) {
       this.studentStartedDuringPatient = true;
-      this.send({ type: 'response.cancel' });
+      if (this.responseActive) this.send({ type: 'response.cancel' });
       this.bargeIn();
     }
     this.turnEndAt = performance.now();
@@ -663,6 +868,12 @@ export class VoiceClient {
     this.closed = true;
     cancelAnimationFrame(this.raf);
     if (this.stuckTimer) clearTimeout(this.stuckTimer);
+    this.clearFaceTimers();
+    const face = this.face;
+    this.face = null;
+    this.avatar = null;
+    face?.close();
+    this.cb.face?.('off');
     try {
       this.dc?.close();
     } catch {
