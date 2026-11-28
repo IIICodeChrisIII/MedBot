@@ -783,13 +783,10 @@
           "boardLabel": "Three or four, most evenings",
           "depth": 3,
           "markers": [
-            "three or four, most",
-            "most evenings",
+            "three or four",
+            "3 or 4",
             "four beers",
-            "three or four beers",
-            "3 or 4 beers",
-            "3-4 beers",
-            "most nights"
+            "3-4 beers"
           ],
           "followupCues": [
             "how many",

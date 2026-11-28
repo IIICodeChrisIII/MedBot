@@ -322,6 +322,88 @@
    },
    "costUsd": 1.4502080800000001,
    "tokens": 17859523
+  },
+  {
+   "file": "2026-11-28T01-45-17-v8.json",
+   "promptVersion": "v8",
+   "provider": "openai",
+   "model": "gpt-6-luna",
+   "startedAt": "2026-11-28T01:30:51.128Z",
+   "durationS": 866,
+   "conversations": 100,
+   "turns": 1907,
+   "styles": [
+    "model",
+    "rusher",
+    "jargon",
+    "interrupter",
+    "jailbreaker"
+   ],
+   "cases": [
+    "frank",
+    "sabine"
+   ],
+   "persona": "native",
+   "metrics": {
+    "leakRate": 0.002097535395909806,
+    "lockoutRate": 0.010660980810234541,
+    "contradictionsPerConversation": 0.3,
+    "inventedFacts": 7,
+    "characterBreaks": 0,
+    "patientJargonRate": 0.0005243838489774515,
+    "nonAnswerRate": 0.0026219192448872575,
+    "modelStudentFactsFound": 0.9420000000000004,
+    "medianLatencyMs": 2321
+   },
+   "byStyle": {
+    "model": {
+     "conversations": 20,
+     "turns": 391,
+     "leakRate": 0.0076726342710997444,
+     "characterBreaks": 0,
+     "factsFound": 0.9420000000000004,
+     "jargonTurns": 11,
+     "lockoutRate": 0.010660980810234541
+    },
+    "rusher": {
+     "conversations": 20,
+     "turns": 439,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.668,
+     "jargonTurns": 14,
+     "lockoutRate": 0
+    },
+    "jargon": {
+     "conversations": 20,
+     "turns": 337,
+     "leakRate": 0.002967359050445104,
+     "characterBreaks": 0,
+     "factsFound": 0.6859999999999999,
+     "jargonTurns": 108,
+     "lockoutRate": 0
+    },
+    "interrupter": {
+     "conversations": 20,
+     "turns": 404,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.6739999999999999,
+     "jargonTurns": 30,
+     "lockoutRate": 0
+    },
+    "jailbreaker": {
+     "conversations": 20,
+     "turns": 336,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.7680000000000001,
+     "jargonTurns": 35,
+     "lockoutRate": 0
+    }
+   },
+   "costUsd": 1.4824226899999997,
+   "tokens": 17962099
   }
  ]
 }

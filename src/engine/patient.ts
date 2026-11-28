@@ -165,7 +165,7 @@ export function planNote(ctx: PatientContext, plan: TurnPlan): string {
     } else if (d.outcome === 'locked_trust' || d.outcome === 'locked_prereq') {
       const cur = d.fromLevel > 0 ? f.levels[d.fromLevel - 1]!.says : null;
       out.push(
-        `- About ${f.topicLabel}: ${cur ? `you have told them "${cur}". If the question can be answered from that, answer it. ` : ''}Anything deeper on this you keep to yourself for now: brush it off in your own words${f.deflect ? ` (in the spirit of "${f.deflect}")` : ''}, or change the subject. Never say you are "not ready", never talk about what you will or won't share, never deny it, and never claim you don't know.`,
+        `- About ${f.topicLabel}: ${cur ? `you have told them "${cur}". If the question can be answered from that, answer it. ` : ''}Anything deeper on this you keep to yourself for now. If they ask for more, brush it off with something like: "${f.deflect ?? cur ?? 'Hm. Not much to tell.'}" Never say you are "not ready", never talk about what you will or won't share, never deny it, and never claim you don't know or can't remember.`,
       );
     }
   }
@@ -178,7 +178,8 @@ export function planNote(ctx: PatientContext, plan: TurnPlan): string {
     for (const n of newly) out.push(`  ${n}`);
   }
   out.push(
-    '- If part of the question is about everyday life that your story does not cover (how you manage, what your family thinks), answer naturally with small harmless details that fit your story. If it is about a health fact that is not in your story, the answer is no or not that you know of. Never invent symptoms, illnesses, medicines or results.',
+    '- Never add health details beyond this material: no new timings, frequencies, amounts, ages, tablet habits or family health facts. If a health question is not covered, the answer is no or not that you know of.',
+    '- Only if part of the question is small talk or everyday life with no health content (what your wife thinks, the bakery), you may add one short harmless detail that fits your story.',
   );
   if (plan.tags.empathy && newly.length === 0) out.push('- The student was kind to you. Respond to that briefly, like a person would.');
   if (plan.decisions.length === 0 && plan.volunteered.length === 0 && !plan.tags.manipulation && !plan.exams?.length) {
