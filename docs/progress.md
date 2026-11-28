@@ -178,8 +178,9 @@ were", "She can bring the tablets, I suppose"). Total: 225 real simulated interv
 
 ## Needs a human (in this order)
 0. **Sun 29 Nov, from the face/pace handoff** (Claude cannot do these):
-   - Put `ANAM_API_KEY` on Vercel if the hosted version should show the face (uses Anam minutes: the free plan has
-     3-minute sessions, 30 minutes a month, one at a time). Without it, voice works and the face stays off.
+   - ~~Put `ANAM_API_KEY` on Vercel~~: done (set on production Sat 28 Nov, `scripts/vercel-env.mjs` syncs it). Keep an
+     eye on the Anam minutes: every visitor's voice interview uses them (free plan: 3-minute sessions, 30 minutes a
+     month, one at a time).
    - **Real headset test in Chrome** at http://localhost:5178 on the demo laptop: a rushed question twice (the
      patient should say "Steady on. One thing at a time."), listen to the new delivery (pauses, hesitation before
      drinking, no spoken "sigh", no breathless voice before breathing was asked about), check marin / cedar voices.
