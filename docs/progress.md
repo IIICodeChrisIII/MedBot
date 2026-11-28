@@ -49,9 +49,9 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   by the ledger. Full model `gpt-realtime-2.1`, 3 patients, 24 answers: 0 leaks, 0 contradictions, 0 invented,
   first audio median **1.75 s**, 90th percentile 2.15 s (includes the recall look-up; $0.57). The mini model was
   faster on Frank (median 1.04 s, 8 answers, also clean): worth comparing by ear before the demo.
-- **Reflection before the report**: how sure are you (1-5), and your top three causes with the evidence. The report
-  compares confidence with what was found (calibration) and grades the differential against the hidden diagnosis,
-  using only what the student elicited.
+- ~~Reflection before the report~~ (confidence 1-5 and a differential): **removed** on request, the report now opens
+  straight after the interview. The grading code (`src/engine/reflect.ts`, `POST /sessions/:id/reflect`) is still
+  there, and old sessions that have a reflection still show it in the report.
 - **How you communicated**: the six Calgary-Cambridge skills scored 0-2 with the student's own words as evidence
   and one tip each, plus up to three missed moments (patient showed a feeling, student moved on). Quotes that are
   not in the transcript are dropped. Works offline from the gate's tags.

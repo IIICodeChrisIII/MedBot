@@ -87,10 +87,8 @@ node .\node_modules\vercel\dist\vc.js deploy --prod
    case file, which the teacher can edit in a form. A validator checks it, saving writes `cases/<id>.json`
    (`reviewed: false`), and a quick stress test with three simulated students shows leaks and gaps before
    anyone interviews the new patient. About 40 s and under a cent per draft.
-8. **Reflection and feedback.** Before the report, the student rates their confidence and names their top three
-   causes; the report shows calibration, grades the differential against the hidden diagnosis (from elicited facts
-   only), scores the six Calgary-Cambridge communication skills with the student's own words as evidence, lists
-   missed moments, and writes the clinical note (plus a FHIR-shaped Composition download).
+8. **Feedback.** The report scores the six Calgary-Cambridge communication skills with the student's own words as
+   evidence, lists missed moments, and writes the clinical note (plus a FHIR-shaped Composition download).
 9. **Formats.** Practice (Socratic hints that never see the case), OSCE station (60 s door note, 8 minutes) and a
    3-minute red-flag sprint.
 10. **Learning loop** (`#/learn`, in the browser only): XP and levels, a day streak with a weekly freeze, a daily goal,

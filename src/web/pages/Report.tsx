@@ -10,7 +10,7 @@ import { STATIONS } from '../../engine/station';
 export function Report({ sessionId }: { sessionId: string }) {
   const [data, setData] = useState<ReportResponse | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [stage, setStage] = useState<'loading' | 'reflect' | 'report'>('loading');
+  const [stage, setStage] = useState<'loading' | 'report'>('loading');
   const [phase, setPhase] = useState(0); // 0 water, 1 draining, 2 chips flipped, 3 notes
   const [showTruth, setShowTruth] = useState(false);
   const [comm, setComm] = useState<CommunicationReport | null>(null);
@@ -23,8 +23,7 @@ export function Report({ sessionId }: { sessionId: string }) {
       .report(sessionId)
       .then((d) => {
         setData(d);
-        const skipped = sessionStorage.getItem(`medbot.reflect.${sessionId}`) === 'skip';
-        setStage(!d.reflection && !skipped && d.snapshot.studentTurns > 0 ? 'reflect' : 'report');
+        setStage('report');
       })
       .catch((e) => setErr((e as Error).message));
   }, [sessionId]);
@@ -56,18 +55,6 @@ export function Report({ sessionId }: { sessionId: string }) {
 
   if (err) return <div className="page"><TopBar /><div className="notice err">{err}</div></div>;
   if (!data || stage === 'loading') return <div className="page"><TopBar /><p className="muted">Draining the water…</p></div>;
-  if (stage === 'reflect')
-    return (
-      <Reflect
-        sessionId={sessionId}
-        name={data.snapshot.patientName.split(' ')[0]!}
-        onDone={async (skip) => {
-          if (skip) sessionStorage.setItem(`medbot.reflect.${sessionId}`, 'skip');
-          else setData(await api.report(sessionId));
-          setStage('report');
-        }}
-      />
-    );
 
   const rep: R = data.report;
   const rows: BergChip[][] = [1, 2, 3].map((d) =>
@@ -270,63 +257,6 @@ export function Report({ sessionId }: { sessionId: string }) {
             </div>
           ) : null}
         </div>
-      </main>
-    </div>
-  );
-}
-
-/** Before the water drains: how sure are you, and what do you think it is? */
-function Reflect({ sessionId, name, onDone }: { sessionId: string; name: string; onDone: (skip: boolean) => void }) {
-  const [conf, setConf] = useState<number | null>(null);
-  const [dx, setDx] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const labels = ['Not sure at all', 'Unsure', 'Fairly sure', 'Sure', 'Very sure'];
-  return (
-    <div className="page">
-      <TopBar left={<b>Before the water drains</b>} />
-      <main className="reflect">
-        <p className="kicker">One minute of reflection</p>
-        <h2>How did that go with {name}?</h2>
-        <p className="q">How sure are you that you covered the important points, including the warning signs?</p>
-        <div className="scale" role="group" aria-label="Confidence">
-          {labels.map((l, i) => (
-            <button key={l} type="button" aria-pressed={conf === i + 1} onClick={() => setConf(i + 1)}>
-              <b className="num">{i + 1}</b>
-              <span>{l}</span>
-            </button>
-          ))}
-        </div>
-        <label className="q" htmlFor="dx">
-          What do you think is going on? Your top three causes, and what points to each.
-        </label>
-        <textarea id="dx" rows={5} value={dx} onChange={(e) => setDx(e.target.value)} placeholder={'1. … because …\n2. …\n3. …'} />
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button
-            className="btn primary big"
-            disabled={!conf || busy}
-            onClick={async () => {
-              setBusy(true);
-              setErr(null);
-              try {
-                await api.reflect(sessionId, conf!, dx);
-                onDone(false);
-              } catch (e) {
-                setErr((e as Error).message);
-                setBusy(false);
-              }
-            }}
-          >
-            {busy ? (dx.trim() ? 'Grading your answer…' : 'Saving…') : 'Show my report'}
-          </button>
-          <button className="btn ghost" onClick={() => onDone(true)} disabled={busy}>
-            Skip
-          </button>
-        </div>
-        {err ? <div className="notice err">{err}</div> : null}
-        <p className="muted" style={{ fontSize: 14 }}>
-          Comparing how sure you felt with what you actually found trains the most useful clinical skill: knowing what you missed.
-        </p>
       </main>
     </div>
   );
