@@ -180,7 +180,7 @@ export function Picker() {
           {visiblePresets.map((p) => (
             <button key={p.id} type="button" className="pcard" aria-pressed={sel === p.id} onClick={() => setSel(p.id)} onDoubleClick={start}>
               <div className="facewrap">
-                <Face persona={p.personaId} sex={p.sex} />
+                <Face persona={p.personaId} sex={p.sex} caseId={p.caseId} age={p.age} />
                 <div>
                   <h3>{p.label}</h3>
                   <div className="tags" style={{ marginTop: 6 }}>

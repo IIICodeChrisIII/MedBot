@@ -321,6 +321,15 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   all four red flags in full and the family history in two steps, for both Daniel and Lena; the diagnosis
   "Subarachnoid haemorrhage" grades correct. Offline engine only: rehearse once with live voice.
 
+### Sun 29 Nov night: Lukas removed, Daniel is the default, a drawn face for every patient
+- **Lukas removed** (case file, preset, voice, face, tests). **Daniel is the default patient** (he opens the pitch),
+  then Lena, Margot, Frank, Sabine. Old Lukas sessions in "Past sessions" now open with "unknown session".
+- **Each patient has their own drawn face** (`lookFor` in `src/web/components.tsx`), on the picker, the interview,
+  the board and peer roleplay: Daniel short dark hair and beard, Lena blond ponytail, Margot grey bun with round
+  glasses and pearl earrings, Frank his baker's hat and grey moustache, Sabine a brown bob with square glasses.
+  Before, every man wore Frank's baker's hat. The expression still follows the mood (brows, eyes, talking mouth).
+  Patients made with the case creator get a plain face by sex and age.
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 

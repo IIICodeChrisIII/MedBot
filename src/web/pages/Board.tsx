@@ -64,7 +64,7 @@ export function Board({ sessionId }: { sessionId: string }) {
             <TrustMeter trust={s.trust} thresholds={s.thresholds} big />
           </div>
           <div className={`card emotion ${s.emotion}`}>
-            <MoodFace mood={s.emotion} sex={s.patientSex} />
+            <MoodFace mood={s.emotion} sex={s.patientSex} caseId={s.caseId} age={s.patientAge} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <span className="label">Mood</span>
               <span className="state">{s.emotionLabel}</span>

@@ -459,7 +459,7 @@ function PatientPanel({ p, roomId, latestCue, onUse, onAct, analyzing }: { p: No
   return (
     <div className="panel patientpanel">
       <div className="moodcard">
-        <MoodFace mood={p.emotion} sex={p.card.sex} size={64} />
+        <MoodFace mood={p.emotion} sex={p.card.sex} caseId={p.card.caseId} age={p.card.age} size={64} />
         <div>
           <span className="label">How you feel</span>
           <b>{p.emotionLabel}</b>
@@ -684,7 +684,7 @@ function DoctorPanel({ d, analyzing }: { d: NonNullable<V['doctor']>; analyzing:
       </label>
       {hints ? (
         <div className="moodcard">
-          <MoodFace mood={d.emotion} sex={d.brief.sex} size={60} />
+          <MoodFace mood={d.emotion} sex={d.brief.sex} age={d.brief.age} name={d.brief.name} size={60} />
           <div>
             <span className="label">Rapport {analyzing ? <span className="dots inline" aria-label="listening"><i /><i /><i /></span> : null}</span>
             <b>

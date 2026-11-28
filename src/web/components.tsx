@@ -230,89 +230,181 @@ export function TrustMeter({ trust, thresholds, big }: { trust: number; threshol
   );
 }
 
-/* ---------------------------------------------------------------- faces (from the idea deck) */
+/* ---------------------------------------------------------------- faces */
 
-export function Face({ persona, sex }: { persona: string; sex?: string }) {
-  const hat =
-    sex === 'female' ? (
-      <path className="hair" d="M22,78 C18,40 40,26 60,26 C82,26 102,40 98,78 C94,60 84,50 60,48 C38,50 28,60 22,78 Z" />
-    ) : (
-      <>
-        <path className="hat" d="M34,36 C24,30 26,12 42,14 C44,2 62,0 66,10 C74,2 92,6 88,20 C98,24 94,36 86,36 Z" />
-      </>
-    );
+/**
+ * Each patient has their own drawn face: hair, beard, glasses or hat, so the picker, the board and the interview
+ * show a recognisable person. The expression (brows, eyes, mouth) follows the patient's mood. Patients made with
+ * the case creator get a plain face by sex and age.
+ */
+type HairTone = 'dark' | 'brown' | 'grey' | 'blond';
+interface Look {
+  hair: 'crop' | 'ponytail' | 'bun' | 'bob' | 'long' | 'toque';
+  tone: HairTone;
+  beard?: 'trimmed';
+  moustache?: boolean;
+  glasses?: 'round' | 'square';
+  earrings?: boolean;
+}
+
+const LOOKS: Record<string, Look> = {
+  daniel: { hair: 'crop', tone: 'dark', beard: 'trimmed' }, // 41, engineer: short dark hair, trimmed beard
+  lena: { hair: 'ponytail', tone: 'blond' }, // 34, teacher and mum: ponytail
+  margot: { hair: 'bun', tone: 'grey', glasses: 'round', earrings: true }, // 74, retired teacher: grey bun, round glasses
+  frank: { hair: 'toque', tone: 'grey', moustache: true }, // 61, baker: baker's hat, grey moustache
+  sabine: { hair: 'bob', tone: 'brown', glasses: 'square' }, // 57, tax accountant: bob, square glasses
+};
+const FIRST_NAMES: Record<string, string> = { daniel: 'daniel', lena: 'lena', margot: 'margot', frank: 'frank', sabine: 'sabine' };
+
+export function lookFor(o: { caseId?: string; sex?: string; age?: number; name?: string }): Look {
+  const byCase = o.caseId ? LOOKS[o.caseId] : undefined;
+  if (byCase) return byCase;
+  const first = o.name?.split(' ')[0]?.toLowerCase();
+  if (first && FIRST_NAMES[first]) return LOOKS[FIRST_NAMES[first]!]!;
+  const old = (o.age ?? 40) >= 65;
+  return o.sex === 'female' ? { hair: old ? 'bun' : 'long', tone: old ? 'grey' : 'brown' } : { hair: 'crop', tone: old ? 'grey' : 'brown' };
+}
+
+const BROWS: Record<string, string> = {
+  guarded: 'M40,66 L52,67 M68,67 L80,66',
+  neutral: 'M40,65 L52,65 M68,65 L80,65',
+  relaxed: 'M39,64 Q45,60 52,63 M68,63 Q75,60 81,64',
+  reassured: 'M39,64 Q45,60 52,63 M68,63 Q75,60 81,64',
+  irritated: 'M40,62 L52,68 M68,68 L80,62',
+  frightened: 'M40,64 L52,58 M68,58 L80,64',
+  anxious: 'M40,66 L52,60 M68,60 L80,66',
+};
+const MOUTHS: Record<string, ReactNode> = {
+  guarded: <path className="stroke" d="M48,101 L72,101" />,
+  neutral: <path className="stroke" d="M48,100 Q60,104 72,100" />,
+  relaxed: <path className="mouth-in" d="M46,96 Q60,112 74,96 Z" />,
+  reassured: <path className="stroke" d="M46,98 Q60,108 74,98" />,
+  irritated: <path className="stroke" d="M48,103 Q60,97 72,103" />,
+  frightened: <ellipse className="mouth-in" cx="60" cy="102" rx="7" ry="8" />,
+  anxious: <path className="stroke" d="M48,102 Q54,98 60,102 Q66,106 72,102" />,
+};
+
+/** Hair or hat behind the head (drawn first). */
+function HairBack({ look }: { look: Look }) {
+  const t = `hair ${look.tone}`;
+  switch (look.hair) {
+    case 'ponytail':
+      return (
+        <>
+          <path className={t} d="M86,44 C110,44 114,76 106,100 C102,110 94,114 90,110 C100,94 100,70 84,56 Z" />
+          <rect className="tie" x="84" y="42" width="10" height="9" rx="3" transform="rotate(28 89 46)" />
+        </>
+      );
+    case 'bun':
+      return <circle className={t} cx="60" cy="34" r="14" />;
+    case 'bob':
+      return <path className={t} d="M14,100 C8,46 32,26 60,26 C88,26 112,46 106,100 C100,106 92,104 90,98 L30,98 C28,104 20,106 14,100 Z" />;
+    case 'long':
+      return <path className={t} d="M16,112 C8,50 32,28 60,28 C88,28 112,50 104,112 C96,116 90,112 90,104 L30,104 C30,112 24,116 16,112 Z" />;
+    case 'toque':
+      return <path className="hat" d="M34,36 C24,30 26,12 42,14 C44,2 62,0 66,10 C74,2 92,6 88,20 C98,24 94,36 86,36 Z" />;
+    default:
+      return null;
+  }
+}
+
+/** Hair, fringe or hat band over the forehead (drawn after the head). */
+function HairFront({ look }: { look: Look }) {
+  const t = `hair ${look.tone}`;
+  switch (look.hair) {
+    case 'crop':
+      return <path className={t} d="M21,74 C19,46 38,36 60,36 C82,36 101,46 99,74 C97,64 93,58 88,56 C78,52 70,54 60,52 C50,55 38,52 31,58 C26,62 23,68 21,74 Z" />;
+    case 'ponytail':
+      return <path className={t} d="M21,76 C18,48 38,36 60,36 C84,36 102,48 99,74 C94,60 84,52 70,52 C64,58 52,62 40,60 C30,62 24,68 21,76 Z" />;
+    case 'bun':
+      return <path className={t} d="M21,78 C18,48 38,38 60,38 C82,38 102,48 99,78 C96,62 84,54 60,52 C36,54 24,62 21,78 Z" />;
+    case 'bob':
+      return <path className={t} d="M22,72 C22,46 40,36 60,36 C80,36 98,46 98,72 C96,64 92,60 86,58 L34,58 C28,60 24,64 22,72 Z" />;
+    case 'long':
+      return <path className={t} d="M21,80 C18,46 38,36 60,36 C82,36 102,46 99,80 C94,62 82,54 66,54 L60,48 L54,54 C38,54 26,62 21,80 Z" />;
+    case 'toque':
+      return <rect className="hat" x="32" y="34" width="56" height="12" rx="3" />;
+    default:
+      return null;
+  }
+}
+
+function FaceDetails({ look }: { look: Look }) {
   return (
-    <svg className="face" viewBox="0 0 120 130" aria-hidden="true">
-      {sex === 'female' ? null : hat}
+    <>
+      {look.beard ? (
+        <path className={`hair beard ${look.tone}`} d="M20.5,86 A40,40 0 0 0 99.5,86 Q80,94 60,90 Q40,94 20.5,86 Z" />
+      ) : null}
+      {look.moustache ? <path className={`hair ${look.tone}`} d="M42,95 Q51,86 60,91 Q69,86 78,95 Q71,99 60,95 Q49,99 42,95 Z" /> : null}
+      {look.earrings ? (
+        <>
+          <circle className="pearl" cx="20" cy="92" r="3.2" />
+          <circle className="pearl" cx="100" cy="92" r="3.2" />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function Glasses({ kind }: { kind: Look['glasses'] }) {
+  if (!kind) return null;
+  return kind === 'round' ? (
+    <g className="glasses">
+      <circle cx="47" cy="79" r="9.5" />
+      <circle cx="73" cy="79" r="9.5" />
+      <path d="M56.5,78 Q60,75 63.5,78 M37.5,77 L22,73 M82.5,77 L98,73" />
+    </g>
+  ) : (
+    <g className="glasses">
+      <rect x="36" y="71" width="21" height="15" rx="3.5" />
+      <rect x="63" y="71" width="21" height="15" rx="3.5" />
+      <path d="M57,77 Q60,74.5 63,77 M36,76 L21,72 M84,76 L99,72" />
+    </g>
+  );
+}
+
+function PatientFace(p: { look: Look; mood: string; talking?: boolean; waves?: boolean; className?: string; label?: string; size?: number }) {
+  const { look, mood } = p;
+  const wide = mood === 'frightened' || mood === 'anxious';
+  return (
+    <svg
+      className={`face ${p.className ?? ''} ${p.talking ? 'talking' : ''}`}
+      viewBox="0 0 120 130"
+      role={p.label ? 'img' : undefined}
+      aria-label={p.label}
+      aria-hidden={p.label ? undefined : true}
+      style={p.size ? { width: p.size, height: 'auto' } : undefined}
+    >
+      <HairBack look={look} />
       <circle className="skin" cx="60" cy="80" r="40" />
-      {sex === 'female' ? hat : <rect className="hat" x="32" y="34" width="56" height="12" rx="3" />}
-      {persona === 'worrier' ? (
-        <>
-          <path className="stroke" d="M40,68 L52,62 M68,62 L80,68" />
-          <circle className="fill-ink" cx="47" cy="78" r="4.5" />
-          <circle className="fill-ink" cx="73" cy="78" r="4.5" />
-          <ellipse className="mouth-in" cx="60" cy="99" rx="6" ry="7" />
-          <path className="drop" d="M92,60 Q98,70 92,74 Q86,70 92,60 Z" />
-        </>
-      ) : persona === 'storyteller' ? (
-        <>
-          <path className="stroke" d="M39,66 Q45,60 52,65 M68,65 Q75,60 81,66" />
-          <circle className="fill-ink" cx="47" cy="77" r="3.5" />
-          <circle className="fill-ink" cx="73" cy="77" r="3.5" />
-          <path className="mouth-in" d="M44,90 Q60,110 76,90 Z" />
-          <path className="stroke" d="M104,84 Q110,90 104,96 M110,78 Q120,90 110,102" />
-        </>
+      <HairFront look={look} />
+      <FaceDetails look={look} />
+      <path className="stroke" d={BROWS[mood] ?? BROWS.neutral} />
+      {mood === 'guarded' ? (
+        <path className="stroke" d="M42,79 L51,79 M69,79 L78,79" />
       ) : (
         <>
-          <path className="stroke" d="M40,66 L52,67 M68,67 L80,66" />
-          <path className="stroke" d="M42,78 L51,78 M69,78 L78,78" />
-          <path className="stroke" d="M48,99 Q60,102 74,94" />
+          <circle className="fill-ink" cx="47" cy="79" r={wide ? 5 : 3.5} />
+          <circle className="fill-ink" cx="73" cy="79" r={wide ? 5 : 3.5} />
         </>
       )}
+      <Glasses kind={look.glasses} />
+      <g className="mouth">{MOUTHS[mood] ?? MOUTHS.neutral}</g>
+      {wide ? <path className="drop" d="M26,58 Q32,68 26,72 Q20,68 26,58 Z" /> : null}
+      {p.waves ? <path className="stroke" d="M106,84 Q112,90 106,96 M112,78 Q121,90 112,102" /> : null}
     </svg>
   );
 }
 
-/** A face whose expression follows the patient's mood (board view). */
-export function MoodFace({ mood, sex, talking, size = 92 }: { mood: string; sex?: string; talking?: boolean; size?: number }) {
-  const female = sex === 'female';
-  const brows: Record<string, string> = {
-    guarded: 'M40,66 L52,67 M68,67 L80,66',
-    neutral: 'M40,65 L52,65 M68,65 L80,65',
-    relaxed: 'M39,64 Q45,60 52,63 M68,63 Q75,60 81,64',
-    reassured: 'M39,64 Q45,60 52,63 M68,63 Q75,60 81,64',
-    irritated: 'M40,62 L52,68 M68,68 L80,62',
-    frightened: 'M40,64 L52,58 M68,58 L80,64',
-    anxious: 'M40,66 L52,60 M68,60 L80,66',
-  };
-  const mouth: Record<string, React.ReactNode> = {
-    guarded: <path className="stroke" d="M48,99 L72,99" />,
-    neutral: <path className="stroke" d="M48,98 Q60,102 72,98" />,
-    relaxed: <path className="mouth-in" d="M46,94 Q60,110 74,94 Z" />,
-    reassured: <path className="stroke" d="M46,96 Q60,106 74,96" />,
-    irritated: <path className="stroke" d="M48,101 Q60,95 72,101" />,
-    frightened: <ellipse className="mouth-in" cx="60" cy="100" rx="7" ry="8" />,
-    anxious: <path className="stroke" d="M48,100 Q54,96 60,100 Q66,104 72,100" />,
-  };
-  const wide = mood === 'frightened' || mood === 'anxious';
-  return (
-    <svg className={`face mood ${talking ? 'talking' : ''}`} viewBox="0 0 120 130" aria-label={`Patient looks ${mood}`} style={{ width: size, height: 'auto' }}>
-      {female ? null : <path className="hat" d="M34,36 C24,30 26,12 42,14 C44,2 62,0 66,10 C74,2 92,6 88,20 C98,24 94,36 86,36 Z" />}
-      <circle className="skin" cx="60" cy="80" r="40" />
-      {female ? <path className="hair" d="M22,78 C18,40 40,26 60,26 C82,26 102,40 98,78 C94,60 84,50 60,48 C38,50 28,60 22,78 Z" /> : <rect className="hat" x="32" y="34" width="56" height="12" rx="3" />}
-      <path className="stroke" d={brows[mood] ?? brows.neutral} />
-      {mood === 'guarded' ? (
-        <path className="stroke" d="M42,78 L51,78 M69,78 L78,78" />
-      ) : (
-        <>
-          <circle className="fill-ink" cx="47" cy="78" r={wide ? 5 : 3.5} />
-          <circle className="fill-ink" cx="73" cy="78" r={wide ? 5 : 3.5} />
-        </>
-      )}
-      <g className="mouth">{mouth[mood] ?? mouth.neutral}</g>
-      {wide ? <path className="drop" d="M92,60 Q98,70 92,74 Q86,70 92,60 Z" /> : null}
-    </svg>
-  );
+/** The picker's face: the patient's own look with the personality's typical expression. */
+export function Face({ persona, sex, caseId, age }: { persona: string; sex?: string; caseId?: string; age?: number }) {
+  const mood = persona === 'worrier' ? 'anxious' : persona === 'storyteller' ? 'relaxed' : persona === 'downplayer' ? 'guarded' : 'neutral';
+  return <PatientFace look={lookFor({ caseId, sex, age })} mood={mood} waves={persona === 'storyteller'} />;
+}
+
+/** A face whose expression follows the patient's mood (board, interview, roleplay). */
+export function MoodFace({ mood, sex, talking, size = 92, caseId, age, name }: { mood: string; sex?: string; talking?: boolean; size?: number; caseId?: string; age?: number; name?: string }) {
+  return <PatientFace look={lookFor({ caseId, sex, age, name })} mood={mood} talking={talking} className="mood" size={size} label={`Patient looks ${mood}`} />;
 }
 
 export function EcgMark() {

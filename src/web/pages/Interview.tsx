@@ -345,6 +345,8 @@ export function Interview({ sessionId }: { sessionId: string }) {
             name={s.patientName}
             mood={s.emotion}
             sex={s.patientSex}
+            caseId={s.caseId}
+            age={s.patientAge}
             talking={speaking === 'patient'}
             face={face}
             exam={latestExamRow?.exams?.length ? { key: latestExamRow.key, items: latestExamRow.exams } : null}
@@ -355,7 +357,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
         ) : (
           <>
             <div className="patientcard">
-              <MoodFace mood={s.emotion} sex={s.patientSex} talking={talkingNow} size={72} />
+              <MoodFace mood={s.emotion} sex={s.patientSex} caseId={s.caseId} age={s.patientAge} talking={talkingNow} size={72} />
               <div className="who">
                 <b>{s.patientName}</b>
                 <span className="muted sub">{pending ? `${first} is thinking…` : speaking === 'patient' ? `${first} is talking` : ' '}</span>
@@ -648,6 +650,8 @@ function FaceStage(p: {
   name: string;
   mood: Emotion;
   sex: string;
+  caseId: string;
+  age: number;
   talking: boolean;
   face: { state: FaceState; detail?: string };
   exam: { key: string; items: NonNullable<TurnView['exams']> } | null;
@@ -688,7 +692,7 @@ function FaceStage(p: {
       />
       {!live ? (
         <div className="faceveil">
-          <MoodFace mood={p.mood} sex={p.sex} talking={p.talking} size={136} />
+          <MoodFace mood={p.mood} sex={p.sex} caseId={p.caseId} age={p.age} talking={p.talking} size={136} />
           {msg ? <span className="facemsg">{msg}</span> : null}
           {state === 'blocked' ? (
             <button className="btn small primary" onClick={p.onUnblock}>
