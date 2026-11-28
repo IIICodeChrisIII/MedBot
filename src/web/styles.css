@@ -107,13 +107,40 @@ a { color: var(--teal); }
 .tag.warn { background: var(--amber-soft); color: var(--amber); }
 .tag.red { background: var(--accent-soft); color: var(--accent); }
 .tag.teal { background: var(--teal-soft); color: var(--teal); }
+.tag.area { background: transparent; border: 1px solid var(--teal); color: var(--teal); padding: 4px 7px; }
 .tags { display: flex; flex-wrap: wrap; gap: 5px; }
 
 /* ---------- picker ---------- */
 .picker { max-width: 1240px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
 .picker .hero { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
 .picker .lead { font-size: 21px; color: var(--muted); max-width: 64ch; margin: 0; }
-.people { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.areabar {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+}
+.areabar-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.areabar-head h2.label { margin: 0; font: 600 13px/1.25 var(--f-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.areabar-meta { font: 500 13px/1.25 var(--f-mono); color: var(--muted); }
+.areapills { display: flex; flex-wrap: wrap; gap: 10px; }
+.areapill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 14px; border-radius: 999px; border: 1.5px solid var(--line-strong);
+  background: var(--card); color: var(--ink); font: 500 15px/1.1 var(--f-body); cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.areapill:hover { border-color: var(--ink); }
+.areapill:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.areapill[aria-pressed='true'] {
+  border-color: var(--teal); background: var(--teal-soft); color: var(--ink);
+  box-shadow: 0 0 0 2px var(--teal-soft); font-weight: 600;
+}
+.areapill .count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px;
+  background: var(--card-2); color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1;
+}
+.areapill[aria-pressed='true'] .count { background: var(--teal); color: var(--paper); }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
 .pcard {
   text-align: left; display: flex; flex-direction: column; gap: 10px; cursor: pointer;
   background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 16px 18px;
@@ -525,6 +552,9 @@ table.lb tr.you td { background: var(--teal-soft); font-weight: 600; }
   .mnav a[aria-current='page'] { color: var(--accent); }
   .interview { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .chead { padding-top: env(safe-area-inset-top); }
+  .areabar { padding: 12px 14px; gap: 8px; }
+  .areapills { gap: 8px; }
+  .areapill { padding: 8px 12px; font-size: 14px; }
   .people { grid-template-columns: minmax(0, 1fr); }
   .pcard svg.face { width: 64px; }
   .startbar { gap: 10px; padding: 12px; }

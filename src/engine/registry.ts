@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { CaseSchema, PersonaSchema, lintCase, type Case, type Persona } from './schema';
+import { CaseSchema, PersonaSchema, SPECIALTY_LABELS, lintCase, type Case, type Persona, type Specialty } from './schema';
 import { Session, type Mode } from './session';
 import type { LLM } from './llm';
 import type { Station } from './station';
@@ -58,13 +58,18 @@ export function loadRegistry(dir = CASES_DIR, extra: unknown[] = []): Registry {
   return { cases, personas, problems };
 }
 
+/** Preferred default patient preset id (falls back to the first loaded preset if absent). */
+export const DEFAULT_PRESET_ID = 'lukas';
+
 /** The patients offered in the picker: case + persona pairs. */
 export const PRESETS = [
+  { id: 'lukas', caseId: 'lukas', personaId: 'downplayer', label: 'Lukas', blurb: '38, lighting designer. Blurry, washed-out vision in his right eye since last week. Blames screen time and plays it down.' },
+  { id: 'margot', caseId: 'margot', personaId: 'storyteller', label: 'Margot', blurb: '74, retired teacher. Her son insisted on a memory check-up. Warm and chatty, quietly guarded.' },
+  { id: 'daniel', caseId: 'daniel', personaId: 'stoic', label: 'Daniel', blurb: '41, engineer. A headache that started at the gym. Calm and precise, so the danger hides behind the calm.' },
   { id: 'frank', caseId: 'frank', personaId: 'downplayer', label: 'Frank', blurb: '61, baker. Chest pressure on the cellar stairs. Plays everything down.' },
   { id: 'sabine', caseId: 'sabine', personaId: 'worrier', label: 'Sabine', blurb: '57, tax accountant. Tight chest on the stairs. Has googled everything.' },
   { id: 'frank-storyteller', caseId: 'frank', personaId: 'storyteller', label: 'Frank, the storyteller', blurb: 'Same case as Frank, different dials: chatty, wanders off, trusts easily.' },
   { id: 'frank-worrier', caseId: 'frank', personaId: 'worrier', label: 'Frank, the worrier', blurb: 'Same case as Frank with the worrier dials.' },
-  { id: 'daniel', caseId: 'daniel', personaId: 'stoic', label: 'Daniel', blurb: '41, engineer. A headache that started at the gym. Calm and precise, so the danger hides behind the calm.' },
 ] as const;
 
 export interface PresetInfo {
@@ -73,16 +78,37 @@ export interface PresetInfo {
   personaId: string;
   label: string;
   blurb: string;
+  specialty: Specialty;
+  specialtyLabel: string;
 }
 
 /** Built-in presets plus one per extra case (e.g. drafted with the case creator), with its native persona. */
 export function presetsFor(reg: Registry): PresetInfo[] {
-  const out: PresetInfo[] = PRESETS.filter((p) => reg.cases.has(p.caseId)).map((p) => ({ ...p }));
+  const out: PresetInfo[] = [];
+  for (const p of PRESETS) {
+    const c = reg.cases.get(p.caseId);
+    if (!c) continue;
+    out.push({ ...p, specialty: c.specialty, specialtyLabel: SPECIALTY_LABELS[c.specialty] });
+  }
   for (const c of reg.cases.values()) {
     if (out.some((p) => p.caseId === c.id)) continue;
-    out.push({ id: c.id, caseId: c.id, personaId: c.nativePersona, label: c.profile.name.split(' ')[0]!, blurb: c.title });
+    out.push({
+      id: c.id,
+      caseId: c.id,
+      personaId: c.nativePersona,
+      label: c.profile.name.split(' ')[0]!,
+      blurb: c.title,
+      specialty: c.specialty,
+      specialtyLabel: SPECIALTY_LABELS[c.specialty],
+    });
   }
   return out;
+}
+
+/** Default preset id for the loaded registry, falling back gracefully to the first preset if absent. */
+export function defaultPresetId(reg: Registry): string {
+  const presets = presetsFor(reg);
+  return presets.find((p) => p.id === DEFAULT_PRESET_ID)?.id ?? presets[0]?.id ?? DEFAULT_PRESET_ID;
 }
 
 export function newSession(reg: Registry, opts: { id: string; caseId: string; personaId?: string; llm: LLM; mode: Mode; realtimeModel?: string; clock?: () => number; station?: Station }): Session {

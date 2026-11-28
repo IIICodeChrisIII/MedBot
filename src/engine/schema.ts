@@ -1,5 +1,15 @@
 import { z } from 'zod';
 
+export const SPECIALTIES = ['neuroscience', 'dementia', 'cardiology', 'general_medicine'] as const;
+export type Specialty = (typeof SPECIALTIES)[number];
+
+export const SPECIALTY_LABELS: Record<Specialty, string> = {
+  neuroscience: 'Neuroscience',
+  dementia: 'Memory & Dementia',
+  cardiology: 'Cardiology',
+  general_medicine: 'General Medicine',
+};
+
 /** History categories, in the order a student would usually cover them (SOCRATES, then the rest). */
 export const CATEGORIES = [
   'presenting_complaint',
@@ -101,6 +111,7 @@ export const CaseSchema = z.object({
   reviewed: z.boolean(),
   reviewNotes: z.string().default(''),
   title: z.string(),
+  specialty: z.enum(SPECIALTIES).default('general_medicine'),
   nativePersona: z.string(),
   profile: z.object({
     name: z.string(),

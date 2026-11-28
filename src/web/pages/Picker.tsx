@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api, go, openBoardWindow, type Config, type Preset, type Station } from '../api';
 import { Face, TopBar } from '../components';
 import { STATIONS, isStation } from '../../engine/station';
@@ -7,10 +7,13 @@ import { prewarmVoice } from '../voice';
 import { faceWanted, setFaceWanted } from '../face';
 import '../peer.css';
 
+const AREA_ORDER = ['neuroscience', 'dementia', 'cardiology', 'general_medicine'];
+
 export function Picker() {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [config, setConfig] = useState<Config | null>(null);
-  const [sel, setSel] = useState(() => sessionStorage.getItem('medbot.pick') ?? 'frank');
+  const [area, setArea] = useState<string>('all');
+  const [sel, setSel] = useState(() => sessionStorage.getItem('medbot.pick') ?? 'lukas');
   const [station, setStation] = useState<Station>(() => {
     const s = localStorage.getItem('medbot.station');
     return isStation(s) ? s : 'practice';
@@ -30,10 +33,42 @@ export function Picker() {
   useEffect(() => localStorage.setItem('frank.mini', mini ? '1' : '0'), [mini]);
   useEffect(() => setFaceWanted(face), [face]);
   useEffect(() => localStorage.setItem('medbot.station', station), [station]);
+
+  const areas = useMemo(() => {
+    const map = new Map<string, { id: string; label: string; count: number }>();
+    for (const p of presets) {
+      const id = p.specialty || 'general_medicine';
+      const existing = map.get(id);
+      if (existing) existing.count += 1;
+      else map.set(id, { id, label: p.specialtyLabel || id, count: 1 });
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      const ai = AREA_ORDER.indexOf(a.id);
+      const bi = AREA_ORDER.indexOf(b.id);
+      if (ai !== -1 || bi !== -1) return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+      return a.label.localeCompare(b.label);
+    });
+  }, [presets]);
+
+  const visiblePresets = useMemo(
+    () => (area === 'all' ? presets : presets.filter((p) => (p.specialty || 'general_medicine') === area)),
+    [presets, area],
+  );
+
   useEffect(() => {
-    // A preset id from another page ("practise my weak spots") wins once it exists.
-    if (presets.length && !presets.some((p) => p.id === sel)) setSel(presets[0]!.id);
-  }, [presets, sel]);
+    // Keep selection valid on initial load (if a stored preset id is absent) and when filtering by medical area.
+    if (visiblePresets.length && !visiblePresets.some((p) => p.id === sel)) {
+      setSel(visiblePresets[0]!.id);
+    }
+  }, [visiblePresets, sel]);
+
+  function selectArea(next: string) {
+    setArea(next);
+    const nextList = next === 'all' ? presets : presets.filter((p) => (p.specialty || 'general_medicine') === next);
+    if (nextList.length && !nextList.some((p) => p.id === sel)) {
+      setSel(nextList[0]!.id);
+    }
+  }
 
   const offlineOnly = config?.provider.kind === 'mock';
   const voiceOk = !!config?.realtime.available && !mock;
@@ -88,14 +123,40 @@ export function Picker() {
           <p className="lead">Each patient knows their whole story but only tells what you ask for, the way you ask for it. Kindness opens them up. Jargon shuts them down.</p>
         </div>
 
+        <section className="areabar" aria-labelledby="medical-area-heading">
+          <div className="areabar-head">
+            <h2 id="medical-area-heading" className="label">Medical area</h2>
+            {presets.length > 0 ? (
+              <span className="areabar-meta">
+                {area === 'all'
+                  ? `${presets.length} ${presets.length === 1 ? 'patient' : 'patients'} across ${areas.length} ${areas.length === 1 ? 'area' : 'areas'}`
+                  : `${visiblePresets.length} ${visiblePresets.length === 1 ? 'patient' : 'patients'} in ${areas.find((a) => a.id === area)?.label ?? area}`}
+              </span>
+            ) : null}
+          </div>
+          <div className="areapills" role="group" aria-label="Medical area">
+            <button type="button" className="areapill" aria-pressed={area === 'all'} onClick={() => selectArea('all')}>
+              <span>All areas</span>
+              {presets.length > 0 ? <span className="count num">{presets.length}</span> : null}
+            </button>
+            {areas.map((a) => (
+              <button key={a.id} type="button" className="areapill" aria-pressed={area === a.id} onClick={() => selectArea(a.id)}>
+                <span>{a.label}</span>
+                <span className="count num">{a.count}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
         <div className="people" role="group" aria-label="Patients">
-          {presets.map((p) => (
+          {visiblePresets.map((p) => (
             <button key={p.id} type="button" className="pcard" aria-pressed={sel === p.id} onClick={() => setSel(p.id)} onDoubleClick={start}>
               <div className="facewrap">
                 <Face persona={p.personaId} sex={p.sex} />
                 <div>
                   <h3>{p.label}</h3>
                   <div className="tags" style={{ marginTop: 6 }}>
+                    {p.specialtyLabel ? <span className="tag area">{p.specialtyLabel}</span> : null}
                     <span className="tag">{p.personaLabel.replace(/^The /, '')}</span>
                     {p.swap ? <span className="tag teal">persona swap</span> : null}
                     {p.focus?.length ? <span className="tag teal">made for you</span> : null}
@@ -139,7 +200,7 @@ export function Picker() {
           </label>
           <span className="grow" />
           <span className="label hide-sm">{config ? `${config.provider.kind === 'mock' ? 'offline' : config.provider.model} · prompts ${config.promptVersion}` : ''}</span>
-          <button className="btn primary big" onClick={start} disabled={busy || presets.length === 0}>
+          <button className="btn primary big" onClick={start} disabled={busy || visiblePresets.length === 0}>
             {busy ? 'Starting…' : 'Start interview'}
           </button>
         </div>

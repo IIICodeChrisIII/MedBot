@@ -46,6 +46,8 @@ export interface Preset {
   age: number;
   sex: string;
   title: string;
+  specialty: string;
+  specialtyLabel: string;
   personaLabel: string;
   personaSummary: string;
   dials: Record<string, number>;
@@ -65,6 +67,7 @@ export interface Config {
   realtime: { available: boolean; defaultModel: string; models: string[] };
   /** The patient's face in voice mode (needs ANAM_API_KEY on the server). */
   avatar?: { available: boolean };
+  specialties?: { id: string; label: string }[];
   promptVersion: string;
   activeId: string | null;
   problems: string[];

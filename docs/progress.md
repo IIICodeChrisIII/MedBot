@@ -161,6 +161,28 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   entire stage between the top bar and the lower voice controls, and the chat transcript is hidden (chat bubbles stay
   in text mode and voice mode without the avatar; examination findings still appear as a dismissible corner card if
   requested).
+- **New default patient (Lukas), new Memory & Dementia patient (Margot), and Medical area picker**:
+  - **Lukas Bergmann** (`cases/lukas.json`, 38, Munich architectural lighting designer, `neuroscience`, native
+    `downplayer`, Anam **Kevin** avatar `ccf00c0e-7302-455b-ace2-057e0cf58127`): original early relapsing-remitting MS
+    presenting with subacute right-sided optic neuritis (23 facts / 30 levels, 5 red flags, 6 exam items, 4 probes,
+    100% lay language, zero lines from the Avelios chest-pain slides). Lukas is now the **default** patient across the
+    picker, `PRESETS` (`DEFAULT_PRESET_ID = 'lukas'`), `POST /api/sessions`, and the CLI.
+  - **Margot Weber** (`cases/margot.json`, 74, retired primary school teacher, `dementia` / Memory & Dementia, native
+    `storyteller`, Anam **Marie** avatar `f1135251-ff04-47c8-b4de-01dd2320513b`): early-stage Alzheimer's / progressive
+    amnestic cognitive decline with warm deflection, recalibrated trust gates (`family` L2 at 85, `worry` at 95 above
+    `storyteller`'s starting trust of 80), 5 home-safety red flags, 6 exam items, and 4 probes.
+  - **Distinct avatars & fitting voices**: Daniel now uses Anam **Finn** (`8a339c9f-0666-46bd-ab27-e90acd0409dc`,
+    Cara-4) so every built-in case has a unique stock avatar; `CASE_VOICES` in `src/server/realtime.ts` assigns each
+    patient a fitting `gpt-realtime-2.1` voice (`lukas: cedar`, `margot: sage`, `daniel: echo`, `frank: ash`,
+    `sabine: marin`) that stays consistent across persona swaps, with `marin`/`cedar` fallback for generated cases;
+    `/api/presets` surfaces each patient's actual voice. `cases/personas.json` fallback lines were made case-neutral.
+  - **Medical areas (`specialty`)**: added `SPECIALTIES` (`neuroscience`, `dementia`, `cardiology`, `general_medicine`)
+    and `SPECIALTY_LABELS` to `src/engine/schema.ts`, `CaseSchema` (default `'general_medicine'`), `src/engine/casegen.ts`,
+    existing cases (`frank`/`sabine` = `cardiology`, `daniel` = `neuroscience`), `presetsFor`, `/api/presets`,
+    `/api/config`, and the Teacher Case Creator (`Create.tsx`). Added a **Medical area** filter section above the
+    patient cards on `Picker.tsx` ("All areas" + ordered area pills with counts, auto-updating selection when filtering,
+    and area tags on cards); `medbot.faceOn` stays OFF by default. Tests updated in `tests/voices.test.ts` and
+    `tests/face.test.ts` (106/106 passing).
 
 ### Sun 29 Nov: two voice bugs from a live test (Daniel)
 - **The patient's answer came back as the student's turn**, word for word. The transcriber got the patient's last

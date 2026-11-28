@@ -4,6 +4,7 @@
   "reviewed": false,
   "reviewNotes": "Synthetic teaching case written for HackaTUM 2026, adapted from the medBot thunderclap-headache idea. The danger hides behind a calm, precise patient. Needs a check by the Avelios mentors.",
   "title": "Daniel Fischer, 41, engineer: a sudden headache at the gym",
+  "specialty": "neuroscience",
   "nativePersona": "stoic",
   "profile": {
     "name": "Daniel Fischer",

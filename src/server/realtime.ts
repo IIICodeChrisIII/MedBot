@@ -16,17 +16,32 @@ export function turnDetection(opts: RealtimeOptions) {
   return { type: 'semantic_vad', eagerness, create_response: true, interrupt_response: true };
 }
 
-/**
- * One voice per patient, whatever personality plays them: marin for women, cedar for men (the two most natural
- * realtime voices). A persona's own voice setting is no longer used for the patient.
- */
+/** Supported OpenAI Realtime voices (see docs/openai-notes.md). */
+export const REALTIME_VOICES = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'sage', 'shimmer', 'verse', 'marin', 'cedar'] as const;
+export type RealtimeVoice = (typeof REALTIME_VOICES)[number];
+
+/** Fallback voices by sex for generated cases (OpenAI's two most natural realtime voices). */
 export const PATIENT_VOICES = { female: 'marin', male: 'cedar' } as const;
 
-export function voiceFor(s: Session): string {
-  return pickVoice(s.case.profile.sex);
-}
-export function pickVoice(sex: string): string {
+/**
+ * One consistent voice per patient, whatever personality plays them (so persona swaps keep the same human voice
+ * and only change tone, speed and delivery). A persona's own voice setting is no longer used for the patient.
+ */
+export const CASE_VOICES: Record<string, RealtimeVoice> = {
+  lukas: 'cedar',  // 38, calm grounded male (OpenAI's flagship natural male voice)
+  margot: 'sage',  // 74, warm, calm, mature female (retired primary school teacher)
+  daniel: 'echo',  // 41, smooth, even, measured male (stoic engineer)
+  frank: 'ash',    // 61, deeper, textured male (gruff baker)
+  sabine: 'marin', // 57, natural, expressive female (anxious accountant)
+};
+
+export function pickVoice(sex: string, caseId?: string): RealtimeVoice {
+  if (caseId && caseId in CASE_VOICES) return CASE_VOICES[caseId]!;
   return sex === 'male' ? PATIENT_VOICES.male : PATIENT_VOICES.female;
+}
+
+export function voiceFor(s: Session): RealtimeVoice {
+  return pickVoice(s.case.profile.sex, s.case.id);
 }
 
 export type MicKind = 'headset' | 'laptop';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CATEGORIES, CaseSchema, lintCase, type Case } from './schema';
+import { CATEGORIES, SPECIALTIES, CaseSchema, lintCase, type Case } from './schema';
 import type { LLM, Usage } from './llm';
 
 /**
@@ -37,6 +37,7 @@ const GenFact = z.object({
 export const GenCaseSchema = z.object({
   id: z.string(),
   title: z.string(),
+  specialty: z.enum(SPECIALTIES),
   nativePersona: z.enum(['downplayer', 'worrier', 'storyteller', 'stoic']),
   profile: z.object({
     name: z.string(),
@@ -74,6 +75,7 @@ export function genToCase(g: GenCase): Case {
     reviewed: false,
     reviewNotes: 'Drafted by the case creator from a teacher brief. Needs review by a clinician.',
     title: g.title,
+    specialty: g.specialty,
     nativePersona: g.nativePersona,
     profile: g.profile,
     openingLine: g.openingLine,
@@ -133,6 +135,7 @@ export function casegenPrompt(example: Case): string {
     '- markers: 2-4 lower-case phrases from "says" that prove the level was said (needed for level 2). followupCues: lower-case phrases of a specific follow-up question for level 2.',
     '- topics: 6-15 lower-case words or phrases a student might use to ask about the fact. Fact ids: lower_snake_case and neutral (no content in the id).',
     '- depth: 1 = if you ask, 2 = if you follow up, 3 = if they trust you.',
+    `- specialty: one of ${SPECIALTIES.join(', ')}, matching the clinical area of the brief (use general_medicine if none of the narrower areas fits).`,
     '- nativePersona: downplayer (plays it down), worrier (fears the worst), storyteller (chatty) or stoic (calm and precise, the danger hides behind the calm), whichever fits the brief.',
     '',
     `Example fact (JSON): ${JSON.stringify(ex)}`,

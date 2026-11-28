@@ -3,7 +3,8 @@ import { EventEmitter } from 'node:events';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
-import { loadRegistry, newSession, presetsFor, ROOT, CASES_DIR, type Registry } from '../engine/registry';
+import { DEFAULT_PRESET_ID, defaultPresetId, loadRegistry, newSession, presetsFor, ROOT, CASES_DIR, type Registry } from '../engine/registry';
+import { SPECIALTIES, SPECIALTY_LABELS } from '../engine/schema';
 import { MockProvider, providerFromEnv, type LLM } from '../engine/llm';
 import { Session, type SessionData } from '../engine/session';
 import { buildReport, polishNotes, type Report } from '../engine/feedback';
@@ -219,6 +220,8 @@ export async function createApi() {
       provider: { kind: realLLM.kind, model: realLLM.model },
       realtime: { available: !!apiKey, defaultModel: defaultRealtime, models: REALTIME_MODELS },
       avatar: { available: !!apiKey && !!anamKey },
+      specialties: SPECIALTIES.map((id) => ({ id, label: SPECIALTY_LABELS[id] })),
+      defaultPresetId: defaultPresetId(reg),
       promptVersion: PROMPT_VERSION,
       activeId,
       hosted: HOSTED,
@@ -243,7 +246,7 @@ export async function createApi() {
           personaLabel: per.label,
           personaSummary: per.summary,
           dials: per.dials,
-          voice: pickVoice(c.profile.sex),
+          voice: pickVoice(c.profile.sex, c.id),
           reviewed: c.reviewed,
           openingLine: c.openingByPersona[p.personaId] ?? c.openingLine,
           swap: p.personaId !== c.nativePersona,
@@ -258,8 +261,14 @@ export async function createApi() {
   router.post('/sessions', async (req, res) => {
     await refreshRegistry();
     const body = req.body ?? {};
-    const preset = presetsFor(reg).find((p) => p.id === body.presetId);
-    const caseId = body.caseId ?? preset?.caseId ?? 'frank';
+    const presets = presetsFor(reg);
+    const preset = presets.find((p) => p.id === body.presetId);
+    const fallbackCaseId = reg.cases.has(DEFAULT_PRESET_ID)
+      ? DEFAULT_PRESET_ID
+      : reg.cases.has('frank')
+        ? 'frank'
+        : (presets[0]?.caseId ?? DEFAULT_PRESET_ID);
+    const caseId = body.caseId ?? preset?.caseId ?? fallbackCaseId;
     const personaId = body.personaId ?? preset?.personaId;
     const mode = body.mode === 'voice' ? 'voice' : 'text';
     const llm = body.mock || realLLM.kind === 'mock' ? mockLLM : realLLM;
@@ -626,7 +635,8 @@ export async function createApi() {
     if (brief.length < 10) return void res.status(400).json({ error: 'Write a short brief first (two lines are enough).' });
     if (realLLM.kind === 'mock') return void res.status(400).json({ error: 'The case creator needs the API key in .env.' });
     try {
-      const out = await draftCase(realLLM, brief, reg.cases.get('frank')!);
+      const example = reg.cases.get('frank') ?? reg.cases.get(DEFAULT_PRESET_ID) ?? [...reg.cases.values()][0]!;
+      const out = await draftCase(realLLM, brief, example);
       await charge(out.usage?.costUsd ?? 0);
       res.json({ case: out.case, problems: out.problems, costUsd: out.usage?.costUsd ?? 0 });
     } catch (e) {
@@ -652,7 +662,8 @@ export async function createApi() {
       'Make the patient a believable adult with a life of their own. Use a German first and last name.',
     ].join('\n');
     try {
-      const out = await draftCase(realLLM, brief, reg.cases.get('frank')!);
+      const example = reg.cases.get('frank') ?? reg.cases.get(DEFAULT_PRESET_ID) ?? [...reg.cases.values()][0]!;
+      const out = await draftCase(realLLM, brief, example);
       await charge(out.usage?.costUsd ?? 0);
       const id = `${out.case.id.slice(0, 30)}-${randomUUID().slice(0, 4)}`;
       const c = { ...out.case, id, focus, reviewed: false, reviewNotes: `Made for practice of: ${focus.join(', ')}. Drafted automatically; needs review by a clinician.` };
@@ -704,7 +715,7 @@ export async function createApi() {
     if (!v.case) return void res.status(400).json({ error: 'The case does not match the schema.', problems: v.problems });
     const c = { ...v.case, reviewed: false };
     if (!/^[a-z0-9-]+$/.test(c.id)) return void res.status(400).json({ error: 'id must be lower-case letters, digits and dashes' });
-    if (['frank', 'sabine', 'personas'].includes(c.id)) return void res.status(400).json({ error: 'That id belongs to a built-in case; choose another id.' });
+    if (['lukas', 'margot', 'daniel', 'frank', 'sabine', 'personas'].includes(c.id)) return void res.status(400).json({ error: 'That id belongs to a built-in case; choose another id.' });
     await store.putCase(c);
     await refreshRegistry();
     res.json({ ok: true, id: c.id, problems: v.problems });

@@ -1,14 +1,14 @@
 import 'dotenv/config';
 import readline from 'node:readline/promises';
 import { stdin, stdout, argv } from 'node:process';
-import { loadRegistry, newSession } from '../engine/registry';
+import { DEFAULT_PRESET_ID, loadRegistry, newSession } from '../engine/registry';
 import { providerFromEnv } from '../engine/llm';
 import { buildReport } from '../engine/feedback';
 import { buildHistory } from '../engine/history';
 import { EMOTION_TEXT } from '../engine/trust';
 
 /**
- * Text chat in the terminal:  npm run chat -- --case frank [--persona worrier] [--mock] [--debug]
+ * Text chat in the terminal:  npm run chat -- --case lukas [--persona worrier] [--mock] [--debug]
  * Commands: /end (report), /board, /history, /interrupt <text>, /quit
  */
 
@@ -21,7 +21,7 @@ const flag = (name: string) => argv.includes(`--${name}`);
 const reg = loadRegistry();
 if (reg.problems.length) console.warn('Case problems:\n  ' + reg.problems.join('\n  '));
 const llm = await providerFromEnv(process.env, flag('mock'));
-const caseId = arg('case') ?? 'frank';
+const caseId = arg('case') ?? (reg.cases.has(DEFAULT_PRESET_ID) ? DEFAULT_PRESET_ID : 'frank');
 const s = newSession(reg, { id: `cli-${Date.now()}`, caseId, personaId: arg('persona'), llm, mode: 'text' });
 const debug = flag('debug');
 const dim = (t: string) => `\x1b[2m${t}\x1b[0m`;

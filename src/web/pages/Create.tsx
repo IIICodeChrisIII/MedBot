@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { api, go } from '../api';
 import { TopBar } from '../components';
-import type { Case, Fact } from '../../engine/schema';
-import { CATEGORY_LABELS } from '../../engine/schema';
+import type { Case, Fact, Specialty } from '../../engine/schema';
+import { CATEGORY_LABELS, SPECIALTIES, SPECIALTY_LABELS } from '../../engine/schema';
 
 interface QuickResult {
   style: string;
@@ -102,8 +102,24 @@ export function Create() {
               <Field label="Occupation" value={draft.profile.occupation} onChange={(v) => setDraft({ ...draft, profile: { ...draft.profile, occupation: v } })} />
               <Field label="Opening line" value={draft.openingLine} onChange={(v) => setDraft({ ...draft, openingLine: v })} />
               <Field label="Hidden diagnosis" value={draft.hiddenDiagnosis} onChange={(v) => setDraft({ ...draft, hiddenDiagnosis: v })} />
+              <span className="label">Medical area</span>
+              <select
+                value={draft.specialty ?? 'general_medicine'}
+                onChange={(e) => setDraft({ ...draft, specialty: e.target.value as Specialty })}
+                style={{ padding: 8, borderRadius: 4, border: '1px solid var(--line-strong)', background: 'var(--card)' }}
+              >
+                {SPECIALTIES.map((s) => (
+                  <option key={s} value={s}>
+                    {SPECIALTY_LABELS[s]}
+                  </option>
+                ))}
+              </select>
               <span className="label">Persona</span>
-              <select value={draft.nativePersona} onChange={(e) => setDraft({ ...draft, nativePersona: e.target.value })} style={{ padding: 8 }}>
+              <select
+                value={draft.nativePersona}
+                onChange={(e) => setDraft({ ...draft, nativePersona: e.target.value })}
+                style={{ padding: 8, borderRadius: 4, border: '1px solid var(--line-strong)', background: 'var(--card)' }}
+              >
                 <option value="downplayer">downplayer</option>
                 <option value="worrier">worrier</option>
                 <option value="storyteller">storyteller</option>
