@@ -12,6 +12,7 @@
     "stress": "tsx harness/run.ts",
     "validate": "tsx src/cli/validate.ts",
     "typecheck": "tsc --noEmit",
+    "hooks": "git config core.hooksPath scripts/git-hooks",
     "test": "vitest run",
     "dev:watch": "tsx watch --clear-screen=false src/server/main.ts",
     "build:api": "esbuild src/server/vercel-entry.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=api/index.js"

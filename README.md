@@ -38,7 +38,11 @@ Colleagues enter the team access code once per browser; the code is in `.access-
   as static files from `dist/`. Sessions and teacher-made cases live in Upstash Redis (`KV_*` variables).
 - Environment variables on Vercel: `OPENAI_API_KEY`, `APP_ACCESS_CODE`, `OPENAI_TEXT_MODEL`, plus the Redis ones.
   `node scripts/vercel-env.mjs` sets the first three from `.env` without printing them.
-- Redeploy after changes (PowerShell blocks npm's .ps1 launchers here, so call the CLI through node):
+- Code lives at https://github.com/IIICodeChrisIII/MedBot (private); team rules for agents are in `AGENTS.md`.
+- Deploys are automatic: on this laptop, git hooks deploy `main` whenever it reaches GitHub (a push from here, or
+  a pull of colleagues' commits). They check types and run the tests first; the log is `.git/vercel-deploy.log`.
+  Enable them once per clone with `npm run hooks`. To deploy by hand (PowerShell blocks npm's .ps1 launchers
+  here, so call the CLI through node):
 
 ```powershell
 node .\node_modules\vercel\dist\vc.js deploy --prod

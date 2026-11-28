@@ -1,0 +1,4 @@
+#!/bin/sh
+# Deploy main to Vercel production in the background once it is on GitHub (see scripts/auto-deploy.mjs).
+node scripts/auto-deploy.mjs pre-push || true
+exit 0
