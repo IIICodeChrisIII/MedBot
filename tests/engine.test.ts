@@ -218,6 +218,12 @@ describe('session (mock provider)', () => {
     const h = buildHistory(s.case, s.data);
     expect(h.sections[0]!.items[0]!.status).toBe('elicited');
   });
+  it('a first question cannot open two levels just because the model called it specific', () => {
+    const s = session();
+    expect(s.recall({ topic: 'smoking', specificity: 'specific', question: 'Do you smoke at all?' }).say).toEqual(['The odd one.']);
+    const s2 = session();
+    expect(s2.recall({ topic: 'smoking', specificity: 'general', question: 'How many cigarettes do you smoke a day?' }).say).toHaveLength(2);
+  });
   it('voice recall respects the same rules', () => {
     const s = session();
     expect(s.recall({ topic: 'worry', specificity: 'general', question: 'Anything worrying you?' }).status).toBe('not_yet');

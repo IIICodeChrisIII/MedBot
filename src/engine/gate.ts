@@ -105,6 +105,17 @@ function topicHits(fact: Fact, n: string): { any: boolean; specific: boolean } {
   return { any, specific };
 }
 
+/**
+ * Is this a specific follow-up? On the first question about a topic only the fact's own follow-up cues count
+ * ("how many a day?"), so a model that over-reads "Do you smoke at all?" cannot open two levels at once.
+ * Once the topic is open, the model's judgement or the cues decide.
+ */
+export function followupKind(fact: Fact, normText: string, currentLevel: number, modelSaysFollowup: boolean): 'topic' | 'followup' {
+  const cues = cueHit(fact, normText, currentLevel);
+  if (currentLevel === 0) return cues ? 'followup' : 'topic';
+  return cues || modelSaysFollowup ? 'followup' : 'topic';
+}
+
 export function cueHit(fact: Fact, n: string, currentLevel: number): boolean {
   // cues of the next locked level (or any deeper level if fully revealed)
   for (let i = Math.max(1, currentLevel); i < fact.levels.length; i++) {
@@ -228,10 +239,10 @@ export async function classifyTurn(llm: LLM, input: GateInput): Promise<{ result
     const nText = normalize(input.text);
     const asked = data.asked
       .filter((a) => (seen.has(a.factId) ? false : (seen.add(a.factId), true)))
-      // Deterministic boost: a question that contains the fact's follow-up cues is a follow-up, whatever the model said.
       .map((a) => {
         const f = input.case.facts.find((x) => x.id === a.factId);
-        return f && a.kind === 'topic' && cueHit(f, nText, input.levels[f.id] ?? 0) ? { ...a, kind: 'followup' as const } : a;
+        if (!f) return a;
+        return { ...a, kind: followupKind(f, nText, input.levels[f.id] ?? 0, a.kind === 'followup') };
       });
     return {
       result: {

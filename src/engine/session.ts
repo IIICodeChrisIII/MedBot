@@ -3,7 +3,7 @@ import { levelDepth, levelLabel } from './schema';
 import { compilePersona, type CompiledPersona } from './persona';
 import { applyTurn, initialTrust, moodFromTrust, EMOTION_TEXT, type TrustDelta, type TrustState, type TurnTags, type Emotion } from './trust';
 import { decide, volunteerCandidates, thresholds, type Ask, type Decision } from './disclosure';
-import { classifyTurn, cueHit } from './gate';
+import { classifyTurn, followupKind } from './gate';
 import { normalize } from './text';
 import { examRequests } from './exam';
 import { buildInstructions, patientReply, recallOutput, seedFor, type PatientContext, type RecallOutput, type TurnPlan } from './patient';
@@ -376,9 +376,7 @@ export class Session {
       out = recallOutput(this.case, null);
     } else {
       const cur = this.data.levels[fact.id] ?? 0;
-      // The realtime model's own "specific" judgement, or the fact's follow-up cues in the question.
-      const specific = args.specificity === 'specific' || cueHit(fact, normalize(args.question), cur);
-      const ask: Ask = { factId: fact.id, kind: specific ? 'followup' : 'topic' };
+      const ask: Ask = { factId: fact.id, kind: followupKind(fact, normalize(args.question), cur, args.specificity === 'specific') };
       const d = decide(fact, this.data.levels[fact.id] ?? 0, ask, this.data.trust.trust, { trustShift: this.persona.trustShift, chainTrustLevels: this.persona.chainTrustLevels });
       out = recallOutput(this.case, d);
       if (d.outcome === 'unlocked') this.reveal(fact.id, d.toLevel, 'recall');

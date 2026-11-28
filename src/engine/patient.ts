@@ -97,7 +97,7 @@ export function buildInstructions(ctx: PatientContext, mode: 'text' | 'voice'): 
       '- status "already_told": repeat or rephrase it briefly. Add nothing new.',
       '- status "vague" or "not_yet": stay vague or evasive in character; do not deny it and do not reveal more.',
       '- status "not_in_story": that is not true for you; answer briefly with no / not that you know of. Invent nothing.',
-      'While you look something up, you may first say a very short natural filler ("Hm.", "Well...", a small sigh). Never put any content in the filler.',
+      'Call recall silently, before you say anything. Never announce that you are thinking, remembering, checking or deciding what to share; just answer once you have it.',
       'For small talk (weather, the journey, your work in general) you can answer without recall, using harmless details only.',
       'If the student talks while you are speaking, stop and listen.',
       'If the student examines you (listens to your chest, takes your blood pressure...), cooperate briefly ("Go ahead.") and never describe or guess any results.',

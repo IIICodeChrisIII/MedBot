@@ -10,5 +10,5 @@ export const PROMPT_HISTORY: { version: string; date: string; change: string }[]
   { version: 'v3', date: '2026-11-28', change: 'From the first harness run: frightened only on blunt scares (not routine "ever had a heart attack?"), jargon blocks only when the question needs the word, stricter repeat/jargon/lock notes, tighter leak markers, ledger and judge accept "not remembering" and plain negatives.' },
   { version: 'v4', date: '2026-11-28', change: 'Jargon blocks only the topic that needs the word (the rest of a multi-part question is answered); ledger ignores negated "inventions".' },
   { version: 'v5', date: '2026-11-28', change: 'Examination on request: findings cards from the case file; the patient only cooperates ("Go ahead."), the gate ignores exam requests.' },
-  { version: 'v6', date: '2026-11-28', change: 'Follow-up cues in the question make a turn a follow-up whatever the model judged (text gate and voice recall). Voice: "What brings you in?" must recall main_problem.' },
+  { version: 'v6', date: '2026-11-28', change: 'Follow-up cues in the question make a turn a follow-up whatever the model judged (text gate and voice recall). Voice: "What brings you in?" must recall main_problem; recall silently (no preambles). A first question about a topic opens only one level unless it contains the fact's follow-up cues.' },
 ];
