@@ -69,8 +69,10 @@ node .\node_modules\vercel\dist\vc.js deploy --prod
 
 1. **Case vault + disclosure gate.** Each fact has levels (`says` in lay words). A gate classifies every student
    turn (topics + tags); deterministic rules decide which level unlocks. The patient model only ever sees
-   unlocked facts. In voice mode the realtime model must call `recall(topic, specificity)`, and our server
-   answers with only what is allowed.
+   unlocked facts. In voice mode the default is **fast answers (pre-recall)**: a live transcript (Deepgram) lets the
+   server run the same gate while the student is still talking, and the answer gets a "note for this turn" with only
+   what is allowed, so it needs no extra model pass. Without the live transcript the realtime model calls
+   `recall(topic, specificity)` and our server answers with only what is allowed.
 2. **Persona dials.** Anxiety, talkativeness, downplaying, health literacy, starting trust and humour compile
    into answer length, tone, jargon the patient does not understand, disclosure speed and a voice.
 3. **Trust and emotion.** Open question +6, closed +2, empathy +15, explaining why +8, ICE question +6,
@@ -142,6 +144,9 @@ npm run voice-bench -- --case all --model gpt-realtime-2.1
 Voice stress test without a browser: typed questions, spoken answers over the realtime model, first-audio latency
 and the ledger's checks on the transcripts (about $0.04 per patient on the mini model).
 
+Fast answers: `--flow prerecall` (add `--speak` to act like a student who is still talking). Gemini Live comparison
+(needs `GEMINI_API_KEY`): `npm run voice-bench-gemini -- --flow prerecall`.
+
 ```powershell
 node scripts/make-icons.mjs
 ```
@@ -175,4 +180,7 @@ Checks every case file against the schema.
 - Text (gate, patient, ledger, harness): `gpt-6-luna`, reasoning effort `none`, picked automatically from
   the models the key allows.
 - Voice: `gpt-realtime-2.1` (demo) or `gpt-realtime-2.1-mini` (rehearsal checkbox), WebRTC with ephemeral keys,
-  push-to-talk by default (optional hands-free semantic turn detection), `gpt-4o-mini-transcribe` for captions.
+  push-to-talk by default (optional hands-free semantic turn detection), `gpt-transcribe` for captions. With "fast face"
+  the voice comes over a WebSocket and goes straight into the face.
+- Live transcript for fast answers: Deepgram `nova-3` streaming (`DEEPGRAM_API_KEY`, role Member). The gate runs with
+  OpenAI priority processing (`OPENAI_GATE_PRIORITY`, on by default).

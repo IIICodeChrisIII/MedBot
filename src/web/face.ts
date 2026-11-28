@@ -41,8 +41,13 @@ export interface AvatarSink {
   attachSource(stream: MediaStream): void;
   /** A reply starts: forward its audio. */
   begin(): void;
-  /** The realtime server has sent the whole reply: forward the last bit, then end the sequence. */
-  finish(): void;
+  /**
+   * The patient's audio as 24 kHz 16-bit PCM in base64, straight from a WebSocket connection to the realtime model
+   * (no tap, no resampling). It arrives faster than it is spoken, so the face's lip-sync look-ahead fills at once.
+   */
+  pushPcm?(base64: string): void;
+  /** The realtime server has sent the whole reply: forward the last bit, then end the sequence (after `tailMs`). */
+  finish(tailMs?: number): void;
   /** The student cut in: stop talking now. */
   interrupt(): void;
   /** The patient's mood as a face cue (null = no cue). */
@@ -354,7 +359,16 @@ export class FaceClient implements AvatarSink {
     this.gate = true;
   }
 
-  finish() {
+  pushPcm(base64: string) {
+    if (!this.gate || !this.input || !base64) return;
+    try {
+      this.input.sendAudioChunk(base64);
+    } catch (e) {
+      this.cb.log(`face: audio send failed: ${(e as Error).message}`);
+    }
+  }
+
+  finish(tailMs = TAIL_MS) {
     if (!this.gate) return;
     if (this.tailTimer) clearTimeout(this.tailTimer);
     this.tailTimer = setTimeout(() => {
@@ -367,7 +381,7 @@ export class FaceClient implements AvatarSink {
       } catch {
         /* closed */
       }
-    }, TAIL_MS);
+    }, tailMs);
   }
 
   interrupt() {

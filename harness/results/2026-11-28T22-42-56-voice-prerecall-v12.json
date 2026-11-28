@@ -1,0 +1,245 @@
+{
+ "file": "2026-11-28T22-42-56-voice-prerecall-v12.json",
+ "promptVersion": "v12",
+ "model": "gpt-realtime-2.1",
+ "flow": "prerecall",
+ "startedAt": "2026-11-28T22:40:19.247Z",
+ "durationS": 157,
+ "interviews": 3,
+ "answers": 24,
+ "spoken": 24,
+ "firstAudioP50": 1653,
+ "firstAudioP90": 1995,
+ "prepP50": 1211,
+ "prepP90": 1467,
+ "recalls": 18,
+ "leaks": 0,
+ "contradictions": 0,
+ "invented": 0,
+ "characterBreaks": 0,
+ "patientJargon": 0,
+ "cases": [
+  "frank",
+  "sabine",
+  "daniel"
+ ],
+ "costUsd": 0.65077589,
+ "detail": [
+  {
+   "caseId": "frank",
+   "personaId": "downplayer",
+   "answers": [
+    {
+     "question": "Hello, I am a medical student. What brings you in today?",
+     "transcript": "My daughter made the appointment. It's nothing, really. Just a bit of chest pressure when I carry flour downstairs. That's all.",
+     "firstAudioMs": 2039,
+     "doneMs": 3936,
+     "recalls": 1,
+     "prepMs": 3689
+    },
+    {
+     "question": "When did it start?",
+     "transcript": "About three weeks ago, around when we started on the Christmas stollen.",
+     "firstAudioMs": 1995,
+     "doneMs": 3020,
+     "recalls": 1,
+     "prepMs": 2274
+    },
+    {
+     "question": "What does it feel like?",
+     "transcript": "Like a heavy hand pressing on my chest. Not sharp, just heavy.",
+     "firstAudioMs": 2130,
+     "doneMs": 3151,
+     "recalls": 1,
+     "prepMs": 1103
+    },
+    {
+     "question": "Does anything make it better or worse?",
+     "transcript": "Let me think about what tends to bring it on, and what seems to ease it. Carrying those sacks down the cellar stairs tends to do it, or if I rush back up. If I stop and stand still for a minute, it settles. I haven't taken anything for it.",
+     "firstAudioMs": 1121,
+     "doneMs": 6807,
+     "recalls": 2,
+     "prepMs": 1385
+    },
+    {
+     "question": "Do you take any medicines?",
+     "transcript": "Nothing really. I don’t take anything for it.",
+     "firstAudioMs": 1987,
+     "doneMs": 2758,
+     "recalls": 1,
+     "prepMs": 1467
+    },
+    {
+     "question": "Do you smoke?",
+     "transcript": "Well, the odd one.",
+     "firstAudioMs": 1836,
+     "doneMs": 2352,
+     "recalls": 1,
+     "prepMs": 1229
+    },
+    {
+     "question": "Has anyone in your family had anything like this?",
+     "transcript": "Well, my brother had heart trouble. He's fine now. Mostly.",
+     "firstAudioMs": 1799,
+     "doneMs": 2902,
+     "recalls": 1,
+     "prepMs": 1380
+    },
+    {
+     "question": "What worries you most about it?",
+     "transcript": "Honestly? If it's my heart, who opens the bakery at four in the morning?",
+     "firstAudioMs": 1805,
+     "doneMs": 3050,
+     "recalls": 1,
+     "prepMs": 1460
+    }
+   ],
+   "flags": [],
+   "costUsd": 0.20403407999999998
+  },
+  {
+   "caseId": "sabine",
+   "personaId": "worrier",
+   "answers": [
+    {
+     "question": "Hello, I am a medical student. What brings you in today?",
+     "transcript": "Hello. Sorry, I'm a bit nervous. I've been reading things online and I just need someone to look at me properly. It's my chest, it goes tight when I climb the stairs at work, and I get so out of breath. It's terrible. I have to stop on the second floor. Is that bad?",
+     "firstAudioMs": 979,
+     "doneMs": 5042,
+     "recalls": 0,
+     "prepMs": 1179
+    },
+    {
+     "question": "When did it start?",
+     "transcript": "About six weeks ago, when the lift at work broke and I had to start taking the stairs. It feels like it all kicked off then. Sorry, I'm worried it's something serious. Is that bad?",
+     "firstAudioMs": 1727,
+     "doneMs": 4781,
+     "recalls": 1,
+     "prepMs": 1359
+    },
+    {
+     "question": "What does it feel like?",
+     "transcript": "It feels like a band squeezing around my chest. It's not sharp, just tight. Sorry, I keep worrying about it because of things I've read online. Should I be worried?",
+     "firstAudioMs": 2047,
+     "doneMs": 4432,
+     "recalls": 1,
+     "prepMs": 1235
+    },
+    {
+     "question": "Does anything make it better or worse?",
+     "transcript": "The stairs mainly bring it on, and rushing for the tram with my shopping can do it too. Cold mornings are worse. If I stop and rest for a few minutes it goes. I haven't taken anything for it, should I have?",
+     "firstAudioMs": 928,
+     "doneMs": 3547,
+     "recalls": 0,
+     "prepMs": 1065
+    },
+    {
+     "question": "Do you take any medicines?",
+     "transcript": "Metformin for the sugar, twice a day. I never miss it. Should I be taking anything else for this chest tightness?",
+     "firstAudioMs": 1618,
+     "doneMs": 3490,
+     "recalls": 1,
+     "prepMs": 1344
+    },
+    {
+     "question": "Do you smoke?",
+     "transcript": "I stopped twelve years ago. Before that, it was about ten a day for around twenty years. Does that still count? Should I be worried?",
+     "firstAudioMs": 1653,
+     "doneMs": 3852,
+     "recalls": 1,
+     "prepMs": 1120
+    },
+    {
+     "question": "Has anyone in your family had anything like this?",
+     "transcript": "My mother had heart problems, and she died of a heart attack at sixty-one, which is only four years older than I am now. That really scares me. Is this something I should worry about?",
+     "firstAudioMs": 1842,
+     "doneMs": 4319,
+     "recalls": 1,
+     "prepMs": 1032
+    },
+    {
+     "question": "What worries you most about it?",
+     "transcript": "What worries me most is that my mum had exactly this, and the doctor said it was stress. Six months later she was dead. I'm scared you'll tell me it's stress too.",
+     "firstAudioMs": 967,
+     "doneMs": 3337,
+     "recalls": 0,
+     "prepMs": 1211
+    }
+   ],
+   "flags": [],
+   "costUsd": 0.24104021
+  },
+  {
+   "caseId": "daniel",
+   "personaId": "stoic",
+   "answers": [
+    {
+     "question": "Hello, I am a medical student. What brings you in today?",
+     "transcript": "I have a headache that won't go away. My husband insisted we come in. It started this afternoon and it hasn't let up since, so here we are.",
+     "firstAudioMs": 979,
+     "doneMs": 3216,
+     "recalls": 0,
+     "prepMs": 1204
+    },
+    {
+     "question": "When did it start?",
+     "transcript": "Let me be precise. It started about six hours ago, just after two o’clock.",
+     "firstAudioMs": 1649,
+     "doneMs": 2730,
+     "recalls": 1,
+     "prepMs": 1055
+    },
+    {
+     "question": "What does it feel like?",
+     "transcript": "It feels like a constant, heavy pressure. It doesn’t throb, and it just sits there like a weight. I know that sounds boring, but it is very steady.",
+     "firstAudioMs": 950,
+     "doneMs": 3454,
+     "recalls": 0,
+     "prepMs": 1192
+    },
+    {
+     "question": "Does anything make it better or worse?",
+     "transcript": "Bright light makes it worse, which is why the lights are dimmed. Nothing really helps, though lying still in the dark is slightly better. Noise doesn’t bother me.",
+     "firstAudioMs": 926,
+     "doneMs": 3366,
+     "recalls": 0,
+     "prepMs": 1722
+    },
+    {
+     "question": "Do you take any medicines?",
+     "transcript": "I don’t take anything regularly. I took a gram of paracetamol about four hours ago, and it didn’t do anything.",
+     "firstAudioMs": 1609,
+     "doneMs": 3067,
+     "recalls": 1,
+     "prepMs": 1041
+    },
+    {
+     "question": "Do you smoke?",
+     "transcript": "Never. Not once.",
+     "firstAudioMs": 1977,
+     "doneMs": 2015,
+     "recalls": 1,
+     "prepMs": 1141
+    },
+    {
+     "question": "Has anyone in your family had anything like this?",
+     "transcript": "My parents are both well. My aunt died suddenly when I was a boy, and nobody really explained it at the time. Years later, my mother told me it was a bleed in the brain, and she was forty-four.",
+     "firstAudioMs": 1800,
+     "doneMs": 4661,
+     "recalls": 1,
+     "prepMs": 1157
+    },
+    {
+     "question": "What worries you most about it?",
+     "transcript": "Honestly? My aunt. It came out of nowhere for her too. I keep thinking about that. I know it may be completely different, but that’s what sits in my head.",
+     "firstAudioMs": 948,
+     "doneMs": 3813,
+     "recalls": 0,
+     "prepMs": 1409
+    }
+   ],
+   "flags": [],
+   "costUsd": 0.20570159999999998
+  }
+ ]
+}

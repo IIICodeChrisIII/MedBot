@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { api, go, openBoardWindow, rememberSession, useSessionStream, fmtClock, type TurnView } from '../api';
 import { MoodFace, TopBar, latencyClass } from '../components';
-import { VoiceClient, pttWanted, setPttWanted, type LiveItem, type MicKind, type VoiceStatus } from '../voice';
+import { VoiceClient, pttWanted, setPttWanted, prerecallWanted, setPrerecallWanted, fastFaceWanted, setFastFaceWanted, subtitlesWanted, setSubtitlesWanted, type LiveItem, type MicKind, type VoiceStatus } from '../voice';
+import '../subtitles.css';
 import { faceWanted, setFaceWanted, type FaceState } from '../face';
 import { transcriptRows } from '../transcript';
 import { STATIONS } from '../../engine/station';
@@ -41,6 +42,11 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const [face, setFace] = useState<{ state: FaceState; detail?: string }>({ state: 'off' });
   const [clientNo, setClientNo] = useState(0);
   const [pace, setPace] = useState<{ wpm: number; fast: boolean } | null>(null);
+  // Speed and subtitles (voice options)
+  const [fastAnswers, setFastAnswers] = useState(prerecallWanted);
+  const [fastFace, setFastFace] = useState(fastFaceWanted);
+  const [subsOn, setSubsOn] = useState(subtitlesWanted);
+  const [subtitle, setSubtitle] = useState<string | null>(null);
   const voice = useRef<VoiceClient | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -73,6 +79,9 @@ export function Interview({ sessionId }: { sessionId: string }) {
   useEffect(() => localStorage.setItem('frank.mic', mic), [mic]);
   useEffect(() => setPttWanted(ptt), [ptt]);
   useEffect(() => setFaceWanted(faceOn), [faceOn]);
+  useEffect(() => setPrerecallWanted(fastAnswers), [fastAnswers]);
+  useEffect(() => setFastFaceWanted(fastFace), [fastFace]);
+  useEffect(() => setSubtitlesWanted(subsOn), [subsOn]);
   useEffect(() => {
     api
       .config()
@@ -100,7 +109,15 @@ export function Interview({ sessionId }: { sessionId: string }) {
     setLiveBase(turns.reduce((m, t) => Math.max(m, t.index + 1), 0));
     const client = new VoiceClient(
       sessionId,
-      { pushToTalk: ptt, eagerness: (localStorage.getItem('frank.eagerness') as 'low') ?? 'low', mic },
+      {
+        pushToTalk: ptt,
+        eagerness: (localStorage.getItem('frank.eagerness') as 'low') ?? 'low',
+        mic,
+        prerecall: fastAnswers,
+        // The WebSocket path only pays off with the face (its audio goes straight in); voice alone keeps WebRTC.
+        // (localStorage medbot.transport=ws forces it, for testing the player without spending face minutes.)
+        transport: (fastFace && faceOn && faceAvail) || localStorage.getItem('medbot.transport') === 'ws' ? 'ws' : 'webrtc',
+      },
       {
         status: (st, d) => {
           setVStatus(st);
@@ -113,6 +130,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
         log: (line) => setLogLines((l) => [...l.slice(-40), `${new Date().toLocaleTimeString()} ${line}`]),
         face: (state, detail) => setFace({ state, detail }),
         pace: (wpm, fast) => setPace({ wpm, fast }),
+        subtitle: setSubtitle,
       },
     );
     voice.current = client;
@@ -332,6 +350,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
             exam={latestExamRow?.exams?.length ? { key: latestExamRow.key, items: latestExamRow.exams } : null}
             onUnblock={() => void voice.current?.unblockFace()}
             onRetry={() => voice.current?.retryFace()}
+            subtitle={subsOn ? subtitle : null}
           />
         ) : (
           <>
@@ -475,6 +494,36 @@ export function Interview({ sessionId }: { sessionId: string }) {
                 face (uses avatar minutes)
               </label>
             ) : null}
+            <label title="The patient's facts are decided while you are still talking, so the answer starts sooner. Switch off to use the older look-up (reconnects).">
+              <input
+                type="checkbox"
+                checked={fastAnswers}
+                onChange={(e) => {
+                  setFastAnswers(e.target.checked);
+                  setConnectNo((n) => n + 1);
+                }}
+              />
+              fast answers
+            </label>
+            {faceAvail ? (
+              <label title="With the face on: the voice goes straight into the face instead of through the browser's audio, so the face starts talking sooner (reconnects).">
+                <input
+                  type="checkbox"
+                  checked={fastFace}
+                  onChange={(e) => {
+                    setFastFace(e.target.checked);
+                    setConnectNo((n) => n + 1);
+                  }}
+                />
+                fast face
+              </label>
+            ) : null}
+            {faceAvail ? (
+              <label title="Subtitles under the patient's face while they talk">
+                <input type="checkbox" checked={subsOn} onChange={(e) => setSubsOn(e.target.checked)} />
+                subtitles
+              </label>
+            ) : null}
             <button className="btn small ghost" onClick={() => setShowLog((x) => !x)}>
               {showLog ? 'hide log' : 'log'}
             </button>
@@ -604,6 +653,8 @@ function FaceStage(p: {
   exam: { key: string; items: NonNullable<TurnView['exams']> } | null;
   onUnblock: () => void;
   onRetry: () => void;
+  /** What the patient is saying now (null: no subtitle). */
+  subtitle?: string | null;
 }) {
   const [ratio, setRatio] = useState<number | null>(null);
   const [dismissedExam, setDismissedExam] = useState<string | null>(null);
@@ -649,6 +700,11 @@ function FaceStage(p: {
               Try the face again
             </button>
           ) : null}
+        </div>
+      ) : null}
+      {live && p.subtitle ? (
+        <div className="facesub" aria-hidden="true">
+          <span>{p.subtitle}</span>
         </div>
       ) : null}
       <span className={`facetag ${p.talking ? 'talking' : ''}`}>

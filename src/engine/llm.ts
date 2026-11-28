@@ -34,6 +34,11 @@ export interface StructuredRequest<T> {
   maxOutputTokens?: number;
   /** Per-request timeout (default 30 s). Long generations such as case drafting need more. */
   timeoutMs?: number;
+  /**
+   * OpenAI priority processing: same model and answer, served faster (measured for the gate: median 1.39 s to 0.77 s)
+   * at a higher price per token. Used where a person waits for the result (the gate before a voice answer).
+   */
+  priority?: boolean;
   mock: () => T;
 }
 
@@ -115,16 +120,24 @@ export class OpenAIProvider implements LLM {
     return e === undefined ? {} : { reasoning: { effort: e } };
   }
 
+  /** Priority processing refused once (model or account without it): stop asking for it. */
+  private noPriority = false;
+
   private async call(body: Record<string, unknown>, timeoutMs = 30_000): Promise<any> {
     await this.ready;
     const cands = effortCandidates(this.model);
     for (;;) {
+      const b = this.noPriority && 'service_tier' in body ? (({ service_tier: _t, ...rest }) => rest)(body) : body;
       try {
-        return await this.client.responses.create({ model: this.model, ...this.reasoningParam(), ...body }, { timeout: timeoutMs, maxRetries: timeoutMs > 30_000 ? 0 : 2 });
+        return await this.client.responses.create({ model: this.model, ...this.reasoningParam(), ...b }, { timeout: timeoutMs, maxRetries: timeoutMs > 30_000 ? 0 : 2 });
       } catch (err: any) {
         const msg = String(err?.message ?? err);
         if (err?.status === 400 && /reasoning|effort/i.test(msg) && this.effortIdx < cands.length - 1) {
           this.effortIdx += 1;
+          continue;
+        }
+        if (err?.status === 400 && /service_tier|priority/i.test(msg) && !this.noPriority && 'service_tier' in body) {
+          this.noPriority = true;
           continue;
         }
         throw err;
@@ -137,7 +150,9 @@ export class OpenAIProvider implements LLM {
     const inputTokens = u.input_tokens ?? 0;
     const cachedTokens = u.input_tokens_details?.cached_tokens ?? 0;
     const outputTokens = u.output_tokens ?? 0;
-    return { purpose, model: this.model, inputTokens, cachedTokens, outputTokens, costUsd: textCost(this.model, inputTokens, cachedTokens, outputTokens), ms: Date.now() - t0, mock: false };
+    // Priority processing costs more per token (estimate: twice the standard price).
+    const tier = /priority|fast/.test(String(res?.service_tier ?? '')) ? 2 : 1;
+    return { purpose, model: this.model, inputTokens, cachedTokens, outputTokens, costUsd: tier * textCost(this.model, inputTokens, cachedTokens, outputTokens), ms: Date.now() - t0, mock: false };
   }
 
   async structured<T>(req: StructuredRequest<T>): Promise<{ data: T; usage: Usage }> {
@@ -149,6 +164,7 @@ export class OpenAIProvider implements LLM {
       text: { format: zodTextFormat(req.schema as any, req.name) },
       max_output_tokens: req.maxOutputTokens ?? 1200,
       store: false,
+      ...(req.priority ? { service_tier: 'priority' } : {}),
     }, req.timeoutMs);
     const raw = outputText(res);
     let data: T;

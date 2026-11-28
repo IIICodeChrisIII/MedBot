@@ -8,12 +8,16 @@ export const REALTIME_MODELS = ['gpt-realtime-2.1', 'gpt-realtime-2.1-mini', 'gp
 export interface RealtimeOptions {
   eagerness?: 'low' | 'medium' | 'high' | 'auto';
   pushToTalk?: boolean;
+  /** Pre-recall: the browser makes each answer itself once the facts are decided (hands-free included). */
+  manualResponses?: boolean;
+  /** 'ws': the browser talks to OpenAI over a WebSocket (raw 24 kHz PCM both ways), 'webrtc' (default) otherwise. */
+  transport?: 'webrtc' | 'ws';
 }
 
 export function turnDetection(opts: RealtimeOptions) {
   if (opts.pushToTalk !== false) return null;
   const eagerness = opts.eagerness && ['low', 'medium', 'high', 'auto'].includes(opts.eagerness) ? opts.eagerness : 'low';
-  return { type: 'semantic_vad', eagerness, create_response: true, interrupt_response: true };
+  return { type: 'semantic_vad', eagerness, create_response: !opts.manualResponses, interrupt_response: true };
 }
 
 /** Supported OpenAI Realtime voices (see docs/openai-notes.md). */
@@ -74,6 +78,11 @@ export function transcriptionPrompt(s: Session): string {
   return `A medical student (often not a native English speaker) is taking a history from a patient called ${p.name} in a doctor's practice. The student asks short spoken questions about symptoms, pain, breathing, medicines, allergies, smoking, alcohol, family history, work, daily life and worries, and gives reassurance. Write exactly what is said, including hesitations such as um, uh and er.`;
 }
 
+/** Words the transcribers should expect: the patient's and family's names, then common history words. */
+export function transcriptionKeywords(s: Session, max = 40): string[] {
+  return [...caseNames(s), ...HISTORY_WORDS].slice(0, max);
+}
+
 /**
  * Input transcription. gpt-transcribe (current best) takes a prompt, keywords and languages; older models
  * (gpt-4o-*, whisper-1) take a prompt and a single language and reject keywords.
@@ -81,7 +90,7 @@ export function transcriptionPrompt(s: Session): string {
 export function transcriptionConfig(s: Session, model = process.env.OPENAI_TRANSCRIBE_MODEL?.trim() || 'gpt-transcribe') {
   const prompt = transcriptionPrompt(s);
   if (/^(gpt-4o|whisper)/.test(model)) return { model, prompt, language: 'en' };
-  return { model, prompt, languages: ['en'], keywords: [...caseNames(s), ...HISTORY_WORDS].slice(0, 40) };
+  return { model, prompt, languages: ['en'], keywords: transcriptionKeywords(s) };
 }
 
 export function realtimeSessionConfig(s: Session, model: string, opts: RealtimeOptions & { mic?: string }) {
@@ -100,9 +109,11 @@ export function realtimeSessionConfig(s: Session, model: string, opts: RealtimeO
       input: {
         transcription: transcriptionConfig(s),
         noise_reduction: noiseReduction(opts.mic),
-        turn_detection: turnDetection(opts),
+        turn_detection: turnDetection({ ...opts, manualResponses: opts.manualResponses ?? s.data.voiceFlow === 'prerecall' }),
+        // WebRTC negotiates the format itself; a WebSocket carries raw PCM (the face service takes the same 24 kHz).
+        ...(opts.transport === 'ws' ? { format: { type: 'audio/pcm', rate: 24000 } } : {}),
       },
-      output: { voice: voiceFor(s), speed: s.persona.voice.speed },
+      output: { voice: voiceFor(s), speed: s.persona.voice.speed, ...(opts.transport === 'ws' ? { format: { type: 'audio/pcm', rate: 24000 } } : {}) },
     },
     tools: [recallToolDefinition(s.case)],
     tool_choice: 'auto',

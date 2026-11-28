@@ -99,7 +99,39 @@ export function deliveryCues(ctx: PatientContext): string[] {
   ];
 }
 
-export function buildInstructions(ctx: PatientContext, mode: 'text' | 'voice'): string {
+/**
+ * How the voice patient gets its facts. 'recall': it calls the recall tool before answering (a second model pass per
+ * answer). 'prerecall': our server decides before the answer, with the same gate and rules as text mode, and the
+ * browser hands the patient that decision as a NOTE FOR THIS TURN; recall stays as a backup for topics the note misses.
+ */
+export type VoiceFlow = 'recall' | 'prerecall';
+
+function recallSection(): string[] {
+  return [
+    'HOW YOU REMEMBER YOUR OWN STORY',
+    'You know nothing about your own symptoms, health history, medicines, habits, family or worries except what is listed above or what the recall tool returns.',
+    'Before you answer ANY question about those things, call the recall tool first (topic, how specific the question is, and the question). Then answer in your own words using only what it returned:',
+    '- "What brings you in?" and similar questions are about main_problem: call recall for it. Your opening line does not answer it.',
+    '- Always answer the question the student actually asked; use the parts of what recall returns that answer it. Never recite things they did not ask about.',
+    '- status "new": work it into your answer in your own words and style, keeping every fact exactly (numbers, names, times).',
+    '- status "already_told": repeat or rephrase it briefly. Add nothing new.',
+    '- status "vague" or "not_yet": stay vague, brush it off or change the subject in your own words. Never say you are "not ready" or talk about what you will share; do not deny it and do not reveal more.',
+    '- status "not_in_story": that is not true for you; answer briefly with no / not that you know of. Invent nothing.',
+    'Call recall silently, before you say anything. Never announce that you are thinking, remembering, checking or deciding what to share; just answer once you have it.',
+  ];
+}
+
+function prerecallSection(): string[] {
+  return [
+    'HOW YOU REMEMBER YOUR OWN STORY',
+    'You know nothing about your own symptoms, health history, medicines, habits, family or worries except what is listed above or what the NOTE FOR THIS TURN gives you.',
+    'Before each answer you get a private NOTE FOR THIS TURN. It already holds everything you may say about this question: follow it and answer in your own words, keeping every fact exactly (numbers, names, times). Never mention the note.',
+    'Only if the student clearly asks about a part of your own health or life that the note does not mention at all, call the recall tool for that topic first, silently, and use only what it returns (status "new": say it; "already_told": repeat briefly; "vague" or "not_yet": stay vague; "not_in_story": no / not that you know of).',
+    'Never announce that you are thinking, remembering, checking or deciding what to share.',
+  ];
+}
+
+export function buildInstructions(ctx: PatientContext, mode: 'text' | 'voice', flow: VoiceFlow = 'recall'): string {
   const c = ctx.case;
   const p = c.profile;
   const per = ctx.persona;
@@ -134,16 +166,7 @@ export function buildInstructions(ctx: PatientContext, mode: 'text' | 'voice'): 
   if (mode === 'voice') {
     lines.push(...deliveryCues(ctx), '');
     lines.push(
-      'HOW YOU REMEMBER YOUR OWN STORY',
-      'You know nothing about your own symptoms, health history, medicines, habits, family or worries except what is listed above or what the recall tool returns.',
-      'Before you answer ANY question about those things, call the recall tool first (topic, how specific the question is, and the question). Then answer in your own words using only what it returned:',
-      '- "What brings you in?" and similar questions are about main_problem: call recall for it. Your opening line does not answer it.',
-      '- Always answer the question the student actually asked; use the parts of what recall returns that answer it. Never recite things they did not ask about.',
-      '- status "new": work it into your answer in your own words and style, keeping every fact exactly (numbers, names, times).',
-      '- status "already_told": repeat or rephrase it briefly. Add nothing new.',
-      '- status "vague" or "not_yet": stay vague, brush it off or change the subject in your own words. Never say you are "not ready" or talk about what you will share; do not deny it and do not reveal more.',
-      '- status "not_in_story": that is not true for you; answer briefly with no / not that you know of. Invent nothing.',
-      'Call recall silently, before you say anything. Never announce that you are thinking, remembering, checking or deciding what to share; just answer once you have it.',
+      ...(flow === 'prerecall' ? prerecallSection() : recallSection()),
       'Never talk about waiting, loading, "your side", a system, or something "coming through" or "being ready". If you have nothing to go on yet, say nothing, or at most a short "Hm." and then answer.',
       'For small talk (weather, the journey, your work in general) you can answer without recall, using harmless details only.',
       'If the student talks while you are speaking, stop and listen.',

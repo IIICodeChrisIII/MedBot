@@ -3,10 +3,10 @@ import { isKeyFact, levelDepth, levelLabel } from './schema';
 import { compilePersona, type CompiledPersona } from './persona';
 import { applyTurn, initialTrust, moodFromTrust, EMOTION_TEXT, type TrustDelta, type TrustState, type TurnTags, type Emotion } from './trust';
 import { decide, volunteerCandidates, thresholds, type Ask, type Decision } from './disclosure';
-import { classifyTurn, followupKind } from './gate';
+import { classifyTurn, followupKind, mockAsked, type GateResult } from './gate';
 import { normalize } from './text';
 import { examRequests } from './exam';
-import { buildInstructions, paceSection, patientReply, recallOutput, seedFor, type PatientContext, type RecallOutput, type TurnPlan } from './patient';
+import { buildInstructions, paceSection, patientReply, planNote, recallOutput, seedFor, type PatientContext, type RecallOutput, type TurnPlan, type VoiceFlow } from './patient';
 import { checkUtterance, type Flag, type LedgerEntry } from './ledger';
 import type { LLM, Msg, Usage } from './llm';
 import { PROMPT_VERSION } from './version';
@@ -105,7 +105,25 @@ export interface SessionData {
   viva?: Viva;
   /** Voice mode: how often the patient has been told to react to the student's pace (capped). */
   paceNotes?: number;
+  /** Voice mode: how the patient gets its facts (see VoiceFlow). Missing = 'recall'. */
+  voiceFlow?: VoiceFlow;
 }
+
+/** Voice pre-recall: what the patient may say for one question, decided before the answer. */
+export interface VoicePrep {
+  turn: StudentTurn;
+  plan: TurnPlan;
+  /** The NOTE FOR THIS TURN handed to the realtime model (the text-mode note, plus the pace remark if any). */
+  note: string;
+  /** 'none' when the answer must not touch the story at all (jargon only, role-break attempt, examination only). */
+  toolChoice: 'auto' | 'none';
+  /** The gate result came from a guess made while the student was still talking. */
+  reused: boolean;
+  /** How long this call waited for the gate. */
+  gateMs: number;
+}
+
+type Classified = { result: GateResult; usage?: Usage };
 
 export interface SessionOptions {
   id: string;
@@ -132,6 +150,8 @@ export class Session {
   llm: LLM;
   private clock: () => number;
   private listeners = new Set<(s: Session) => void>();
+  /** Voice pre-recall: gate results for partial transcripts, made while the student is still talking. */
+  private spec = new Map<string, { words: string[]; p: Promise<Classified> }>();
 
   constructor(opts: SessionOptions, data?: SessionData) {
     this.case = opts.case;
@@ -265,7 +285,7 @@ export class Session {
   }
 
   instructions(mode: Mode = this.data.mode): string {
-    return buildInstructions(this.ctx(), mode);
+    return buildInstructions(this.ctx(), mode, this.data.voiceFlow ?? 'recall');
   }
 
   history(): Msg[] {
@@ -302,20 +322,12 @@ export class Session {
    * Classify a student turn and update trust and emotion. In text mode (unlock=true) also run the disclosure
    * rules and unlock facts; in voice mode the realtime model unlocks facts through recall().
    */
-  async processStudent(text: string, opts: { interruption?: boolean; unlock: boolean; t?: number; delivery?: DeliveryInput }): Promise<{ turn: StudentTurn; plan: TurnPlan }> {
+  async processStudent(text: string, opts: { interruption?: boolean; unlock: boolean; t?: number; delivery?: DeliveryInput; classified?: Classified }): Promise<{ turn: StudentTurn; plan: TurnPlan }> {
     const t = opts.t ?? this.now();
     const index = this.data.studentTurns;
-    const recent = this.data.turns.slice(-6).map((x) => ({ role: x.role, text: x.text }));
-    const { result, usage } = await classifyTurn(this.llm, {
-      case: this.case,
-      levels: this.data.levels,
-      text,
-      recent,
-      lastFactIds: this.data.lastFactIds,
-      healthLiteracy: this.persona.healthLiteracy,
-      patientSoFar: this.patientSoFar(),
-    });
-    this.addUsage(usage);
+    // A classification made earlier (voice pre-recall) has already been counted in the usage.
+    const { result, usage } = opts.classified ?? (await this.runGate(text));
+    if (!opts.classified) this.addUsage(usage);
     if (result.error) this.err(`gate fallback: ${result.error}`);
 
     const exams = examRequests(this.case, text);
@@ -395,6 +407,101 @@ export class Session {
     return { turn, plan: { decisions, volunteered, tags, jargonBlocked, exams: turn.exams } };
   }
 
+  private runGate(text: string): Promise<Classified> {
+    return classifyTurn(this.llm, {
+      case: this.case,
+      levels: this.data.levels,
+      text,
+      recent: this.data.turns.slice(-6).map((x) => ({ role: x.role, text: x.text })),
+      lastFactIds: this.data.lastFactIds,
+      healthLiteracy: this.persona.healthLiteracy,
+      patientSoFar: this.patientSoFar(),
+    });
+  }
+
+  /** Same question (ignoring case, punctuation and spacing) at the same point of the interview. */
+  private specKey(text: string): string {
+    return `${this.data.studentTurns}|${normalize(text).trim()}`;
+  }
+
+  /** Classify once per distinct text; the cost is counted when the call comes back. */
+  private classifyCached(text: string): Promise<Classified> {
+    const key = this.specKey(text);
+    let e = this.spec.get(key);
+    if (!e) {
+      const p = this.runGate(text).then((r) => {
+        this.addUsage(r.usage);
+        return r;
+      });
+      if (this.spec.size > 24) this.spec.clear();
+      e = { words: normalize(text).trim().split(' '), p };
+      this.spec.set(key, e);
+    }
+    return e.p;
+  }
+
+  /**
+   * A guess made while the student was talking that fits the whole question: the same words, or the same words minus
+   * at most two at the end that add no topic of the story ("Do you smoke" for "Do you smoke at all?"). Never when the
+   * missing words name a relative ("... your father?") or a topic the shorter text does not have.
+   */
+  private earlierGuess(text: string): Promise<Classified> | null {
+    const exact = this.spec.get(this.specKey(text));
+    if (exact) return exact.p;
+    const full = normalize(text).trim().split(' ');
+    const prefix = `${this.data.studentTurns}|`;
+    let best: { words: string[]; p: Promise<Classified> } | null = null;
+    for (const [key, e] of this.spec) {
+      const n = e.words.length;
+      if (!key.startsWith(prefix) || n < 3 || n >= full.length || full.length - n > 2) continue;
+      if (!e.words.every((w, i) => w === full[i])) continue;
+      if (!this.tailAddsNothing(e.words.join(' '), full.join(' '), full.slice(n).join(' '))) continue;
+      if (!best || n > best.words.length) best = e;
+    }
+    return best?.p ?? null;
+  }
+
+  private tailAddsNothing(partial: string, full: string, tail: string): boolean {
+    if (/\b(father|mother|dad|mum|mom|parents?|brother|sister|siblings?|son|daughter|children|kids?|wife|husband|partner|family|grand\w*|aunt|uncle|cousin|relatives?)\b/.test(tail)) return false;
+    const topics = (t: string) => new Set(mockAsked({ case: this.case, levels: this.data.levels, text: t, recent: [], lastFactIds: this.data.lastFactIds, healthLiteracy: this.persona.healthLiteracy, patientSoFar: '' }).map((a) => `${a.factId}:${a.kind}`));
+    const have = topics(partial);
+    return [...topics(full)].every((k) => have.has(k));
+  }
+
+  /**
+   * Voice pre-recall, while the student is still talking: classify the transcript so far, so the gate's answer is
+   * often ready when they stop. Changes nothing in the session (no unlock, no trust).
+   */
+  speculate(text: string): void {
+    if (normalize(text).trim().split(' ').length < 2) return;
+    void this.classifyCached(text).catch(() => undefined);
+  }
+
+  /**
+   * Voice pre-recall, on the final transcript: the whole student turn exactly as in text mode (gate, trust, disclosure,
+   * volunteering), and the note that tells the realtime model what it may say. The answer then needs no recall call.
+   */
+  async prepareVoiceTurn(text: string, opts: { interruption?: boolean; delivery?: DeliveryInput; t?: number } = {}): Promise<VoicePrep> {
+    if (this.data.status !== 'active') throw new Error('session has ended');
+    const guess = this.earlierGuess(text);
+    const reused = !!guess;
+    const t0 = this.clock();
+    const classified = await (guess ?? this.classifyCached(text));
+    const gateMs = this.clock() - t0;
+    this.spec.clear();
+    const { turn, plan } = await this.processStudent(text, { interruption: opts.interruption, unlock: true, t: opts.t, delivery: opts.delivery, classified });
+    const pace = turn.tags.rushed && turn.delivery?.wpm ? paceSection(this.persona, { wpm: turn.delivery.wpm, nth: this.data.paceNotes ?? 1 }) : null;
+    // Seen in the bench: "That's the only regular medicine I'm on" shut the door on a deeper level not yet asked for.
+    const noClosing = plan.decisions.length > 0 ? "- When you tell something, never add that it is all, the only one, or that there is nothing else: answer just what was asked." : null;
+    const note = [[planNote(this.ctx(), plan), noClosing].filter(Boolean).join('\n'), pace].filter(Boolean).join('\n\n');
+    // The note covers the question whenever the gate found a topic (or the answer must stay off the story): no recall
+    // then, which is the point (the model otherwise often calls it anyway). Only when the gate found nothing may the
+    // realtime model still look a topic up.
+    const covered = plan.decisions.length > 0 || plan.volunteered.length > 0;
+    const toolChoice = covered || plan.tags.manipulation || plan.jargonBlocked.length > 0 || (plan.exams?.length ?? 0) > 0 ? 'none' : 'auto';
+    return { turn, plan, note, toolChoice, reused, gateMs };
+  }
+
   /** Text mode: one full exchange. */
   async studentTurn(text: string, opts: { interruption?: boolean; awaitLedger?: boolean } = {}): Promise<{ student: StudentTurn; patient: PatientTurn; ledger: Promise<void> }> {
     if (this.data.status !== 'active') throw new Error('session has ended');
@@ -467,13 +574,20 @@ export class Session {
 
   /** Voice mode: a completed patient transcript. Runs the ledger. */
   async voicePatient(text: string, opts: { latencyMs?: number; interrupted?: boolean }): Promise<PatientTurn> {
+    const { turn, ledger } = this.recordVoicePatient(text, opts);
+    await ledger;
+    return turn;
+  }
+
+  /** Voice mode: record a patient transcript now; its ledger check runs in the background (the returned promise). */
+  recordVoicePatient(text: string, opts: { latencyMs?: number; interrupted?: boolean }): { turn: PatientTurn; ledger: Promise<void> } {
     const lastStudent = [...this.data.turns].reverse().find((t) => t.role === 'student');
-    const since = this.data.reveals.filter((r) => r.via === 'recall' && (!lastStudent || r.t >= lastStudent.t - 15000));
+    // Facts opened for the last question: by recall, or by the pre-recall decision (asked / volunteered).
+    const since = this.data.reveals.filter((r) => r.via !== 'leak' && (!lastStudent || r.t >= lastStudent.t - 15000));
     const already = new Set(this.data.turns.flatMap((t) => (t.role === 'patient' ? t.revealed.map((r) => `${r.factId}:${r.level}`) : [])));
     const revealed = since.filter((r) => !already.has(`${r.factId}:${r.level}`)).map((r) => ({ factId: r.factId, level: r.level }));
     const p = this.recordPatient(text, { latencyMs: opts.latencyMs, source: 'realtime', interrupted: opts.interrupted, revealed });
-    await this.runLedger(p);
-    return p;
+    return { turn: p, ledger: this.runLedger(p) };
   }
 
   // ------------------------------------------------------------ peer roleplay (a human plays the patient)

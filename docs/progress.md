@@ -256,6 +256,39 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   more than was asked, medical jargon, character breaks. Every table that was below (full metrics, personality,
   voice, trick questions, leaks by prompt version, student styles) is shown only in debug mode.
 
+### Sun 29 Nov night: faster voice answers, faster face, subtitles
+- **Fast answers (pre-recall, on by default)**: the student's words are transcribed live (Deepgram Nova-3 streaming,
+  `src/web/stt.ts`) while they talk; the server classifies the question early with the text-mode gate
+  (`POST /sessions/:id/voice/prepare`, `Session.speculate` / `prepareVoiceTurn`). When they stop, the whole student turn
+  runs exactly as in text mode (trust, disclosure, volunteering) and the realtime model gets a NOTE FOR THIS TURN with
+  only what it may say, so it needs no recall call (one model pass less). Recall stays as a backup when the gate found
+  no topic. Trust and the face's mood cue now apply to the answer of the same question (before: one turn late).
+  Prompts **v12**.
+- **Bench** (`npm run voice-bench -- --model gpt-realtime-2.1 --flow prerecall --speak`, 3 patients, 24 answers):
+  first audio median **948 ms** (recall path today: **1790 ms**), 0 recall calls; counting the gate time left after the
+  student stops (early guess ready for 11 of 24 questions), median **1.53 s**, p90 1.86 s (today 1.79 / 2.23 s).
+  0 leaks, 0 invented, 0 character breaks. One borderline contradiction ("that's the only medicine I'm on", hiding a
+  stopped statin) led to a voice-only note line: never say "that's all / the only one". **Re-run after that fix**:
+  first audio median **910 ms** (p90 1.06 s), after the student stops **1.53 s** (p90 1.83 s), 0 recall calls,
+  **0 leaks, 0 contradictions, 0 invented, 0 breaks** ($0.49). 96 voice answers on v12 so far, 0 leaks.
+- **Gate with OpenAI priority processing** (`OPENAI_GATE_PRIORITY`, on by default): same model and prompt, median
+  1.39 s → 0.77 s. Text mode gets faster too. Cost estimate counts priority calls at twice the price.
+- **Fast face** (voice option, off by default): the realtime voice comes over a WebSocket as raw 24 kHz PCM and goes
+  straight into Anam (no browser re-recording, no resampling); it arrives faster than it is spoken, so the face's
+  lip-sync look-ahead should fill at once. Without the face, `src/web/player.ts` plays it and reports the same moments
+  as WebRTC (exact "heard" time on barge-in). Tested without the face (typed questions, barge-in). **Not yet tested
+  with the face** (needs face minutes and a human OK): if the face does not start speaking, its reply is replayed
+  through the player and the face is switched off, as before.
+- **Subtitles under the face** (voice option "subtitles", on): the current sentence, about as far as the voice has got.
+- Voice options now also have "fast answers" and "fast face"; changing them reconnects the voice.
+- `npm run voice-bench-gemini` (Gemini Live comparison, raw WebSocket): written, **not run** (needs `GEMINI_API_KEY`).
+- Not done (on purpose): the server-side voice worker (LiveKit + Anam plugin) from the plan; it needs LiveKit keys and an
+  always-on host, not Vercel.
+- **Needs a human**: the Deepgram key in `.env` works but cannot make browser tokens ("Insufficient permissions"):
+  create a key with the **Member** role in the Deepgram console and replace `DEEPGRAM_API_KEY`. Until then, voice uses
+  the usual look-up (or the browser's own recognition with localStorage `medbot.browserStt = 1`). Then
+  `node scripts/vercel-env.mjs` for the hosted version.
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 

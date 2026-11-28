@@ -233,6 +233,8 @@ export async function classifyTurn(llm: LLM, input: GateInput): Promise<{ result
       schema: gateSchema(ids),
       name: 'gate',
       maxOutputTokens: 400,
+      // Someone is waiting for every gate call (a text answer, or a voice answer in pre-recall): serve it fast.
+      priority: process.env.OPENAI_GATE_PRIORITY !== '0',
       mock: () => {
         throw new Error('unused');
       },

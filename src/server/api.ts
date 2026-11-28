@@ -11,7 +11,8 @@ import { buildReport, polishNotes, type Report } from '../engine/feedback';
 import { buildHistory } from '../engine/history';
 import { PROMPT_VERSION } from '../engine/version';
 import { recallToolDefinition } from '../engine/patient';
-import { realtimeSessionConfig, mintClientSecret, REALTIME_MODELS, voiceFor, pickVoice } from './realtime';
+import { realtimeSessionConfig, mintClientSecret, REALTIME_MODELS, voiceFor, pickVoice, transcriptionKeywords } from './realtime';
+import { mintDeepgramToken, sttKeyterms, STT_MODEL } from './stt';
 import { draftCase, validateCaseJson } from '../engine/casegen';
 import { nextMove, type Style } from '../../harness/students';
 import { createStore, HOSTED } from './store';
@@ -67,6 +68,8 @@ export async function createApi() {
   const defaultRealtime = process.env.OPENAI_REALTIME_MODEL?.trim() || 'gpt-realtime-2.1';
   // The patient's face (Anam, see avatar.ts): only with a key, and only on top of voice mode.
   const anamKey = process.env.ANAM_API_KEY?.trim();
+  // Live transcript while the student talks (fast answers). Without it, voice uses the usual recall look-up.
+  const deepgramKey = process.env.DEEPGRAM_API_KEY?.trim();
   const anamModel = process.env.ANAM_AVATAR_MODEL?.trim() || 'cara-4.1-express';
   const sessions = new Map<string, Session>();
   const reports = new Map<string, Report>();
@@ -197,7 +200,7 @@ export async function createApi() {
     b.n += 1;
     return b.n > max;
   }
-  const EXPENSIVE = /^\/(sessions(\/[^/]+\/(student|reflect|hint|voice\/(student|patient)))?|realtime\/token|avatar\/token|casegen(\/weakspots)?|cases\/[^/]+\/quicktest)$/;
+  const EXPENSIVE = /^\/(sessions(\/[^/]+\/(student|reflect|hint|voice\/(student|patient|prepare)))?|realtime\/token|avatar\/token|stt\/token|casegen(\/weakspots)?|cases\/[^/]+\/quicktest)$/;
   router.use(async (req, res, next) => {
     if (req.method !== 'POST' || !EXPENSIVE.test(req.path)) return next();
     const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? 'local').split(',')[0]!.trim();
@@ -220,6 +223,7 @@ export async function createApi() {
       provider: { kind: realLLM.kind, model: realLLM.model },
       realtime: { available: !!apiKey, defaultModel: defaultRealtime, models: REALTIME_MODELS },
       avatar: { available: !!apiKey && !!anamKey },
+      stt: { available: !!deepgramKey, provider: deepgramKey ? 'deepgram' : null },
       specialties: SPECIALTIES.map((id) => ({ id, label: SPECIALTY_LABELS[id] })),
       defaultPresetId: defaultPresetId(reg),
       promptVersion: PROMPT_VERSION,
@@ -492,8 +496,12 @@ export async function createApi() {
     if (!s) return void res.status(404).json({ error: 'unknown session' });
     if (!apiKey) return void res.status(400).json({ error: 'No OPENAI_API_KEY in .env: voice mode needs the key. Use text mode.' });
     const model = s.data.provider.realtimeModel ?? defaultRealtime;
+    // Pre-recall: the facts are decided before each answer (see /voice/prepare), so the instructions change with it.
+    s.data.voiceFlow = req.body?.prerecall ? 'prerecall' : 'recall';
+    const transport = req.body?.transport === 'ws' ? 'ws' : 'webrtc';
     try {
-      const cfg = realtimeSessionConfig(s, model, { eagerness: req.body?.eagerness, pushToTalk: req.body?.pushToTalk !== false, mic: req.body?.mic });
+      const cfg = realtimeSessionConfig(s, model, { eagerness: req.body?.eagerness, pushToTalk: req.body?.pushToTalk !== false, mic: req.body?.mic, transport });
+      void afterResponse(persist(s));
       const secret = await mintClientSecret(apiKey, cfg);
       const audio = (secret.sessionConfig.audio ?? {}) as { input?: { transcription?: unknown }; output?: { speed?: number } };
       res.json({
@@ -506,6 +514,19 @@ export async function createApi() {
         transcription: audio.input?.transcription ?? null,
         speed: audio.output?.speed ?? 1,
       });
+    } catch (e) {
+      res.status(502).json({ error: (e as Error).message });
+    }
+  });
+
+  /** A short-lived Deepgram token for the student's live transcript (the key itself never leaves the server). */
+  router.post('/stt/token', async (req, res) => {
+    const s = await load(String(req.body?.sessionId));
+    if (!s) return void res.status(404).json({ error: 'unknown session' });
+    if (!deepgramKey) return void res.status(400).json({ error: 'No DEEPGRAM_API_KEY in .env: voice uses the usual look-up.' });
+    try {
+      const tok = await mintDeepgramToken(deepgramKey);
+      res.json({ token: tok.token, expiresIn: tok.expiresIn, model: STT_MODEL, keyterms: sttKeyterms(transcriptionKeywords(s, 60)) });
     } catch (e) {
       res.status(502).json({ error: (e as Error).message });
     }
@@ -540,6 +561,63 @@ export async function createApi() {
     const out = s.recall({ topic: String(b.topic ?? 'other'), specificity: String(b.specificity ?? 'general'), question: String(b.question ?? '') });
     await persist(s);
     res.json(out);
+  });
+
+  /**
+   * Voice pre-recall. While the student talks (final: false) the transcript so far is classified in advance. On the
+   * final transcript the whole student turn runs as in text mode and the answer's note comes back. Patient answers the
+   * browser has not saved yet come along first, so the transcript keeps its order; their ledger checks run after the
+   * response.
+   */
+  router.post('/sessions/:id/voice/prepare', async (req, res) => {
+    const s = await need(req, res);
+    if (!s) return;
+    const b = req.body ?? {};
+    const text = String(b.text ?? '').trim();
+    if (!b.final) {
+      if (text && s.data.status === 'active') s.speculate(text);
+      return void res.json({ ok: true });
+    }
+    if (!text) return void res.status(400).json({ error: 'empty question' });
+    if (s.data.status !== 'active') return void res.status(409).json({ error: 'session has ended' });
+    s.data.voiceFlow = 'prerecall';
+    const ledgers: Promise<void>[] = [];
+    const patientIndexes: (number | null)[] = [];
+    for (const p of Array.isArray(b.patients) ? b.patients : []) {
+      const pt = String(p?.text ?? '').trim();
+      if (!pt) {
+        patientIndexes.push(null);
+        continue;
+      }
+      const { turn, ledger } = s.recordVoicePatient(pt, { latencyMs: typeof p.latencyMs === 'number' ? p.latencyMs : undefined, interrupted: !!p.interrupted });
+      patientIndexes.push(turn.index);
+      ledgers.push(ledger);
+    }
+    const dv = b.delivery;
+    const delivery = dv && typeof dv === 'object' ? { speechMs: Number(dv.speechMs), gapMs: dv.gapMs == null ? undefined : Number(dv.gapMs) } : undefined;
+    try {
+      const prep = await s.prepareVoiceTurn(text, { interruption: !!b.interruption, delivery });
+      const turn = prep.turn;
+      await persist(s);
+      res.json({
+        note: prep.note,
+        toolChoice: prep.toolChoice,
+        instructions: s.instructions('voice'),
+        index: turn.index,
+        patientIndexes,
+        trust: turn.trustAfter,
+        emotion: turn.emotion,
+        avatarCue: EMOTION_CUES[turn.emotion],
+        delivery: turn.delivery ?? null,
+        gateMs: prep.gateMs,
+        reused: prep.reused,
+        decisions: prep.plan.decisions.map((d) => `${d.factId}:${d.outcome}`),
+        volunteered: prep.plan.volunteered.map((v) => v.factId),
+      });
+    } catch (e) {
+      res.status(500).json({ error: (e as Error).message });
+    }
+    if (ledgers.length) void afterResponse(Promise.all(ledgers).then(() => persist(s)));
   });
 
   router.post('/sessions/:id/voice/student', async (req, res) => {

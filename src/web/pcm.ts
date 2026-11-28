@@ -92,6 +92,84 @@ export function int16ToBytes(samples: Int16Array): Uint8Array {
   return out;
 }
 
+/** Base64 of raw bytes (what JSON audio events carry). */
+export function bytesToBase64(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** 16-bit little-endian PCM samples from base64. */
+export function base64ToInt16(b64: string): Int16Array {
+  const bin = atob(b64);
+  const n = bin.length >> 1;
+  const out = new Int16Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8);
+    out[i] = v >= 0x8000 ? v - 0x10000 : v;
+  }
+  return out;
+}
+
+/** Copies the input to the main thread in blocks of about 20 ms. */
+export const TAP_WORKLET = `
+class MedbotTap extends AudioWorkletProcessor {
+  constructor() { super(); this.buf = new Float32Array(1024); this.n = 0; }
+  process(inputs) {
+    const ch = inputs[0] && inputs[0][0];
+    if (ch) {
+      for (let i = 0; i < ch.length; i++) {
+        this.buf[this.n++] = ch[i];
+        if (this.n === this.buf.length) { this.port.postMessage(this.buf.slice(0)); this.n = 0; }
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('medbot-tap', MedbotTap);
+`;
+
+const tapModules = new WeakMap<BaseAudioContext, Promise<void>>();
+
+/**
+ * Taps a stream's audio: `onBlock` gets float blocks at the context's rate. Silent output (the tap must reach the
+ * destination to run). Falls back to the deprecated ScriptProcessor where AudioWorklet is unavailable.
+ */
+export async function tapStream(ctx: AudioContext, stream: MediaStream, onBlock: (block: Float32Array, rate: number) => void): Promise<() => void> {
+  const src = ctx.createMediaStreamSource(stream);
+  const mute = ctx.createGain();
+  mute.gain.value = 0;
+  mute.connect(ctx.destination);
+  try {
+    let mod = tapModules.get(ctx);
+    if (!mod) {
+      const url = URL.createObjectURL(new Blob([TAP_WORKLET], { type: 'application/javascript' }));
+      mod = ctx.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
+      tapModules.set(ctx, mod);
+    }
+    await mod;
+    const node = new AudioWorkletNode(ctx, 'medbot-tap', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' });
+    node.port.onmessage = (e) => onBlock(e.data as Float32Array, ctx.sampleRate);
+    src.connect(node);
+    node.connect(mute);
+    return () => {
+      src.disconnect();
+      node.disconnect();
+      mute.disconnect();
+    };
+  } catch {
+    const sp = ctx.createScriptProcessor(1024, 1, 1);
+    sp.onaudioprocess = (ev) => onBlock(ev.inputBuffer.getChannelData(0).slice(0), ctx.sampleRate);
+    src.connect(sp);
+    sp.connect(mute);
+    return () => {
+      src.disconnect();
+      sp.disconnect();
+      mute.disconnect();
+    };
+  }
+}
+
 /** Root mean square of a block of float samples (0 = silence). */
 export function rms(buf: Float32Array): number {
   let s = 0;

@@ -25,6 +25,8 @@ const vars = {
   OPENAI_TEXT_MODEL: env.OPENAI_TEXT_MODEL?.trim() || 'gpt-6-luna',
   // The patient's face (uses the Anam plan's minutes for every visitor).
   ...(env.ANAM_API_KEY?.trim() ? { ANAM_API_KEY: env.ANAM_API_KEY.trim() } : {}),
+  // Live transcript for fast voice answers (needs a key with the Member role).
+  ...(env.DEEPGRAM_API_KEY?.trim() ? { DEEPGRAM_API_KEY: env.DEEPGRAM_API_KEY.trim() } : {}),
 };
 const vc = ['node_modules/vercel/dist/vc.js'];
 for (const [name, value] of Object.entries(vars)) {
