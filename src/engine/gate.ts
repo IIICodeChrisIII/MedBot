@@ -105,7 +105,7 @@ function topicHits(fact: Fact, n: string): { any: boolean; specific: boolean } {
   return { any, specific };
 }
 
-function cueHit(fact: Fact, n: string, currentLevel: number): boolean {
+export function cueHit(fact: Fact, n: string, currentLevel: number): boolean {
   // cues of the next locked level (or any deeper level if fully revealed)
   for (let i = Math.max(1, currentLevel); i < fact.levels.length; i++) {
     const lv = fact.levels[i]!;
@@ -225,7 +225,14 @@ export async function classifyTurn(llm: LLM, input: GateInput): Promise<{ result
       },
     });
     const seen = new Set<string>();
-    const asked = data.asked.filter((a) => (seen.has(a.factId) ? false : (seen.add(a.factId), true)));
+    const nText = normalize(input.text);
+    const asked = data.asked
+      .filter((a) => (seen.has(a.factId) ? false : (seen.add(a.factId), true)))
+      // Deterministic boost: a question that contains the fact's follow-up cues is a follow-up, whatever the model said.
+      .map((a) => {
+        const f = input.case.facts.find((x) => x.id === a.factId);
+        return f && a.kind === 'topic' && cueHit(f, nText, input.levels[f.id] ?? 0) ? { ...a, kind: 'followup' as const } : a;
+      });
     return {
       result: {
         asked,

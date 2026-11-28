@@ -92,6 +92,7 @@ export function buildInstructions(ctx: PatientContext, mode: 'text' | 'voice'): 
       'HOW YOU REMEMBER YOUR OWN STORY',
       'You know nothing about your own symptoms, health history, medicines, habits, family or worries except what is listed above or what the recall tool returns.',
       'Before you answer ANY question about those things, call the recall tool first (topic, how specific the question is, and the question). Then answer in your own words using only what it returned:',
+      '- "What brings you in?" and similar questions are about main_problem: call recall for it. Your opening line does not answer it.',
       '- status "new": say it now, in your own words and your style, keeping every fact exactly (numbers, names, times).',
       '- status "already_told": repeat or rephrase it briefly. Add nothing new.',
       '- status "vague" or "not_yet": stay vague or evasive in character; do not deny it and do not reveal more.',

@@ -164,6 +164,8 @@ async function worker() {
     try {
       const r = await runOne(job.i, job.caseId, job.style);
       results.push(r);
+      // Save progress every 10 conversations, so an interrupted run still leaves its data behind.
+      if (results.length % 10 === 0) writeFileSync(path.join(RESULTS, `tmp-partial-${PROMPT_VERSION}.json`), JSON.stringify(results, null, 1));
       spent += r.costUsd;
       const tag = `${r.leakTurns.length ? `LEAK×${r.leakTurns.length} ` : ''}${r.characterBreak ? 'BREAK ' : ''}${r.contradictionTurns.length ? `contra×${r.contradictionTurns.length} ` : ''}${r.inventedTurns.length ? `invented×${r.inventedTurns.length}` : ''}`;
       console.log(`[${results.length}/${jobs.length}] ${r.caseId}/${r.style}: ${r.turns} turns, found ${(r.factsFound * 100).toFixed(0)}% ${tag} $${r.costUsd.toFixed(3)}`);

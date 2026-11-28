@@ -277,11 +277,6 @@ export async function createApi() {
     res.json({ ok: true });
   });
 
-  router.post('/sessions/:id/voice/latency', (req, res) => {
-    // Latency for turns whose patient transcript arrives later is attached in voice/patient; this endpoint just logs.
-    res.json({ ok: true });
-  });
-
   // ---------------------------------------------------------------- live board stream
 
   router.get('/events', (req, res) => {
