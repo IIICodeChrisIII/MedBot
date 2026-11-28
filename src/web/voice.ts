@@ -1060,7 +1060,7 @@ export class VoiceClient {
   pttUp() {
     if (!this.opts.pushToTalk) return;
     const track = this.mic?.getAudioTracks()[0];
-    // Keep the mic open a moment so the last syllable is not cut off.
+    // Keep the mic open briefly (80 ms) so the final WebRTC packet is not clipped without adding dead wait.
     setTimeout(() => {
       if (track && this.opts.pushToTalk) track.enabled = false;
       if (this.utter && this.utter.start) this.utter.end = this.lastVoiceAt > this.utter.start ? this.lastVoiceAt : 0;
@@ -1068,7 +1068,7 @@ export class VoiceClient {
       this.send({ type: 'input_audio_buffer.commit' });
       // Armed: the committed event holds the answer until the transcript is in (see hold).
       if (!this.paceNote) this.send({ type: 'response.create' });
-    }, 250);
+    }, 80);
     this.cb.speaking(null);
   }
 

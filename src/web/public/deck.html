@@ -866,7 +866,7 @@
                 <text x="24" y="46" fill="#3cc2d1" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">BROWSER INPUT</text>
                 <text x="24" y="72" fill="#e8f0f2" font-family="Bricolage Grotesque, sans-serif" font-size="20" font-weight="700">Student Mic</text>
                 <text x="24" y="98" fill="#93a6ad" font-family="IBM Plex Sans, sans-serif" font-size="13.5">Push-to-talk default</text>
-                <text x="24" y="118" fill="#93a6ad" font-family="IBM Plex Sans, sans-serif" font-size="13.5">(250 ms release tail)</text>
+                <text x="24" y="118" fill="#93a6ad" font-family="IBM Plex Sans, sans-serif" font-size="13.5">(80 ms release tail)</text>
                 <text x="24" y="142" fill="#93a6ad" font-family="IBM Plex Mono, monospace" font-size="12">WebRTC · near_field NR</text>
 
                 <!-- Arrow 1 -> 2 -->
@@ -1065,21 +1065,21 @@
                   <span><strong>Live Avatar Path Today</strong> <span style="color: var(--muted)">(<code>gpt-realtime-2.1</code> full + Vercel + Anam Cara 4)</span></span>
                   <span class="total" style="color: var(--red)">~2.8 – 3.5 s</span>
                 </div>
-                <div class="track" role="img" aria-label="Stacked latency bar: 250 ms PTT, 1.5 to 1.8 s Realtime plus recall, 200 to 400 ms serverless hop, 1.0 to 1.6 s Anam avatar">
-                  <div class="seg-bar seg-ptt" style="width: 8%">250 ms</div>
-                  <div class="seg-bar seg-rt" style="width: 46%">Realtime + recall() · 1.5–1.8 s</div>
+                <div class="track" role="img" aria-label="Stacked latency bar: 80 ms PTT, 1.5 to 1.8 s Realtime plus recall, 200 to 400 ms serverless hop, 1.0 to 1.6 s Anam avatar">
+                  <div class="seg-bar seg-ptt" style="width: 6%">80 ms</div>
+                  <div class="seg-bar seg-rt" style="width: 47%">Realtime + recall() · 1.5–1.8 s</div>
                   <div class="seg-bar seg-hop" style="width: 10%">~0.3 s</div>
-                  <div class="seg-bar seg-anam" style="width: 36%">Anam passthrough + lookahead · 1.0–1.6 s</div>
+                  <div class="seg-bar seg-anam" style="width: 37%">Anam passthrough + lookahead · 1.0–1.6 s</div>
                 </div>
               </div>
 
               <div class="bar-row">
                 <div class="bar-meta">
                   <span><strong>Voice-Only Rehearsal Baseline</strong> <span style="color: var(--muted)">(<code>gpt-realtime-2.1-mini</code>, no avatar)</span></span>
-                  <span class="total" style="color: var(--teal)">~1.0 – 1.3 s</span>
+                  <span class="total" style="color: var(--teal)">~1.0 – 1.2 s</span>
                 </div>
-                <div class="track slim" role="img" aria-label="Voice-only latency bar: 250 ms PTT plus ~1.0 s Realtime mini">
-                  <div class="seg-bar seg-ptt" style="width: 8%">250 ms</div>
+                <div class="track slim" role="img" aria-label="Voice-only latency bar: 80 ms PTT plus ~1.0 s Realtime mini">
+                  <div class="seg-bar seg-ptt" style="width: 6%">80 ms</div>
                   <div class="seg-bar seg-rt" style="width: 28%">mini + recall() · ~1.0 s</div>
                   <div class="seg-headroom">← ~1.8–2.2 s saved without avatar double-hop &amp; video lookahead</div>
                 </div>
@@ -1090,10 +1090,10 @@
               <div class="stage-card amber">
                 <div class="top">
                   <h3>1. PTT Release Tail</h3>
-                  <span class="ms" style="color: var(--amber)">250 ms</span>
+                  <span class="ms" style="color: var(--amber)">80 ms</span>
                 </div>
                 <p>
-                  <code>pttUp()</code> in <code>src/web/voice.ts</code> holds the mic open 250 ms after release so the student's final syllable isn't clipped before committing audio.
+                  <code>pttUp()</code> in <code>src/web/voice.ts</code> holds the mic open 80 ms after release (trimmed from 250 ms) so the final WebRTC packet isn't clipped.
                 </p>
               </div>
 
@@ -1153,8 +1153,8 @@
                   </li>
                   <li>
                     <div>
-                      <strong>Trim PTT tail <code>250 → 100 ms</code></strong>
-                      <span class="note"><strong>−150 ms</strong> per turn in <code>src/web/voice.ts</code> while keeping clean endings</span>
+                      <strong>PTT tail trimmed <code>250 → 80 ms</code> (done)</strong>
+                      <span class="note"><strong>−170 ms</strong> saved per turn in <code>src/web/voice.ts</code> while keeping final WebRTC packets intact</span>
                     </div>
                   </li>
                   <li>
@@ -1291,7 +1291,7 @@
                 </div>
                 <ul>
                   <li>Run <code>gpt-realtime-2.1-mini</code> as default voice model</li>
-                  <li>Trim PTT release tail from <code>250 → 100 ms</code></li>
+                  <li>PTT release tail trimmed to <code>80 ms</code> (<code>−170 ms</code>/turn, done)</li>
                   <li>Disable realtime reasoning (<code>OPENAI_REALTIME_REASONING=off</code>)</li>
                   <li>Serve locally during demo to skip Vercel + Redis hop</li>
                 </ul>

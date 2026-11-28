@@ -4,7 +4,7 @@ Two screens: the **laptop** shows the student view; the **second screen** (or a 
 live **board** for the judges. Presenter A talks to the judges; presenter B wears the headset and interviews.
 
 ## Before the judges arrive
-- [ ] `npm run dev` running; http://localhost:5178 open in Chrome or Edge; microphone allowed.
+- [ ] **Run the live demo locally (`npm run dev`, http://localhost:5178) — not Vercel production** — in Chrome or Edge with microphone allowed. Running locally eliminates the Vercel serverless + Upstash Redis network round-trip on every `recall()` tool call (~150–300 ms faster per turn).
 - [ ] Board window open on the second screen (**F8**), full screen (F11).
 - [ ] Headset plugged in and selected in Windows. Volume up.
 - [ ] One warm-up interview done (wakes everything up), then **F9** to reset.

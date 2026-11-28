@@ -21,7 +21,7 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - App renamed **MedBot** (Frank stays as the baker case).
 - Speech recognition: transcriber is now `gpt-transcribe` with a case prompt, the patient's and family's names,
   history words and common jargon as keywords, plus the patient's last line as context. New "mic: headset /
-  laptop" switch sets the noise filter. Push-to-talk keeps the mic open 250 ms after release.
+  laptop" switch sets the noise filter. Push-to-talk keeps the mic open 80 ms after release (trimmed from 250 ms).
 - Captions: the browser now keeps the conversation in the realtime server's order and saves turns one at a time
   in that order (before, a slow student save could land after the reply, or two saves could overwrite each other
   on the hosted version). Replies cancelled before any audio played are dropped; cut-off replies keep about what
@@ -209,7 +209,11 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   but the realtime model still hears it.
 - **Standalone Reveal.js slide deck** (`src/web/public/deck.html`, live at `/deck.html`): 7-slide dark clinical
   presentation covering MedBot's system architecture, current models and voice/avatar stack, measured avatar latency
-  breakdown (~2.8–3.5 s vs ~1.0 s voice-only on mini), audio and avatar speed/quality upgrades, and phased roadmap.
+  breakdown (~2.7–3.5 s vs ~1.0 s voice-only on mini), audio and avatar speed/quality upgrades, and phased roadmap.
+- **Voice latency polish & local demo note**: reduced push-to-talk release tail in `src/web/voice.ts` (`pttUp()`) from
+  `250 ms` to `80 ms` (−170 ms per turn while keeping the final WebRTC packet intact). Added explicit guidance in
+  `docs/demo-script.md` to **run the live demo locally (`npm run dev`, `http://localhost:5178`)** during judging rather
+  than Vercel production, eliminating the ~150–300 ms serverless + Upstash Redis round-trip on every `recall()` call.
 
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
