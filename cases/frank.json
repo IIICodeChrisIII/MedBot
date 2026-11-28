@@ -514,7 +514,7 @@
       "depth": 1
     },
     {
-      "id": "blood_pressure",
+      "id": "past_illness",
       "category": "past_history",
       "topicLabel": "past illnesses",
       "topics": [
@@ -587,7 +587,7 @@
       "depth": 2
     },
     {
-      "id": "tablets",
+      "id": "medicines",
       "category": "medication",
       "topicLabel": "medicines",
       "topics": [

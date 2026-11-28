@@ -97,7 +97,7 @@ function ledgerSystem(c: Case, allowed: Record<string, number>, ledger: LedgerEn
   const facts = c.facts
     .map((f) => {
       const lv = allowed[f.id] ?? 0;
-      return `- ${f.id}: TRUTH: ${f.truth} | told so far (level ${lv}/${f.levels.length}): ${lv > 0 ? f.levels.slice(0, lv).map((l) => `"${l.says}"`).join(' ') : 'nothing'}`;
+      return `- ${f.id}: TRUTH: ${f.truth} | APPROVED WAYS TO SAY IT (all consistent, including the vague or minimising ones): ${f.levels.map((l) => `"${l.says}"`).join(' / ')} | unlocked so far: level ${lv} of ${f.levels.length}`;
     })
     .join('\n');
   return [
@@ -119,9 +119,28 @@ function ledgerSystem(c: Case, allowed: Record<string, number>, ledger: LedgerEn
     "- harmless_detail: a new non-medical detail (names, places, routines, opinions). Set key (short, lower case, e.g. 'daughter_name', 'how_he_got_here') and value.",
     '- invented_medical: a medical claim (symptom, illness, medicine, test, number) that is NOT in the case file and not a plain "no / not that I know of". Set correction to one sentence the patient should use to correct it.',
     '- contradiction: conflicts with a case fact or with the ledger. Set factId if it is a case fact, and correction to one sentence the patient should use to correct it (e.g. "Actually, it started about three weeks ago, not last week.").',
+    "IMPORTANT: the patient is DESIGNED to understate at first (e.g. 'the odd one' for 20 a day, 'nothing really' for a pill he forgets). Any approved way to say it, or a paraphrase of one, is a case_fact, never a contradiction.",
+    "A correction must never reveal more than the unlocked level: correct only towards the approved wording of the unlocked level (or 'not that I know of').",
     '- small_talk: anything else.',
     'Use null for fields that do not apply. Be strict about medical claims and lenient about wording.',
   ].join('\n');
+}
+
+function matchesApproved(c: Case, quote: string, factId: string | null): boolean {
+  const q = normalize(quote).trim();
+  if (q.length < 3) return true;
+  const facts = factId ? c.facts.filter((f) => f.id === factId) : c.facts;
+  for (const f of facts) {
+    for (const lv of f.levels) {
+      const say = normalize(lv.says).trim();
+      if (say.includes(q) || q.includes(say)) return true;
+    }
+  }
+  return false;
+}
+
+function revealsLocked(c: Case, text: string, allowed: Record<string, number>): boolean {
+  return statedLevels(c, text).some((s) => s.level > (allowed[s.factId] ?? 0));
 }
 
 export async function checkUtterance(
@@ -156,12 +175,14 @@ export async function checkUtterance(
           newEntries.push(e);
           known.set(key, e);
         }
-      } else if (cl.kind === 'invented_medical') {
-        flags.push({ turn: args.turn, t: args.t, type: 'invented', text: `invented: "${cl.quote}"`, correction: cl.correction ?? undefined });
-        if (cl.correction) corrections.push(cl.correction);
-      } else if (cl.kind === 'contradiction') {
-        flags.push({ turn: args.turn, t: args.t, type: 'contradiction', text: `contradiction: "${cl.quote}"`, factId: cl.factId ?? undefined, correction: cl.correction ?? undefined });
-        if (cl.correction) corrections.push(cl.correction);
+      } else if (cl.kind === 'invented_medical' || cl.kind === 'contradiction') {
+        // A quote that matches any approved phrasing of a fact is by design, not a contradiction.
+        if (matchesApproved(args.case, cl.quote, cl.factId)) continue;
+        // Never let a correction reveal a locked level.
+        const safe = cl.correction && !revealsLocked(args.case, cl.correction, args.allowed) ? cl.correction : undefined;
+        const type = cl.kind === 'invented_medical' ? 'invented' : 'contradiction';
+        flags.push({ turn: args.turn, t: args.t, type, text: `${type}: "${cl.quote}"`, factId: cl.factId ?? undefined, correction: safe });
+        if (safe) corrections.push(safe);
       }
     }
     return { stated: det.stated, newEntries, flags, corrections, usage, source: 'llm' };

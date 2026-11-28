@@ -48,6 +48,7 @@ export class VoiceClient {
   private model = '';
   private closed = false;
   private pendingCalls = 0;
+  noMic = false;
 
   constructor(
     private sessionId: string,
@@ -60,7 +61,20 @@ export class VoiceClient {
     try {
       const tok = await api.post<{ value: string; model: string }>('/api/realtime/token', { sessionId: this.sessionId, eagerness: this.opts.eagerness, pushToTalk: this.opts.pushToTalk });
       this.model = tok.model;
-      this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      try {
+        this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      } catch (e) {
+        // No microphone (or permission denied): keep voice output and let the student type.
+        this.cb.log(`no microphone (${(e as Error).name}); typed questions still get a spoken answer`);
+        const ctx = new AudioContext();
+        const dest = ctx.createMediaStreamDestination();
+        const osc = ctx.createConstantSource();
+        osc.offset.value = 0;
+        osc.connect(dest);
+        osc.start();
+        this.mic = dest.stream;
+        this.noMic = true;
+      }
       const track = this.mic.getAudioTracks()[0]!;
       track.enabled = !this.opts.pushToTalk;
       this.startMeter(this.mic);
@@ -325,14 +339,13 @@ export class VoiceClient {
     this.awaitingFirstAudio = true;
     const interruption = this.studentStartedDuringPatient;
     this.studentStartedDuringPatient = false;
-    try {
-      const r = await api.post<{ instructions: string }>(`/api/sessions/${this.sessionId}/voice/student`, { text, interruption });
-      this.updateInstructions(r.instructions);
-    } catch {
-      /* keep going */
-    }
+    // Send first, classify in parallel: trust and mood updates apply from the next turn (keeps latency low).
     this.send({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text }] } });
     this.send({ type: 'response.create' });
+    api
+      .post<{ instructions: string }>(`/api/sessions/${this.sessionId}/voice/student`, { text, interruption })
+      .then((r) => this.updateInstructions(r.instructions))
+      .catch(() => undefined);
   }
 
   close() {

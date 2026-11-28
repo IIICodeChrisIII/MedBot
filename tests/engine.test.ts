@@ -54,7 +54,7 @@ describe('disclosure levels', () => {
     expect(d2.toLevel).toBe(2);
   });
   it('a specific follow-up can unlock level 1 and 2 together when level 2 has no trust gate', () => {
-    const d = decide(fact('tablets'), 0, { factId: 'tablets', kind: 'followup' }, 30, native);
+    const d = decide(fact('medicines'), 0, { factId: 'medicines', kind: 'followup' }, 30, native);
     expect(d.toLevel).toBe(2);
   });
   it('trust-gated levels wait for trust', () => {

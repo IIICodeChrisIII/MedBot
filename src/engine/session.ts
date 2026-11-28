@@ -230,6 +230,12 @@ export class Session {
     return out;
   }
 
+  /** Keep the transcript in time order: in voice mode a student transcript can arrive after the reply started. */
+  private pushTurn(t: TurnRecord) {
+    this.data.turns.push(t);
+    this.data.turns.sort((a, b) => a.t - b.t);
+  }
+
   // ------------------------------------------------------------ student turn
 
   /**
@@ -291,7 +297,7 @@ export class Session {
       emotion: this.data.trust.emotion,
       gateSource: result.source,
     };
-    this.data.turns.push(turn);
+    this.pushTurn(turn);
     this.data.trustLog.push({ studentTurn: index, t, trust: this.data.trust.trust, emotion: this.data.trust.emotion, deltas });
     if (asked.length > 0) this.data.lastFactIds = asked.map((a) => a.factId);
 
@@ -327,7 +333,7 @@ export class Session {
 
   private recordPatient(text: string, o: { latencyMs?: number; source: string; interrupted?: boolean; revealed?: { factId: string; level: number }[] }): PatientTurn {
     const p: PatientTurn = { index: this.data.turns.length, role: 'patient', text, t: this.now(), latencyMs: o.latencyMs, source: o.source, interrupted: o.interrupted, revealed: o.revealed ?? [] };
-    this.data.turns.push(p);
+    this.pushTurn(p);
     this.emit();
     return p;
   }
@@ -438,6 +444,8 @@ export class Session {
       mode: d.mode,
       status: d.status,
       elapsedMs: (d.endedAt ?? this.clock()) - d.startedAt,
+      startedAt: d.startedAt,
+      endedAt: d.endedAt,
       trust: d.trust.trust,
       emotion: d.trust.emotion,
       emotionLabel: EMOTION_TEXT[d.trust.emotion].label,
@@ -485,6 +493,8 @@ export interface BoardSnapshot {
   mode: Mode;
   status: 'active' | 'ended';
   elapsedMs: number;
+  startedAt: number;
+  endedAt: number | null;
   trust: number;
   emotion: Emotion;
   emotionLabel: string;

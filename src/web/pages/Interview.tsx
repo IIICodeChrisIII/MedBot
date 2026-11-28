@@ -154,7 +154,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
               {s.patientName}, {s.patientAge}
             </b>
             <span>{s.personaLabel}</span>
-            <span className="num">{fmtClock(s.elapsedMs)}</span>
+            <span className="num">{fmtClock((s.endedAt ?? Date.now()) - s.startedAt)}</span>
           </>
         }
         right={

@@ -41,7 +41,7 @@ export function Board({ sessionId }: { sessionId: string }) {
         }
         right={
           <>
-            <span className="num">{fmtClock(s.elapsedMs)}</span>
+            <span className="num">{fmtClock((s.endedAt ?? Date.now()) - s.startedAt)}</span>
             <span className={`hud ${latencyClass(s.latency.median)}`}>
               median reply <b className="num">{s.latency.median != null ? `${s.latency.median} ms` : '–'}</b>
             </span>

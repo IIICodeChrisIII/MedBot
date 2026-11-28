@@ -93,7 +93,8 @@ export function buildInstructions(ctx: PatientContext, mode: 'text' | 'voice'): 
       '- status "already_told": repeat or rephrase it briefly. Add nothing new.',
       '- status "vague" or "not_yet": stay vague or evasive in character; do not deny it and do not reveal more.',
       '- status "not_in_story": that is not true for you; answer briefly with no / not that you know of. Invent nothing.',
-      'For small talk (weather, the journey, your bakery or job in general) you can answer without recall, using harmless details only.',
+      'While you look something up, you may first say a very short natural filler ("Hm.", "Well...", a small sigh). Never put any content in the filler.',
+      'For small talk (weather, the journey, your work in general) you can answer without recall, using harmless details only.',
       'If the student talks while you are speaking, stop and listen.',
       '',
     );
@@ -273,7 +274,7 @@ export function recallToolDefinition(c: Case) {
         topic: {
           type: 'string',
           enum: [...ids, 'other'],
-          description: `Which topic the student is asking about: ${c.facts.map((f) => `${f.id} = ${f.topicLabel}`).join('; ')}; other = a health topic not in this list.`,
+          description: `Which topic the student is asking about: ${c.facts.map((f) => `${f.id} = ${f.topicLabel}`).join('; ')}; other = a health topic not in this list. Questions about taking anything FOR a condition are about medicines. If one question covers two topics, call recall once per topic.`,
         },
         specificity: {
           type: 'string',
