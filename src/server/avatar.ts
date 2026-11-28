@@ -20,6 +20,7 @@ export const AVATARS = {
     lukas: 'ccf00c0e-7302-455b-ace2-057e0cf58127', // Kevin: man ~38-40, dark green quarter-zip
     margot: 'f1135251-ff04-47c8-b4de-01dd2320513b', // Marie: older woman, magenta sweater, white collar
     daniel: '8a339c9f-0666-46bd-ab27-e90acd0409dc', // Finn: man ~40, trimmed beard, dark blue shirt
+    lena: 'edcb8f1a-334f-4cdb-871c-5c513db806a7', // Julia: young woman (same as the young-female fallback)
     frank: '6cc28442-cccd-42a8-b6e4-24b7210a09c5', // Gabriel: grey beard, casual jacket
     sabine: 'a7fe242b-9ab6-43a7-a31b-514d9606bc14', // Maria: mature woman, blue sweater, office chair
   } as Record<string, string>,

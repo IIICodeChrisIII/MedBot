@@ -35,6 +35,7 @@ export const CASE_VOICES: Record<string, RealtimeVoice> = {
   lukas: 'cedar',  // 38, calm grounded male (OpenAI's flagship natural male voice)
   margot: 'sage',  // 74, warm, calm, mature female (retired primary school teacher)
   daniel: 'echo',  // 41, smooth, even, measured male (stoic engineer)
+  lena: 'coral',   // 34, warm, expressive younger female (frightened teacher, same illness as Daniel)
   frank: 'ash',    // 61, deeper, textured male (gruff baker)
   sabine: 'marin', // 57, natural, expressive female (anxious accountant)
 };

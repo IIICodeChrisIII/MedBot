@@ -289,6 +289,19 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   the usual look-up (or the browser's own recognition with localStorage `medbot.browserStt = 1`). Then
   `node scripts/vercel-env.mjs` for the hosted version.
 
+### Sun 29 Nov night: Lena, the same illness as Daniel with the opposite personality
+- **Lena Brandt, 34** (`cases/lena.json`, preset `lena`, worrier, voice `coral`, face Julia): primary school teacher and
+  mum of two. A thunderclap headache while carrying a box of books up four flights on moving day; her father died of a
+  brain bleed at 52. Same four red flags as Daniel (exertion, onset in seconds, worst ever, stiff neck) and the same
+  hidden diagnosis, so the judges see one illness played by two different people: Daniel's calm hides the danger,
+  Lena's fear is loud. Trust gates follow Sabine (the other worrier, start 70): the father's brain bleed needs a
+  specific follow-up and trust 75, her deepest worry (her dad, her kids) trust 85. Only her stroke fear comes up
+  unasked, so her answers stay short enough for the demo.
+- **Pitch demo script as a test** (`tests/demo-script.test.ts`): six questions (what were you doing, how quickly did
+  it reach full strength, "that sounds frightening" + worst ever, neck, family, what happened to the aunt / dad) find
+  all four red flags in full and the family history in two steps, for both Daniel and Lena; the diagnosis
+  "Subarachnoid haemorrhage" grades correct. Offline engine only: rehearse once with live voice.
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 

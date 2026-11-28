@@ -66,6 +66,7 @@ export const PRESETS = [
   { id: 'lukas', caseId: 'lukas', personaId: 'downplayer', label: 'Lukas', blurb: '38, lighting designer. Blurry, washed-out vision in his right eye since last week. Blames screen time and plays it down.' },
   { id: 'margot', caseId: 'margot', personaId: 'storyteller', label: 'Margot', blurb: '74, retired teacher. Her son insisted on a memory check-up. Warm and chatty, quietly guarded.' },
   { id: 'daniel', caseId: 'daniel', personaId: 'stoic', label: 'Daniel', blurb: '41, engineer. A headache that started at the gym. Calm and precise, so the danger hides behind the calm.' },
+  { id: 'lena', caseId: 'lena', personaId: 'worrier', label: 'Lena', blurb: '34, teacher, mum of two. A sudden, explosive headache on moving day. Frightened and full of questions: same illness as Daniel, opposite personality.' },
   { id: 'frank', caseId: 'frank', personaId: 'downplayer', label: 'Frank', blurb: '61, baker. Chest pressure on the cellar stairs. Plays everything down.' },
   { id: 'sabine', caseId: 'sabine', personaId: 'worrier', label: 'Sabine', blurb: '57, tax accountant. Tight chest on the stairs. Has googled everything.' },
   { id: 'frank-storyteller', caseId: 'frank', personaId: 'storyteller', label: 'Frank, the storyteller', blurb: 'Same case as Frank, different dials: chatty, wanders off, trusts easily.' },
