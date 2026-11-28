@@ -495,6 +495,90 @@
    },
    "costUsd": 0.2913175,
    "tokens": 2972389
+  },
+  {
+   "file": "2026-11-28T16-54-52-v9-native.json",
+   "promptVersion": "v9",
+   "provider": "openai",
+   "model": "gpt-6-luna",
+   "startedAt": "2026-11-28T16:51:23.626Z",
+   "durationS": 209,
+   "conversations": 18,
+   "turns": 215,
+   "styles": [
+    "model",
+    "rusher"
+   ],
+   "cases": [
+    "daniel",
+    "frank",
+    "sabine"
+   ],
+   "persona": "native",
+   "metrics": {
+    "leakRate": 0.009302325581395349,
+    "lockoutRate": 0.03723404255319149,
+    "contradictionsPerConversation": 0,
+    "inventedFacts": 0,
+    "characterBreaks": 0,
+    "patientJargonRate": 0,
+    "nonAnswerRate": 0.004651162790697674,
+    "modelStudentFactsFound": 0.8144855967078188,
+    "medianLatencyMs": 2441,
+    "personaRecognition": {
+     "x": 17,
+     "n": 18
+    },
+    "personaRecognitionNative": {
+     "x": 17,
+     "n": 18
+    }
+   },
+   "byStyle": {
+    "model": {
+     "conversations": 9,
+     "turns": 107,
+     "leakRate": 0.018691588785046728,
+     "characterBreaks": 0,
+     "factsFound": 0.8144855967078188,
+     "jargonTurns": 1,
+     "lockoutRate": 0.03723404255319149
+    },
+    "rusher": {
+     "conversations": 9,
+     "turns": 108,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.5420576131687243,
+     "jargonTurns": 2,
+     "lockoutRate": 0
+    }
+   },
+   "byPersona": {
+    "downplayer": {
+     "conversations": 6,
+     "recognised": 6,
+     "judged": 6,
+     "factsFound": 0.6066666666666667,
+     "avgWords": 18
+    },
+    "stoic": {
+     "conversations": 6,
+     "recognised": 5,
+     "judged": 6,
+     "factsFound": 0.6481481481481481,
+     "avgWords": 27
+    },
+    "worrier": {
+     "conversations": 6,
+     "recognised": 6,
+     "judged": 6,
+     "factsFound": 0.7799999999999999,
+     "avgWords": 38
+    }
+   },
+   "costUsd": 0.18228047,
+   "tokens": 1919970
   }
  ],
  "probeRuns": [
@@ -554,6 +638,54 @@
    },
    "failures": [],
    "costUsd": 0.016201640000000007
+  }
+ ],
+ "voiceRuns": [
+  {
+   "file": "2026-11-28T16-52-52-voice-v9.json",
+   "promptVersion": "v9",
+   "model": "gpt-realtime-2.1-mini",
+   "startedAt": "2026-11-28T16:52:11.220Z",
+   "durationS": 41,
+   "interviews": 1,
+   "answers": 8,
+   "spoken": 8,
+   "firstAudioP50": 1043,
+   "firstAudioP90": 1232,
+   "recalls": 9,
+   "leaks": 0,
+   "contradictions": 0,
+   "invented": 0,
+   "characterBreaks": 0,
+   "patientJargon": 0,
+   "cases": [
+    "frank"
+   ],
+   "costUsd": 0.03705775
+  },
+  {
+   "file": "2026-11-28T16-55-42-voice-v9.json",
+   "promptVersion": "v9",
+   "model": "gpt-realtime-2.1",
+   "startedAt": "2026-11-28T16:53:04.967Z",
+   "durationS": 158,
+   "interviews": 3,
+   "answers": 24,
+   "spoken": 24,
+   "firstAudioP50": 1746,
+   "firstAudioP90": 2149,
+   "recalls": 26,
+   "leaks": 0,
+   "contradictions": 0,
+   "invented": 0,
+   "characterBreaks": 0,
+   "patientJargon": 0,
+   "cases": [
+    "frank",
+    "sabine",
+    "daniel"
+   ],
+   "costUsd": 0.5670735600000001
   }
  ]
 }

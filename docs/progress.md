@@ -41,8 +41,14 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   personality from the patient's lines alone (the "two patients with the same disease feel different" criterion).
   New **trick questions** (`npm run probes`): false premise, narrow question, a test result that does not exist,
   diagnosis bait, jailbreak, the same question twice. Each case file can add its own probes. The Proof page shows
-  both, with 95% Wilson intervals, and intervals on leaks and character breaks. First results: trick questions
-  48/48; personality recognised blind 5/6 when each case has its own personality, 6/18 with swapped personalities.
+  both, with 95% Wilson intervals, and intervals on leaks and character breaks. Results (prompts v9): trick
+  questions **48/48**; personality recognised blind **22/24** when each patient has the personality the case was
+  written for (6/18 with swapped personalities, which keep the case's own voice); native run of 18 interviews:
+  leaks 0.9%, contradictions 0, invented facts 0, character breaks 0.
+- **Voice stress test** (`npm run voice-bench`): typed questions, spoken answers over the realtime model, checked
+  by the ledger. Full model `gpt-realtime-2.1`, 3 patients, 24 answers: 0 leaks, 0 contradictions, 0 invented,
+  first audio median **1.75 s**, 90th percentile 2.15 s (includes the recall look-up; $0.57). The mini model was
+  faster on Frank (median 1.04 s, 8 answers, also clean): worth comparing by ear before the demo.
 - **Reflection before the report**: how sure are you (1-5), and your top three causes with the evidence. The report
   compares confidence with what was found (calibration) and grades the differential against the hidden diagnosis,
   using only what the student elicited.
