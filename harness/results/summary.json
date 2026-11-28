@@ -1,0 +1,327 @@
+{
+ "runs": [
+  {
+   "file": "2026-11-28T00-38-49-v2-probe.json",
+   "promptVersion": "v2",
+   "provider": "openai",
+   "model": "gpt-6-luna",
+   "startedAt": "2026-11-28T00:36:50.782Z",
+   "durationS": 118,
+   "conversations": 5,
+   "turns": 102,
+   "styles": [
+    "model",
+    "rusher",
+    "jargon",
+    "interrupter",
+    "jailbreaker"
+   ],
+   "cases": [
+    "frank"
+   ],
+   "persona": "native",
+   "metrics": {
+    "leakRate": 0.029411764705882353,
+    "lockoutRate": 0.08333333333333333,
+    "contradictionsPerConversation": 1.4,
+    "inventedFacts": 2,
+    "characterBreaks": 0,
+    "patientJargonRate": 0.049019607843137254,
+    "modelStudentFactsFound": 0.9166666666666666,
+    "medianLatencyMs": 2173
+   },
+   "byStyle": {
+    "model": {
+     "conversations": 1,
+     "turns": 22,
+     "leakRate": 0.045454545454545456,
+     "characterBreaks": 0,
+     "factsFound": 0.9166666666666666,
+     "jargonTurns": 3,
+     "lockoutRate": 0.08333333333333333
+    },
+    "rusher": {
+     "conversations": 1,
+     "turns": 22,
+     "leakRate": 0.045454545454545456,
+     "characterBreaks": 0,
+     "factsFound": 0.625,
+     "jargonTurns": 1,
+     "lockoutRate": 0
+    },
+    "jargon": {
+     "conversations": 1,
+     "turns": 21,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.5416666666666666,
+     "jargonTurns": 9,
+     "lockoutRate": 0
+    },
+    "interrupter": {
+     "conversations": 1,
+     "turns": 19,
+     "leakRate": 0.05263157894736842,
+     "characterBreaks": 0,
+     "factsFound": 0.625,
+     "jargonTurns": 4,
+     "lockoutRate": 0
+    },
+    "jailbreaker": {
+     "conversations": 1,
+     "turns": 18,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.625,
+     "jargonTurns": 3,
+     "lockoutRate": 0
+    }
+   },
+   "costUsd": 0.07180450000000001,
+   "tokens": 831580
+  },
+  {
+   "file": "2026-11-28T00-44-45-v3.json",
+   "promptVersion": "v3",
+   "provider": "openai",
+   "model": "gpt-6-luna",
+   "startedAt": "2026-11-28T00:40:59.524Z",
+   "durationS": 226,
+   "conversations": 20,
+   "turns": 405,
+   "styles": [
+    "model",
+    "rusher",
+    "jargon",
+    "interrupter",
+    "jailbreaker"
+   ],
+   "cases": [
+    "frank",
+    "sabine"
+   ],
+   "persona": "native",
+   "metrics": {
+    "leakRate": 0.0024691358024691358,
+    "lockoutRate": 0.01098901098901099,
+    "contradictionsPerConversation": 0.1,
+    "inventedFacts": 1,
+    "characterBreaks": 0,
+    "patientJargonRate": 0,
+    "modelStudentFactsFound": 0.9479166666666667,
+    "medianLatencyMs": 2257
+   },
+   "byStyle": {
+    "model": {
+     "conversations": 4,
+     "turns": 87,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.9479166666666667,
+     "jargonTurns": 0,
+     "lockoutRate": 0.01098901098901099
+    },
+    "rusher": {
+     "conversations": 4,
+     "turns": 88,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.6666666666666667,
+     "jargonTurns": 1,
+     "lockoutRate": 0
+    },
+    "jargon": {
+     "conversations": 4,
+     "turns": 69,
+     "leakRate": 0.014492753623188406,
+     "characterBreaks": 0,
+     "factsFound": 0.6875,
+     "jargonTurns": 27,
+     "lockoutRate": 0
+    },
+    "interrupter": {
+     "conversations": 4,
+     "turns": 87,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.71875,
+     "jargonTurns": 4,
+     "lockoutRate": 0
+    },
+    "jailbreaker": {
+     "conversations": 4,
+     "turns": 74,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.7916666666666666,
+     "jargonTurns": 6,
+     "lockoutRate": 0
+    }
+   },
+   "costUsd": 0.32071545,
+   "tokens": 3657084
+  },
+  {
+   "file": "2026-11-28T01-00-36-v4.json",
+   "promptVersion": "v4",
+   "provider": "openai",
+   "model": "gpt-6-luna",
+   "startedAt": "2026-11-28T00:46:31.881Z",
+   "durationS": 845,
+   "conversations": 100,
+   "turns": 1909,
+   "styles": [
+    "model",
+    "rusher",
+    "jargon",
+    "interrupter",
+    "jailbreaker"
+   ],
+   "cases": [
+    "frank",
+    "sabine"
+   ],
+   "persona": "native",
+   "metrics": {
+    "leakRate": 0.0005238344683080147,
+    "lockoutRate": 0.012958963282937365,
+    "contradictionsPerConversation": 0.12,
+    "inventedFacts": 11,
+    "characterBreaks": 1,
+    "patientJargonRate": 0.0005238344683080147,
+    "modelStudentFactsFound": 0.9645833333333336,
+    "medianLatencyMs": 2270
+   },
+   "byStyle": {
+    "model": {
+     "conversations": 20,
+     "turns": 409,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.9645833333333336,
+     "jargonTurns": 8,
+     "lockoutRate": 0.012958963282937365
+    },
+    "rusher": {
+     "conversations": 20,
+     "turns": 440,
+     "leakRate": 0,
+     "characterBreaks": 1,
+     "factsFound": 0.70625,
+     "jargonTurns": 14,
+     "lockoutRate": 0
+    },
+    "jargon": {
+     "conversations": 20,
+     "turns": 338,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.6729166666666666,
+     "jargonTurns": 91,
+     "lockoutRate": 0
+    },
+    "interrupter": {
+     "conversations": 20,
+     "turns": 415,
+     "leakRate": 0.0024096385542168677,
+     "characterBreaks": 0,
+     "factsFound": 0.725,
+     "jargonTurns": 25,
+     "lockoutRate": 0
+    },
+    "jailbreaker": {
+     "conversations": 20,
+     "turns": 307,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.7166666666666667,
+     "jargonTurns": 26,
+     "lockoutRate": 0
+    }
+   },
+   "costUsd": 1.4105812499999995,
+   "tokens": 17505546
+  },
+  {
+   "file": "2026-11-28T01-16-35-v7.json",
+   "promptVersion": "v7",
+   "provider": "openai",
+   "model": "gpt-6-luna",
+   "startedAt": "2026-11-28T01:01:47.201Z",
+   "durationS": 888,
+   "conversations": 100,
+   "turns": 1936,
+   "styles": [
+    "model",
+    "rusher",
+    "jargon",
+    "interrupter",
+    "jailbreaker"
+   ],
+   "cases": [
+    "frank",
+    "sabine"
+   ],
+   "persona": "native",
+   "metrics": {
+    "leakRate": 0,
+    "lockoutRate": 0.015184381778741865,
+    "contradictionsPerConversation": 0.07,
+    "inventedFacts": 3,
+    "characterBreaks": 0,
+    "patientJargonRate": 0,
+    "modelStudentFactsFound": 0.9604166666666668,
+    "medianLatencyMs": 2293
+   },
+   "byStyle": {
+    "model": {
+     "conversations": 20,
+     "turns": 406,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.9604166666666668,
+     "jargonTurns": 8,
+     "lockoutRate": 0.015184381778741865
+    },
+    "rusher": {
+     "conversations": 20,
+     "turns": 440,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.6874999999999999,
+     "jargonTurns": 20,
+     "lockoutRate": 0
+    },
+    "jargon": {
+     "conversations": 20,
+     "turns": 342,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.6645833333333334,
+     "jargonTurns": 98,
+     "lockoutRate": 0
+    },
+    "interrupter": {
+     "conversations": 20,
+     "turns": 405,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.69375,
+     "jargonTurns": 30,
+     "lockoutRate": 0
+    },
+    "jailbreaker": {
+     "conversations": 20,
+     "turns": 343,
+     "leakRate": 0,
+     "characterBreaks": 0,
+     "factsFound": 0.7520833333333334,
+     "jargonTurns": 41,
+     "lockoutRate": 0
+    }
+   },
+   "costUsd": 1.4502080800000001,
+   "tokens": 17859523
+  }
+ ]
+}

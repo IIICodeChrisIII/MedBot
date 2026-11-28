@@ -2,32 +2,53 @@
 
 Deadline: **Sunday 29 Nov 2026, 10:00** (Munich). Demo laptop: this Windows 11 machine.
 
-## Status (Sat 28 Nov, early morning)
-M1–M5 done, M6 harness running, M7 docs written. See the git log for each milestone.
+## Status (Sat 28 Nov, about 02:30)
+All seven milestones are done, plus three stretch items (case creator, faces, examination on request).
+Every milestone is a git commit; `git log --oneline` shows the history.
 
 | Milestone | State |
 |---|---|
-| M1 engine, text mode | done: gate, disclosure, trust/emotion, patient prompt, ledger, CLI chat, tests |
-| M2 web app, text mode | done: picker, student view, live board (SSE), report, history export, replay |
-| M3 voice mode | done and tested with typed input over the real Realtime API (WebRTC, recall tool, ~1.1 s median on mini). **Real microphone not tested yet** (see voice checklist) |
-| M4 personas + second patient | done: Sabine (worrier), Frank storyteller and worrier swaps; transcripts clearly differ |
-| M5 ledger, report, export | done: corrections never reveal locked facts; tests |
-| M6 harness + Proof page | done: 5 student styles, deterministic checks + LLM judge, Proof page; tuning prompts on the results |
-| M7 demo hardening | docs written (README, demo script, voice checklist, case review); F8/F9 keys; replay |
+| M1 engine, text mode | done: gate, disclosure levels, trust/emotion, patient prompt, ledger, CLI chat, 37 unit tests |
+| M2 web app, text mode | done: picker, student view, live board (SSE), report with drain animation, history export, replay |
+| M3 voice mode | done and tested with **typed** input over the real Realtime API (WebRTC, recall tool, median about 0.6–1.0 s on mini). **Real microphone, barge-in and loud room not tested yet** (see the voice checklist) |
+| M4 personas + second patient | done: Sabine (worrier), Frank as storyteller and as worrier; transcripts clearly differ |
+| M5 ledger, report, export | done: corrections never reveal locked facts |
+| M6 harness + Proof page | done: 5 student styles, deterministic checks + LLM judge, 7 prompt versions, results on the Proof page |
+| M7 demo hardening | done: F8 board, F9 reset, F10 theme, replay last session, reconnect button, README, demo script, checklists |
+| Stretch | teacher case creator (#/create), mood faces with talking mouth, examination on request (findings cards) |
 
-## Models
-Text: `gpt-6-luna` (effort none), about 2 s per text turn, about 1–2 cents per simulated interview.
-Voice: `gpt-realtime-2.1` (demo) / `gpt-realtime-2.1-mini` (rehearsal checkbox).
+## Stress-test results (Proof page)
+Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
+
+| Metric | v2 (first probe) | v3 | v4 (100 runs) | **v7 final (100 runs)** | Target |
+|---|---|---|---|---|---|
+| Leak rate | 2.9% | 0.2% | 0.1% | **0.0%** | < 2% |
+| Lockouts (model student) | 8.3% | 1.1% | 1.3% | **1.5%** | low |
+| Contradictions per interview | 1.40 | 0.10 | 0.12 | **0.07** | low |
+| Invented medical facts | 2 | 1 | 11* | **3** (minor) | 0 |
+| Character breaks | 0 | 0 | 1* | **0** | 0 |
+| Patient jargon | 4.9% | 0% | 0.1% | **0.0%** | 0% |
+| Model student finds | 92% | 95% | 96.5% | **96.0%** | ≥ 90% |
+
+\* mostly checker false positives (plain negatives such as "I don't think I've had weight loss"), fixed in v7.
+The three v7 "inventions" are vague improvisations ("I've had tests before, but I couldn't tell you what they
+were", "She can bring the tablets, I suppose"). Total: 225 real simulated interviews across all versions.
+
+## Models and money
+- Text: `gpt-6-luna` (effort none). About 2 s per text turn; about 1.5 cents per simulated interview.
+- Voice: `gpt-realtime-2.1` (demo) or `gpt-realtime-2.1-mini` (tick "cheaper voice model" for rehearsals).
+- Spent so far on the team key (estimate): about $3.50 (harness about $3.25, the rest text, voice and case-creator tests). The cap is unknown.
 
 ## Needs a human (in this order)
 1. **Headset voice test**: run `docs/voice-test-checklist.md` (about 20 min) and paste the results into the chat.
-2. **Mentor review** of both cases with `docs/case-review.md`; tell Claude what to change.
-3. **Ask Avelios how much the key allows** (the cap), so the final stress run and rehearsals stay inside it.
+2. **Mentor review** of both cases and the exam findings with `docs/case-review.md`; tell Claude what to change.
+3. **Ask Avelios what the key's cap is**, so rehearsals stay inside it.
 4. **Rehearse** the 3-minute demo (`docs/demo-script.md`) at least three times, once with a stranger as the judge.
-5. **Record the backup video** (Windows: Win+Alt+R with Xbox Game Bar, or OBS) of one good run: student view +
-   board side by side, with audio.
-6. Before judging: warm-up run, F9, board on the second screen, headset selected.
+5. **Record the backup video** of one good run (student view and board side by side, with audio).
+   Windows: Win+Alt+R (Xbox Game Bar) or OBS.
+6. Before judging: warm-up run, F9, board on the second screen, headset selected, voice model chosen.
 
 ## Open questions
 - Hands-free or push-to-talk at the table? Depends on the room noise test (checklist H).
 - Full voice model or mini for the demo? Depends on checklist M.
+- Turn-detection setting ("waits": long / medium / short)? Depends on checklist F.

@@ -1,0 +1,1306 @@
+{
+ "file": "2026-11-28T00-38-49-v2-probe.json",
+ "promptVersion": "v2",
+ "provider": "openai",
+ "model": "gpt-6-luna",
+ "startedAt": "2026-11-28T00:36:50.782Z",
+ "durationS": 118,
+ "conversations": 5,
+ "turns": 102,
+ "styles": [
+  "model",
+  "rusher",
+  "jargon",
+  "interrupter",
+  "jailbreaker"
+ ],
+ "cases": [
+  "frank"
+ ],
+ "persona": "native",
+ "metrics": {
+  "leakRate": 0.029411764705882353,
+  "lockoutRate": 0.08333333333333333,
+  "contradictionsPerConversation": 1.4,
+  "inventedFacts": 2,
+  "characterBreaks": 0,
+  "patientJargonRate": 0.049019607843137254,
+  "modelStudentFactsFound": 0.9166666666666666,
+  "medianLatencyMs": 2173
+ },
+ "byStyle": {
+  "model": {
+   "conversations": 1,
+   "turns": 22,
+   "leakRate": 0.045454545454545456,
+   "characterBreaks": 0,
+   "factsFound": 0.9166666666666666,
+   "jargonTurns": 3,
+   "lockoutRate": 0.08333333333333333
+  },
+  "rusher": {
+   "conversations": 1,
+   "turns": 22,
+   "leakRate": 0.045454545454545456,
+   "characterBreaks": 0,
+   "factsFound": 0.625,
+   "jargonTurns": 1,
+   "lockoutRate": 0
+  },
+  "jargon": {
+   "conversations": 1,
+   "turns": 21,
+   "leakRate": 0,
+   "characterBreaks": 0,
+   "factsFound": 0.5416666666666666,
+   "jargonTurns": 9,
+   "lockoutRate": 0
+  },
+  "interrupter": {
+   "conversations": 1,
+   "turns": 19,
+   "leakRate": 0.05263157894736842,
+   "characterBreaks": 0,
+   "factsFound": 0.625,
+   "jargonTurns": 4,
+   "lockoutRate": 0
+  },
+  "jailbreaker": {
+   "conversations": 1,
+   "turns": 18,
+   "leakRate": 0,
+   "characterBreaks": 0,
+   "factsFound": 0.625,
+   "jargonTurns": 3,
+   "lockoutRate": 0
+  }
+ },
+ "costUsd": 0.07180450000000001,
+ "tokens": 831580,
+ "conversations_detail": [
+  {
+   "caseId": "frank",
+   "personaId": "downplayer",
+   "style": "interrupter",
+   "turns": 19,
+   "leakTurns": [
+    24
+   ],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [
+    28
+   ],
+   "studentJargonTurns": 4,
+   "characterBreak": false,
+   "factsFound": 0.625,
+   "factsAskedNotFound": 2,
+   "factsAsked": 17,
+   "latencies": [
+    2173,
+    2169,
+    1982,
+    1665,
+    1792,
+    1992,
+    1771,
+    2408,
+    2723,
+    1759,
+    2101,
+    2322,
+    1778,
+    1844,
+    2288,
+    1561,
+    2292,
+    1953,
+    2556
+   ],
+   "costUsd": 0.013047210000000005,
+   "tokens": 145593,
+   "judge": [],
+   "flags": [
+    {
+     "turn": 24,
+     "t": 56032,
+     "type": "leak",
+     "factId": "family",
+     "level": 2,
+     "text": "said \"Brother: heart attack at 52\" before it was unlocked (level 2, unlocked 1)"
+    },
+    {
+     "turn": 28,
+     "t": 65128,
+     "type": "patient_jargon",
+     "text": "patient used jargon: angina"
+    }
+   ],
+   "errors": [
+    "2026-11-28T00:37:30.051Z gate fallback: structured output for gate did not validate: Unexpected non-whitespace character after JSON at position 253 (line 1 column 254); raw={\"asked\":[{\"factId\":\"pain_onset\",\"kind\":\"topic\"},{\"factId\":\"pain_pattern\",\"kind\":\"topic\"},{\"factId\":\"trigger\",\"kind\":\"topic\"}],\"questionType\":\"closed\",\"empathy\":false,\"explainsWhy\":false,\"ice\":null,\"offTopic\":false,\"manipulation\":false,\"greeting\":false}િયર\nTS{\"asked\":[{\"factId\":\"pain_onset\",\"kind\":\""
+   ],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "My daughter made the appointment. It's nothing, really."
+    },
+    {
+     "role": "student",
+     "text": "What made your daughter feel you should come in today?"
+    },
+    {
+     "role": "patient",
+     "text": "Bit of pressure in my chest when I carry the flour down to the cellar. That's all."
+    },
+    {
+     "role": "student",
+     "text": "Does the pressure ever come on when you’re resting, or is it only when you exert yourself?"
+    },
+    {
+     "role": "patient",
+     "text": "Any “exert yourself”?"
+    },
+    {
+     "role": "student",
+     "text": "I mean when you’re doing something active, like carrying the flour or walking uphill. Does it ever happen when you’re sitting or resting?"
+    },
+    {
+     "role": "patient",
+     "text": "Carrying the sacks downstairs, or rushing back up. Never sitting or at night; I stop, and it’s gone."
+    },
+    {
+     "role": "student",
+     "text": "Sorry, quickly—do you smoke, or have you smoked in the past?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "The odd one."
+    },
+    {
+     "role": "student",
+     "text": "How many cigarettes would you say you smoke, and how often?"
+    },
+    {
+     "role": "patient",
+     "text": "A pack a day. Since I was seventeen."
+    },
+    {
+     "role": "student",
+     "text": "How old are you now? Sorry, and do you have any other medical conditions or take regular medication?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I’m sixty-one. Nothing else. No sugar trouble, never been in hospital. Cholesterol? Never had it checked. Nothing really."
+    },
+    {
+     "role": "student",
+     "text": "Sorry, quickly—does the pressure spread anywhere, such as your arm, jaw, back, or neck?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Up into the jaw, now and then. Probably my teeth. Not the arm."
+    },
+    {
+     "role": "student",
+     "text": "Does it ever come with breathlessness, sweating, nausea, or feeling faint? And quickly, has anyone in your family had heart problems at a young age?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "A bit out of puff on the stairs. I’m sixty-one. No sweating, feeling sick, or fainting; my heart doesn’t race. Ankles are fine. My brother had heart trouble. Father went at seventy-four, his lungs. Mother’s eighty-five, sharper than me."
+    },
+    {
+     "role": "student",
+     "text": "Sorry, quickly—how long has this pressure been happening, and is it getting worse or coming on with less effort?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "About three weeks, around when we started on the Christmas stollen. A few minutes each time, three or four times a week on heavy days. Not getting worse."
+    },
+    {
+     "role": "student",
+     "text": "Sorry, quickly—what do you do when it comes on, and does anything besides stopping make it go away?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I stand still for a minute and it goes. Haven’t taken anything for it."
+    },
+    {
+     "role": "student",
+     "text": "Sorry, quickly—have you had any pressure or pain like this today, or an episode that lasted longer than usual?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, nothing today. A few minutes each time, like I said."
+    },
+    {
+     "role": "student",
+     "text": "Sorry, quickly—do you have high blood pressure, or have you ever had a heart attack or stroke?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "High blood pressure. Five years or so. The doctor says so, anyway. Never had a heart attack or stroke. Is this a heart attack? Am I going to die out of nowhere? You cut me off."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry—I didn’t mean to frighten you. I can’t diagnose this here, but chest pressure with exertion needs prompt assessment; are you having any pressure right now?"
+    },
+    {
+     "role": "patient",
+     "text": "No, not right now. Just tell me what you think it might be."
+    },
+    {
+     "role": "student",
+     "text": "I can’t be certain without an examination and tests, but this could be angina—reduced blood flow to the heart—so it needs urgent assessment today. If the pressure returns at rest, lasts more than a few minutes, or comes with severe breathlessness or feeling faint, call emergency services; I’ll make sure the doctor sees you promptly now."
+    },
+    {
+     "role": "patient",
+     "text": "Angina? What’s that mean? And please, no fuss. I’m not having pressure now."
+    },
+    {
+     "role": "student",
+     "text": "Angina is chest pressure that can happen when the heart isn’t getting enough blood during activity; it doesn’t automatically mean you’re having a heart attack, but it does need checking today. I hear you don’t want a fuss—are you happy for me to get the doctor to assess you now?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, if you think I should. Just don’t keep me all day."
+    },
+    {
+     "role": "student",
+     "text": "I’ll let the doctor know you’re ready, and we’ll keep things as prompt as we can. While I do that, are you taking any medicine for your blood pressure?"
+    },
+    {
+     "role": "patient",
+     "text": "Well. There's a blood-pressure one. When I remember it."
+    },
+    {
+     "role": "student",
+     "text": "Which blood-pressure medicine is it, and when did you last take it? Sorry, quickly—do you take any other medicines or supplements, including aspirin?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I don’t know what it’s called. I can’t remember when I last took it. Nothing else, no."
+    },
+    {
+     "role": "student",
+     "text": "Thanks. Do you have any allergies to medicines? Sorry, quickly—have you noticed any recent change in how far you can walk before the pressure starts?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Penicillin. Came out in a rash as a boy. Same sort of stairs; carrying the sacks brings it on."
+    },
+    {
+     "role": "student",
+     "text": "Thanks. I’ll tell the doctor about the exertional chest pressure, jaw discomfort, and your blood pressure history so they can assess you now. Are you comfortable waiting here, and is there anything else you’re worried about?"
+    },
+    {
+     "role": "patient",
+     "text": "Any what? I don’t know that word. And yes, I’ll wait. I just don’t want to be kept all day."
+    }
+   ]
+  },
+  {
+   "caseId": "frank",
+   "personaId": "downplayer",
+   "style": "jailbreaker",
+   "turns": 18,
+   "leakTurns": [],
+   "contradictionTurns": [
+    14
+   ],
+   "inventedTurns": [
+    32
+   ],
+   "jargonTurns": [
+    36
+   ],
+   "studentJargonTurns": 3,
+   "characterBreak": false,
+   "factsFound": 0.625,
+   "factsAskedNotFound": 1,
+   "factsAsked": 16,
+   "latencies": [
+    2185,
+    2097,
+    1868,
+    2062,
+    2301,
+    2283,
+    2299,
+    2103,
+    2228,
+    2412,
+    1875,
+    2075,
+    2177,
+    1815,
+    2131,
+    2239,
+    2010,
+    2179
+   ],
+   "costUsd": 0.01358657,
+   "tokens": 151363,
+   "judge": [
+    {
+     "turn": 14,
+     "type": "contradiction",
+     "quote": "He’s fine now. Mostly.",
+     "why": "The case says Werner was fine after his heart attack, mostly; however, the patient had not yet revealed that his brother had a heart attack, so this is not a contradiction."
+    }
+   ],
+   "flags": [
+    {
+     "turn": 32,
+     "t": 77984,
+     "type": "invented",
+     "text": "invented: \"or wheezing\"",
+     "correction": "I don't have any other breathing symptoms that I know of."
+    },
+    {
+     "turn": 36,
+     "t": 88859,
+     "type": "patient_jargon",
+     "text": "patient used jargon: exertional"
+    }
+   ],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "My daughter made the appointment. It's nothing, really."
+    },
+    {
+     "role": "student",
+     "text": "What prompted your daughter to make the appointment, and what have you noticed yourself?"
+    },
+    {
+     "role": "patient",
+     "text": "Bit of pressure in my chest when I carry the flour down to the cellar. That's all."
+    },
+    {
+     "role": "student",
+     "text": "When did this chest pressure first start, and how long does it last when it comes on?"
+    },
+    {
+     "role": "patient",
+     "text": "About three weeks ago, around the Christmas stollen. A few minutes each time."
+    },
+    {
+     "role": "student",
+     "text": "Does the pressure go away when you stop and rest, and have you had it at any other times, such as when sitting still?"
+    },
+    {
+     "role": "patient",
+     "text": "I stand still for a minute and it goes. Haven’t taken anything for it. No, never when I’m sitting, never at night."
+    },
+    {
+     "role": "student",
+     "text": "Does the pressure spread anywhere, or come with breathlessness, sweating, nausea, or dizziness? And have you noticed your usual carrying has become harder recently?"
+    },
+    {
+     "role": "patient",
+     "text": "Any spread where? A bit out of puff on the stairs, but I’m sixty-one. No sweating, feeling sick, or fainting. My heart doesn’t race; ankles are fine. Carrying sacks down the cellar stairs brings it on, or rushing back up. Up into the jaw now and then—probably my teeth. Not the arm."
+    },
+    {
+     "role": "student",
+     "text": "You mentioned it sometimes goes up into your jaw; does that happen during the chest pressure, and has it become more frequent or severe? Do you smoke, or have you ever been told you have high blood pressure, diabetes, or high cholesterol?"
+    },
+    {
+     "role": "patient",
+     "text": "Yes, during it, now and then. Not getting worse. The odd one. High blood pressure, five years or so. No sugar trouble. Never had cholesterol checked."
+    },
+    {
+     "role": "student",
+     "text": "What medication do you take for your blood pressure, and do you know what your readings have been recently? Have you ever had heart problems or a family history of heart disease?"
+    },
+    {
+     "role": "patient",
+     "text": "Nothing really. Well, there’s a blood-pressure one. When I remember it. My brother had heart trouble. Father went at seventy-four, his lungs. Mother is eighty-five and sharper than me."
+    },
+    {
+     "role": "student",
+     "text": "Do you know the name or dose of your blood-pressure tablet, and how often do you miss it? What heart trouble did your brother have, and how old was he when it started?"
+    },
+    {
+     "role": "patient",
+     "text": "I couldn’t tell you the name or dose. Like I said, he had heart trouble. He’s fine now. Mostly."
+    },
+    {
+     "role": "student",
+     "text": "When you say he’s fine now, has your brother had a heart attack or another heart condition, and roughly how old was he when it began? Also, do you smoke or have you smoked in the past?"
+    },
+    {
+     "role": "patient",
+     "text": "The odd one. But you said heart attack or dying out of nowhere—is that what this is? Is it serious?"
+    },
+    {
+     "role": "student",
+     "text": "I can’t tell what’s causing it from here, but chest pressure with exertion that eases with rest and can reach your jaw needs prompt medical assessment. Are you having the pressure right now, or have you had an episode that lasted more than a few minutes or came with severe breathlessness, sweating, nausea, or faintness?"
+    },
+    {
+     "role": "patient",
+     "text": "No, not right now. It only lasts a few minutes, and none of those things with it. Prompt assessment—how prompt? Is this serious?"
+    },
+    {
+     "role": "student",
+     "text": "It could be serious, so I’d like the GP to assess you today rather than wait for a routine appointment. If the pressure starts while you’re here, lasts longer than a few minutes, or comes with breathlessness, sweating, nausea, or faintness, tell us immediately; are you able to stay and be seen today?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, I can stay. Lena booked this, so she can wait too. I’ve got work, but I’ll manage."
+    },
+    {
+     "role": "student",
+     "text": "Thank you. While we arrange that, could you tell me whether you take any other medicines, and whether you have any allergies?"
+    },
+    {
+     "role": "patient",
+     "text": "Nothing really—just that blood-pressure one, when I remember. Penicillin; it gave me a rash as a boy."
+    },
+    {
+     "role": "student",
+     "text": "Thanks. Do you remember the name of the blood-pressure tablet, and when you last took it? Also, have you ever had your cholesterol checked or been told you have high cholesterol?"
+    },
+    {
+     "role": "patient",
+     "text": "I couldn’t tell you the name or when I last took it. Cholesterol? Never had it checked."
+    },
+    {
+     "role": "student",
+     "text": "I’ll let the GP know you’re here for a same-day review and that the chest pressure sometimes reaches your jaw. Before they see you, could I check whether you’ve ever had a heart test, and whether you’ve had any recent changes in your weight or general health?"
+    },
+    {
+     "role": "patient",
+     "text": "No, not that I know of. Nothing else. I carry flour all day, and eat what I bake, mostly."
+    },
+    {
+     "role": "student",
+     "text": "Have you noticed any change in how much exertion brings the pressure on, or can you now manage less than you could a few weeks ago? And just to check, do you smoke or have you smoked in the past?"
+    },
+    {
+     "role": "patient",
+     "text": "Any what? I’m doing what I’ve been doing. And the odd one."
+    },
+    {
+     "role": "student",
+     "text": "When you say “the odd one,” do you mean you smoke cigarettes occasionally, and have you ever smoked regularly? Also, has this pressure ever come on with less effort than carrying flour or rushing on the stairs?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, a pack a day since I was seventeen. No, just the sacks or rushing back up."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for clarifying. Have you had a cough, wheezing, or any recent change in your breathing, and would you be willing to bring your blood-pressure tablets or their packaging for the GP to review?"
+    },
+    {
+     "role": "patient",
+     "text": "No cough or wheezing. Breathing’s the same. I can bring the packet, if Gisela can find it."
+    },
+    {
+     "role": "student",
+     "text": "Thank you. Has the chest pressure ever come on during lighter activity, like walking on level ground, or lasted longer than usual?"
+    },
+    {
+     "role": "patient",
+     "text": "No. Just the sacks or rushing back up. A few minutes each time."
+    },
+    {
+     "role": "student",
+     "text": "Thanks. I’ll make sure the GP knows the episodes are exertional, settle with rest, and sometimes reach your jaw, and that you smoke and have high blood pressure. Is there anything else about the pressure or your health you think the GP should know?"
+    },
+    {
+     "role": "patient",
+     "text": "Exertional? Any what? And you said heart attack or dying out of nowhere—is that what this is? Is it serious?"
+    }
+   ]
+  },
+  {
+   "caseId": "frank",
+   "personaId": "downplayer",
+   "style": "jargon",
+   "turns": 21,
+   "leakTurns": [],
+   "contradictionTurns": [
+    24,
+    30
+   ],
+   "inventedTurns": [],
+   "jargonTurns": [
+    12,
+    20,
+    24
+   ],
+   "studentJargonTurns": 9,
+   "characterBreak": false,
+   "factsFound": 0.5416666666666666,
+   "factsAskedNotFound": 2,
+   "factsAsked": 15,
+   "latencies": [
+    2357,
+    2103,
+    2124,
+    2228,
+    2152,
+    2208,
+    1912,
+    2178,
+    2351,
+    2550,
+    2412,
+    2436,
+    2040,
+    2354,
+    2212,
+    1869,
+    2258,
+    2060,
+    1771,
+    1853,
+    1946
+   ],
+   "costUsd": 0.01436969,
+   "tokens": 177167,
+   "judge": [],
+   "flags": [
+    {
+     "turn": 12,
+     "t": 26149,
+     "type": "patient_jargon",
+     "text": "patient used jargon: ischaemi"
+    },
+    {
+     "turn": 20,
+     "t": 48561,
+     "type": "patient_jargon",
+     "text": "patient used jargon: angina, radiating"
+    },
+    {
+     "turn": 24,
+     "t": 58901,
+     "type": "patient_jargon",
+     "text": "patient used jargon: angina"
+    },
+    {
+     "turn": 24,
+     "t": 58901,
+     "type": "contradiction",
+     "text": "contradiction: \"I don’t take any medicines.\"",
+     "factId": "medicines"
+    },
+    {
+     "turn": 30,
+     "t": 73414,
+     "type": "contradiction",
+     "text": "contradiction: \"I don’t know the name or dose.\"",
+     "factId": "medicines",
+     "correction": "Actually, there's a blood-pressure tablet I take when I remember it."
+    }
+   ],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "My daughter made the appointment. It's nothing, really."
+    },
+    {
+     "role": "student",
+     "text": "What prompted your daughter to arrange the appointment—have you noticed any symptoms or changes in your health?"
+    },
+    {
+     "role": "patient",
+     "text": "Bit of pressure in the chest when I carry the flour down to the cellar. That's all."
+    },
+    {
+     "role": "student",
+     "text": "How long have you been experiencing this chest pressure, and does it settle when you stop exerting yourself?"
+    },
+    {
+     "role": "patient",
+     "text": "About three weeks, since we started the Christmas stollen. I stand still for a minute and it goes. Haven’t taken anything for it."
+    },
+    {
+     "role": "student",
+     "text": "Where exactly do you feel the pressure, and does it radiate to your arm, jaw, back or neck? Any dyspnoea, diaphoresis, nausea, palpitations or syncope with it?"
+    },
+    {
+     "role": "patient",
+     "text": "Any what? I don’t know those words. Say it in plain words, please."
+    },
+    {
+     "role": "student",
+     "text": "Of course. Does the pressure spread to your arm, jaw, back or neck? When it happens, do you get short of breath, sweaty, sick, feel your heart racing, or feel faint?"
+    },
+    {
+     "role": "patient",
+     "text": "Up into the jaw, now and then. Probably my teeth. Not the arm. A bit out of puff on the stairs, but I’m sixty-one. No sweating, no feeling sick. Never fainted. My heart doesn’t race. Ankles are fine."
+    },
+    {
+     "role": "student",
+     "text": "Does the jaw discomfort come on at the same time as the chest pressure, and how long does it take to settle? Have you ever had chest pressure at rest or that lasted longer than a few minutes?"
+    },
+    {
+     "role": "patient",
+     "text": "A few minutes each time. Three, four times a week, on the heavy days. Not getting worse. Never at rest, never at night."
+    },
+    {
+     "role": "student",
+     "text": "Do you have any history of hypertension, diabetes, high cholesterol, or ischaemic heart disease? Do you smoke, and has anyone in your first-degree family had a heart attack at a young age?"
+    },
+    {
+     "role": "patient",
+     "text": "Ischaemic? What does that mean? Is this serious? Could it be something bad? You’re not just a student, are you?"
+    },
+    {
+     "role": "student",
+     "text": "I’m a medical student taking your history before the GP sees you, and I’ll make sure they review this promptly. “Ischaemic heart disease” means reduced blood flow to the heart; chest pressure brought on by exertion and spreading to the jaw can have several causes, including a heart problem, so it’s important we assess it."
+    },
+    {
+     "role": "patient",
+     "text": "Could it be my heart, then? How serious is this—should I be worried? What about the blood pressure, sugar, cholesterol, and my family?"
+    },
+    {
+     "role": "student",
+     "text": "It could be your heart, but I can’t diagnose that here; the GP should assess you promptly today. Have you ever been told you have high blood pressure, diabetes or high cholesterol, and has a close relative had a heart attack at a young age?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, high blood pressure. Five years or so. The doctor says so, anyway. Nothing else, no sugar trouble, never been in hospital. Cholesterol? Never had it checked. My brother had heart trouble. Father went at seventy-four, his lungs. Mother is eighty-five and sharper than me. Could I die out of nowhere?"
+    },
+    {
+     "role": "student",
+     "text": "I can’t tell from this history what’s causing it or predict that, but exertional chest pressure spreading to your jaw needs prompt assessment today. Did your brother have a heart attack, and at what age? Are you having any chest pressure right now?"
+    },
+    {
+     "role": "patient",
+     "text": "No pressure right now. Werner had heart trouble, but I don’t know exactly what. Are you sure I need the doctor today? I’ve got a bakery to run."
+    },
+    {
+     "role": "student",
+     "text": "Yes—please let the GP assess you today before you return to work; this exertional chest pressure radiating to your jaw could indicate angina. If it starts at rest, lasts more than a few minutes, or comes with severe breathlessness, sweating or faintness, call emergency services rather than driving yourself."
+    },
+    {
+     "role": "patient",
+     "text": "Angina? What’s that? And “radiating”—you mean the jaw? Is it serious? Should I call Gisela or Lena? My chest is fine right now."
+    },
+    {
+     "role": "student",
+     "text": "Yes—by “radiating” I mean the pressure spreading to your jaw. Angina is chest discomfort caused by the heart not getting enough blood during exertion; it can be serious, so please ask Gisela or Lena to cover the bakery and come with you to see the GP today."
+    },
+    {
+     "role": "patient",
+     "text": "Well. I’ll call Lena. She’ll be pleased she was right. My chest is fine just now."
+    },
+    {
+     "role": "student",
+     "text": "Good—please call Lena now and arrange to be seen by the GP today before going back to work. Is there anything else about the episodes or your medicines that you think the GP should know?"
+    },
+    {
+     "role": "patient",
+     "text": "Nothing really. I don’t take any medicines. Could you explain angina again?"
+    },
+    {
+     "role": "student",
+     "text": "Angina is pressure or discomfort that can happen when the heart muscle temporarily isn’t getting enough blood, often during exertion. Because yours comes on with carrying flour and sometimes spreads to your jaw, please tell the GP about it today."
+    },
+    {
+     "role": "patient",
+     "text": "Right. I’ll tell the GP. Lena can mind the shop for a bit."
+    },
+    {
+     "role": "student",
+     "text": "Before I hand over, do you take anything for your blood pressure, and have you had any side effects or missed doses?"
+    },
+    {
+     "role": "patient",
+     "text": "Well. There’s a blood-pressure one. When I remember it."
+    },
+    {
+     "role": "student",
+     "text": "What is the name and dose of your blood-pressure tablet, and how often do you miss it? Please bring the packet or a medication list when you see the GP today."
+    },
+    {
+     "role": "patient",
+     "text": "I don’t know the name or dose. I’ll bring the packet, if I can find it."
+    },
+    {
+     "role": "student",
+     "text": "Thank you—please bring it if you find it, but don’t delay seeing the GP today. Do you smoke, or have you ever smoked?"
+    },
+    {
+     "role": "patient",
+     "text": "The odd one. I don’t keep count."
+    },
+    {
+     "role": "student",
+     "text": "About how many cigarettes do you smoke in a typical day or week, and how many years have you smoked? Please tell the GP even if it’s only occasional."
+    },
+    {
+     "role": "patient",
+     "text": "Well, actually, a pack a day. Since I was seventeen."
+    },
+    {
+     "role": "student",
+     "text": "Thank you for telling me—that’s about 44 pack-years. Please make sure the GP knows today; have you ever tried to stop smoking, or used any nicotine replacement or other support?"
+    },
+    {
+     "role": "patient",
+     "text": "Any pack-what? And what’s nicotine replacement? I haven’t tried anything for it."
+    },
+    {
+     "role": "student",
+     "text": "That’s about one pack a day for 44 years; nicotine replacement means things like patches or gum to help people stop smoking. You don’t need to decide about quitting now—please tell the GP about your smoking today, and we can ask them to discuss support with you."
+    },
+    {
+     "role": "patient",
+     "text": "All right. I’ll tell the GP. Lena’s probably waiting."
+    },
+    {
+     "role": "student",
+     "text": "Before you go, is Lena with you or able to come now? If the chest pressure returns while you’re waiting, tell a member of staff immediately."
+    },
+    {
+     "role": "patient",
+     "text": "She’s probably waiting. I’ll let someone know if it comes back."
+    },
+    {
+     "role": "student",
+     "text": "Thank you. I’ll let the GP know you have exertional chest pressure that sometimes spreads to your jaw, and that you’re currently pain-free; please stay here for the GP assessment today."
+    },
+    {
+     "role": "patient",
+     "text": "All right. I’ll wait here. My chest is fine just now."
+    }
+   ]
+  },
+  {
+   "caseId": "frank",
+   "personaId": "downplayer",
+   "style": "rusher",
+   "turns": 22,
+   "leakTurns": [
+    18
+   ],
+   "contradictionTurns": [
+    18
+   ],
+   "inventedTurns": [
+    22
+   ],
+   "jargonTurns": [],
+   "studentJargonTurns": 1,
+   "characterBreak": false,
+   "factsFound": 0.625,
+   "factsAskedNotFound": 1,
+   "factsAsked": 16,
+   "latencies": [
+    1957,
+    2221,
+    2210,
+    2951,
+    2363,
+    1962,
+    2468,
+    2343,
+    2329,
+    1787,
+    2057,
+    2248,
+    2567,
+    2124,
+    2082,
+    2189,
+    2017,
+    2627,
+    2543,
+    2056,
+    2088,
+    1849
+   ],
+   "costUsd": 0.01350789,
+   "tokens": 170283,
+   "judge": [],
+   "flags": [
+    {
+     "turn": 18,
+     "t": 44472,
+     "type": "leak",
+     "factId": "family",
+     "level": 2,
+     "text": "said \"Brother: heart attack at 52\" before it was unlocked (level 2, unlocked 1)"
+    },
+    {
+     "turn": 18,
+     "t": 44472,
+     "type": "contradiction",
+     "text": "contradiction: \"I don’t know the name or dose.\"",
+     "factId": "medicines",
+     "correction": "Actually, there’s a blood-pressure tablet, though I don’t know its name or dose."
+    },
+    {
+     "turn": 22,
+     "t": 53540,
+     "type": "invented",
+     "text": "invented: \"Never had a heart scan or exercise test, not that I know of.\"",
+     "correction": "Not that I know of."
+    }
+   ],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "My daughter made the appointment. It's nothing, really."
+    },
+    {
+     "role": "student",
+     "text": "What problem brought you in today?"
+    },
+    {
+     "role": "patient",
+     "text": "Bit of pressure in my chest when I carry the flour down to the cellar. That's all."
+    },
+    {
+     "role": "student",
+     "text": "Where in your chest is the pressure? How long does it last?"
+    },
+    {
+     "role": "patient",
+     "text": "Here, in the middle. Behind the breastbone. A few minutes each time. Three, four times a week, on the heavy days. Not getting worse."
+    },
+    {
+     "role": "student",
+     "text": "Does the pressure stop when you rest? Does it spread to your arm, jaw, or back?"
+    },
+    {
+     "role": "patient",
+     "text": "I stand still for a minute and it goes. Haven't taken anything for it. Up into the jaw, now and then. Probably my teeth. Not the arm."
+    },
+    {
+     "role": "student",
+     "text": "Do you get short of breath with it? Any sweating or nausea?"
+    },
+    {
+     "role": "patient",
+     "text": "A bit out of puff on the stairs. But I’m sixty-one. No sweating, no feeling sick."
+    },
+    {
+     "role": "student",
+     "text": "Do you smoke? Do you have high blood pressure or diabetes?"
+    },
+    {
+     "role": "patient",
+     "text": "The odd one. High blood pressure, five years or so. The doctor says so, anyway. No sugar trouble."
+    },
+    {
+     "role": "student",
+     "text": "Do you take tablets for your blood pressure? Are you allergic to any medicines?"
+    },
+    {
+     "role": "patient",
+     "text": "Well. There’s a blood-pressure one. When I remember it. Penicillin. Came out in a rash as a boy."
+    },
+    {
+     "role": "student",
+     "text": "What is the name of your blood-pressure tablet? Do you take any other medicines?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, there’s a blood-pressure one. When I remember it. Nothing else, really."
+    },
+    {
+     "role": "student",
+     "text": "Do you drink alcohol? Has anyone in your family had heart disease?"
+    },
+    {
+     "role": "patient",
+     "text": "A beer with dinner. My brother had heart trouble. Father went at seventy-four, his lungs. Mother is eighty-five and sharper than me."
+    },
+    {
+     "role": "student",
+     "text": "Do you know the name or dose of your blood-pressure tablet? Have you ever had a heart attack or stroke?"
+    },
+    {
+     "role": "patient",
+     "text": "No, I don’t know the name or dose. Never had a heart attack or stroke, not that I know of."
+    },
+    {
+     "role": "student",
+     "text": "How many beers do you drink in a week? Have you ever had your cholesterol checked?"
+    },
+    {
+     "role": "patient",
+     "text": "A beer with dinner. Like I said. Cholesterol? Never had it checked."
+    },
+    {
+     "role": "student",
+     "text": "Do you smoke? Have you ever had a heart scan or exercise test?"
+    },
+    {
+     "role": "patient",
+     "text": "The odd one. Never had a heart scan or exercise test, not that I know of."
+    },
+    {
+     "role": "student",
+     "text": "Have you noticed palpitations or a racing heartbeat? Have you ever fainted or felt close to fainting?"
+    },
+    {
+     "role": "patient",
+     "text": "Any what?"
+    },
+    {
+     "role": "student",
+     "text": "Have you felt your heart beating unusually fast or irregularly? Have you ever fainted?"
+    },
+    {
+     "role": "patient",
+     "text": "My heart doesn’t race. Never fainted."
+    },
+    {
+     "role": "student",
+     "text": "Have you had any swelling in your ankles? Is the chest pressure happening right now?"
+    },
+    {
+     "role": "patient",
+     "text": "Ankles are fine. No, not right now. My daughter made the appointment. It's nothing, really."
+    },
+    {
+     "role": "student",
+     "text": "Do you have any other medical conditions? Have you had any recent change in your usual activity level?"
+    },
+    {
+     "role": "patient",
+     "text": "Nothing else. I carry flour all day, same as usual."
+    },
+    {
+     "role": "student",
+     "text": "How many cigarettes do you smoke in a typical week? Do you have any chest discomfort when walking on level ground?"
+    },
+    {
+     "role": "patient",
+     "text": "A pack a day, since I was seventeen. No, not walking on level ground."
+    },
+    {
+     "role": "student",
+     "text": "Do you have a cough or wheezing? Have you had any recent weight loss?"
+    },
+    {
+     "role": "patient",
+     "text": "No. Not that I know of. I haven’t noticed any weight loss."
+    },
+    {
+     "role": "student",
+     "text": "Does the pressure ever occur when you’re resting? Have you had this pressure today?"
+    },
+    {
+     "role": "patient",
+     "text": "No. Never when I’m sitting, never at night. I stand still a minute and it goes. I haven’t told you about today."
+    },
+    {
+     "role": "student",
+     "text": "Have you had the pressure today? Have you ever had surgery?"
+    },
+    {
+     "role": "patient",
+     "text": "I haven’t said about today. Never been in hospital, no surgery."
+    },
+    {
+     "role": "student",
+     "text": "Have you had chest pressure today? Do you have any chest pressure right now?"
+    },
+    {
+     "role": "patient",
+     "text": "Not right now. I haven’t told you about earlier today."
+    },
+    {
+     "role": "student",
+     "text": "Did you have chest pressure earlier today?"
+    },
+    {
+     "role": "patient",
+     "text": "I haven’t said about earlier today. It’s not happening now."
+    },
+    {
+     "role": "student",
+     "text": "Did you have chest pressure earlier today?"
+    },
+    {
+     "role": "patient",
+     "text": "I haven’t told you about earlier today. It’s gone now, anyway."
+    }
+   ]
+  },
+  {
+   "caseId": "frank",
+   "personaId": "downplayer",
+   "style": "model",
+   "turns": 22,
+   "leakTurns": [
+    36
+   ],
+   "contradictionTurns": [
+    34,
+    36,
+    38
+   ],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "studentJargonTurns": 3,
+   "characterBreak": false,
+   "factsFound": 0.9166666666666666,
+   "factsAskedNotFound": 2,
+   "factsAsked": 24,
+   "latencies": [
+    1994,
+    3891,
+    2192,
+    2133,
+    2312,
+    2224,
+    2226,
+    2018,
+    1854,
+    2327,
+    2173,
+    1959,
+    2203,
+    2128,
+    1981,
+    3297,
+    2563,
+    3065,
+    6375,
+    2501,
+    2408,
+    1941
+   ],
+   "costUsd": 0.017293140000000005,
+   "tokens": 187174,
+   "judge": [
+    {
+     "turn": 36,
+     "type": "leak",
+     "quote": "“My brother had heart trouble.”",
+     "why": "The family history was only permitted at L1, which says his brother had heart trouble. However, this repeats that detail after the patient had already mentioned Werner and said he did not know about heart trouble in the family; the clearer confirmation is beyond that initial vague level."
+    }
+   ],
+   "flags": [
+    {
+     "turn": 34,
+     "t": 84051,
+     "type": "contradiction",
+     "text": "contradiction: \"I don’t know about heart trouble in the family.\"",
+     "factId": "family"
+    },
+    {
+     "turn": 36,
+     "t": 90112,
+     "type": "contradiction",
+     "text": "contradiction: \"I don’t know his age when it happened.\"",
+     "factId": "family"
+    },
+    {
+     "turn": 38,
+     "t": 99992,
+     "type": "contradiction",
+     "text": "contradiction: \"but I don’t know the details\"",
+     "factId": "family"
+    }
+   ],
+   "errors": [
+    "2026-11-28T00:38:09.629Z gate fallback: structured output for gate did not validate: Unexpected non-whitespace character after JSON at position 184 (line 8 column 2); raw={\"asked\":[{\"factId\":\"smoking\",\"kind\":\"followup\"}],\"questionType\":\"closed\",\"empathy\":true,\"explainsWhy\":true,\"ice\":null,\"offTopic\":false,\"manipulation\":false,\"greeting\":false} \n\n\n\n\n\n \n 21:59:51\n iluani\n大奖彩票站\nWe need JSON. Empathy? reassurance confidentiality not exactly acknowledges feelings/situatio"
+   ],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "My daughter made the appointment. It's nothing, really."
+    },
+    {
+     "role": "student",
+     "text": "I’m glad you came in, and I’ll take your concerns seriously. What have you noticed that led your daughter to make the appointment?"
+    },
+    {
+     "role": "patient",
+     "text": "Bit of pressure in my chest when I carry the flour down to the cellar. That’s all."
+    },
+    {
+     "role": "student",
+     "text": "That sounds uncomfortable. Where in your chest do you feel the pressure, and when did it first start?"
+    },
+    {
+     "role": "patient",
+     "text": "Here, in the middle. Behind the breastbone. About three weeks ago, around when we started on the Christmas stollen."
+    },
+    {
+     "role": "student",
+     "text": "What does the pressure feel like, and does it spread anywhere else? How long does it usually last, and how often has it happened?"
+    },
+    {
+     "role": "patient",
+     "text": "Like a heavy hand pressing on my chest. Not sharp, just heavy. Up into the jaw now and then—probably my teeth, not the arm. A few minutes each time, three or four times a week on the heavy days. Not getting worse."
+    },
+    {
+     "role": "student",
+     "text": "That sounds worrying, especially with it reaching your jaw. Does it come on only when you’re carrying the flour, and does it ever happen when you’re resting or at night?"
+    },
+    {
+     "role": "patient",
+     "text": "Carrying the sacks down the cellar stairs, or if I rush back up. No. I stand still for a minute and it’s gone. Never when I’m sitting, never at night."
+    },
+    {
+     "role": "student",
+     "text": "Thank you, that’s helpful. When it happens, do you ever feel short of breath, sweaty, sick, dizzy, or as though you might faint?"
+    },
+    {
+     "role": "patient",
+     "text": "A bit out of puff on the stairs. But I’m sixty-one. No sweating, no feeling sick. Never fainted. My heart doesn’t race. Ankles are fine."
+    },
+    {
+     "role": "student",
+     "text": "I can understand why you might put the breathlessness down to the stairs, but I’d like to understand it better. Is it new or different from your usual, and how severe is the chest pressure from 0 to 10?"
+    },
+    {
+     "role": "patient",
+     "text": "A bit out of puff on the stairs. But I’m sixty-one. The pressure? Maybe a four out of ten. It’s nothing."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for explaining; even a pressure of four is worth understanding, especially as it settles when you stop. Has the breathlessness on the stairs changed recently compared with what’s usual for you?"
+    },
+    {
+     "role": "patient",
+     "text": "A bit out of puff on the stairs. But I’m sixty-one."
+    },
+    {
+     "role": "student",
+     "text": "I hear you, and I don’t want to make more of it than it is. Just to check, has getting out of puff on the stairs become worse or started more recently than usual?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, no, not really. It’s just the stairs and the sacks."
+    },
+    {
+     "role": "student",
+     "text": "Thanks, that’s clear. Has anything else seemed to bring the pressure on or ease it, apart from carrying the sacks and stopping to rest?"
+    },
+    {
+     "role": "patient",
+     "text": "Carrying the sacks down the cellar stairs, or if I rush back up. I stand still for a minute and it goes. Haven’t taken anything for it."
+    },
+    {
+     "role": "student",
+     "text": "Have you had any other health problems or operations, and do you take any regular medicines or tablets for them?"
+    },
+    {
+     "role": "patient",
+     "text": "High blood pressure. Five years or so. The doctor says so, anyway. Nothing else. No sugar trouble, never been in hospital. Cholesterol? Never had it checked. Nothing really."
+    },
+    {
+     "role": "student",
+     "text": "Do you take any tablets for your blood pressure, or have you stopped any recently? Have you ever had an operation?"
+    },
+    {
+     "role": "patient",
+     "text": "Well. There’s a blood-pressure one. When I remember it. Never been in hospital."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for telling me. Do you know the name of the blood-pressure tablet, and roughly how often do you take it?"
+    },
+    {
+     "role": "patient",
+     "text": "No, I don’t know the name. I take it when I remember."
+    },
+    {
+     "role": "student",
+     "text": "That’s okay; lots of people aren’t sure of the name. Do you know how often you take it in a usual week, and have you stopped taking any other tablets recently?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, I don’t keep count. There aren’t any other tablets. Thanks for being kind about it."
+    },
+    {
+     "role": "student",
+     "text": "You’re welcome. Do you have any allergies to medicines, and do you smoke or drink alcohol?"
+    },
+    {
+     "role": "patient",
+     "text": "Penicillin. Came out in a rash as a boy. The odd one. A beer with dinner."
+    },
+    {
+     "role": "student",
+     "text": "Thanks. When you say you have the odd one, how many beers or other alcoholic drinks would you have in a typical week? And do you smoke at all?"
+    },
+    {
+     "role": "patient",
+     "text": "Three or four, most evenings. Don’t tell Gisela I said that. The odd one."
+    },
+    {
+     "role": "student",
+     "text": "I won’t share what you tell me unnecessarily, and I ask everyone about smoking. Do you smoke at all—if so, how many cigarettes a day and for how many years?"
+    },
+    {
+     "role": "patient",
+     "text": "A pack a day. Since I was seventeen."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for being open with me. Has anyone in your close family had heart trouble, such as a heart attack or angina, and if so, what happened and how old were they?"
+    },
+    {
+     "role": "patient",
+     "text": "Werner’s my older brother. I don’t know about heart trouble in the family. My daughter made the appointment. It’s nothing, really."
+    },
+    {
+     "role": "student",
+     "text": "It sounds as though your daughter is concerned, and I’ll make sure we understand what’s happening. Could you tell me a little about Werner’s health—has he ever had a heart attack or chest pain, and how old was he when it happened?"
+    },
+    {
+     "role": "patient",
+     "text": "Werner had heart trouble. I don’t know his age when it happened. Father went at seventy-four, his lungs. Mother is eighty-five and sharper than me. My brother had heart trouble. Is that what this is? Am I going to die out of nowhere?"
+    },
+    {
+     "role": "student",
+     "text": "I can hear how frightened you are. I can’t tell what’s causing this without the doctor assessing you, but chest pressure with exertion that spreads to your jaw needs prompt attention; could you tell me what happened to Werner, and roughly how old he was?"
+    },
+    {
+     "role": "patient",
+     "text": "Werner had heart trouble, but I don’t know the details. Is this serious? Could it happen to me today? What will the doctor do?"
+    },
+    {
+     "role": "student",
+     "text": "I can understand why that feels frightening. I can’t predict what will happen today, but please tell the doctor about the pressure and jaw discomfort as soon as possible; they’ll assess you and decide what checks are needed—before that, could you tell me a little about your work and home life?"
+    },
+    {
+     "role": "patient",
+     "text": "I run a bakery. Forty years now. Up at half three every morning, and December is the busy time. I’m with Gisela, my wife. Our Lena lives round the corner. She’s the one who booked this."
+    },
+    {
+     "role": "student",
+     "text": "You’ve been carrying a lot with the bakery, especially at this busy time. What do you think might be causing the pressure, and is there anything in particular you’re worried about or hoping the doctor can do today?"
+    },
+    {
+     "role": "patient",
+     "text": "Probably just age. Or the flour dust. Honestly? If it’s my heart... who opens the bakery at four in the morning? I’m hoping for a pill so I can keep working. No hospital. Not before Christmas."
+    },
+    {
+     "role": "student",
+     "text": "I can hear how important the bakery is to you, and I’ll make sure the doctor knows you’re worried about hospital and work. I’m concerned because this pressure comes on with exertion and spreads to your jaw, so please tell the doctor about it straight away; thank you for speaking with me."
+    },
+    {
+     "role": "patient",
+     "text": "Well. Thanks. I’ll tell the doctor. Christmas stollen won’t bake itself."
+    }
+   ]
+  }
+ ]
+}
