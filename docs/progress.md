@@ -238,8 +238,11 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 
 ### Sun 29 Nov: pitch-clean UI, video by default, hidden debug mode
 - **Picker trimmed for the 3-minute pitch**: no "HackaTUM 2026" in the top bar, no "practice with a real person"
-  banner (the top-bar link stays), no demo-key hint, no model / prompt-version label, no "Voice: …" line on the
-  patient cards.
+  banner, no demo-key hint, no model / prompt-version label, no "Voice: …" line on the patient cards. The top bar
+  keeps **New patient, Past sessions, Proof** and the theme switch; the goal chip, Learn, Practice with a person and
+  Replay last are debug-only. **Board window ↗** moved from the top bar into the start bar (F8 still opens it).
+  "case not yet reviewed" tags and the persona-swap cards (Frank the storyteller / the worrier) are debug-only, so
+  the five patients fit in one row.
 - **Video is the default way to talk**: one big "Start video interview" button with a small secondary switch
   **Video · Voice only · Text only** (`medbot.mode`, default `video`). Video = voice plus the live Anam face; it falls
   back to voice without `ANAM_API_KEY`, and to text without the voice key. Start sets `medbot.faceOn` from the

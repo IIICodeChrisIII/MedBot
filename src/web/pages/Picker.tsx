@@ -24,7 +24,7 @@ function savedMode(): Mode {
 }
 
 export function Picker() {
-  const [presets, setPresets] = useState<Preset[]>([]);
+  const [allPresets, setPresets] = useState<Preset[]>([]);
   const [config, setConfig] = useState<Config | null>(null);
   const [area, setArea] = useState<string>('all');
   const [sel, setSel] = useState(() => sessionStorage.getItem('medbot.pick') ?? 'lukas');
@@ -47,6 +47,10 @@ export function Picker() {
   useEffect(() => localStorage.setItem(MODE_KEY, mode), [mode]);
   useEffect(() => localStorage.setItem('frank.mini', mini ? '1' : '0'), [mini]);
   useEffect(() => localStorage.setItem('medbot.station', station), [station]);
+
+  // Persona swaps (the same case with other dials) only in debug mode: Frank and Sabine already show one illness
+  // with two personalities.
+  const presets = useMemo(() => (debug ? allPresets : allPresets.filter((p) => !p.swap)), [allPresets, debug]);
 
   const areas = useMemo(() => {
     const map = new Map<string, { id: string; label: string; count: number }>();
@@ -116,21 +120,25 @@ export function Picker() {
         left={<span className="hide-sm">Virtual interview patient</span>}
         right={
           <>
-            <GoalChip />
-            <a className="btn small" href="#/learn">Learn</a>
-            <a className="btn small" href="#/together">Practice with a person</a>
-            <button className="btn small ghost hide-sm" onClick={openBoardWindow}>Board window ↗</button>
+            {/* Not judged, so only in debug mode: goals, the learn path, peer roleplay, replay of the last interview. */}
+            {debug ? (
+              <>
+                <GoalChip />
+                <a className="btn small" href="#/learn">Learn</a>
+                <a className="btn small" href="#/together">Practice with a person</a>
+                <button
+                  className="btn small ghost"
+                  onClick={async () => {
+                    const list = await api.sessions().catch(() => []);
+                    const last = list.find((x) => x.studentTurns > 0);
+                    if (last) go(`replay/${last.id}`);
+                  }}
+                >
+                  Replay last
+                </button>
+              </>
+            ) : null}
             <a className="btn small ghost" href="#/create">New patient</a>
-            <button
-              className="btn small ghost"
-              onClick={async () => {
-                const list = await api.sessions().catch(() => []);
-                const last = list.find((x) => x.studentTurns > 0);
-                if (last) go(`replay/${last.id}`);
-              }}
-            >
-              Replay last
-            </button>
             <a className="btn small ghost" href="#/sessions">Past sessions</a>
             <a className="btn small ghost" href="#/proof">Proof</a>
           </>
@@ -180,7 +188,7 @@ export function Picker() {
                     <span className="tag">{p.personaLabel.replace(/^The /, '')}</span>
                     {p.swap ? <span className="tag teal">persona swap</span> : null}
                     {p.focus?.length ? <span className="tag teal">made for you</span> : null}
-                    {!p.reviewed ? <span className="tag warn">case not yet reviewed</span> : null}
+                    {debug && !p.reviewed ? <span className="tag warn">case not yet reviewed</span> : null}
                   </div>
                 </div>
               </div>
@@ -218,9 +226,17 @@ export function Picker() {
               </button>
             ))}
           </div>
+          <span className="grow" />
+          <button
+            type="button"
+            className="btn small ghost hide-sm"
+            onClick={openBoardWindow}
+            title="Open the live iceberg board in its own window, for a second screen or the projector (F8)"
+          >
+            Board window ↗
+          </button>
           {debug ? (
             <>
-              <span className="grow" />
               {effective !== 'text' ? (
                 <label className="check">
                   <input type="checkbox" checked={mini} onChange={(e) => setMini(e.target.checked)} /> cheaper voice model (rehearsal)
