@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { api, go, openBoardWindow, rememberSession, useSessionStream, fmtClock, type TurnView } from '../api';
 import { MoodFace, TopBar, latencyClass } from '../components';
 import { VoiceClient, pttWanted, setPttWanted, type LiveItem, type MicKind, type VoiceStatus } from '../voice';
@@ -63,10 +63,13 @@ export function Interview({ sessionId }: { sessionId: string }) {
   }, []);
   // Follow the conversation, unless the student scrolled up to reread something.
   const lastRow = rows[rows.length - 1];
+  // The face: on when the server offers it and the student has not switched it off. The video element is in the
+  // page before this runs (effects run after the render that shows it).
+  const showFace = !!isVoice && faceAvail && faceOn && s?.status === 'active' && reading === false;
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [rows.length, lastRow?.text, pending]);
+  }, [rows.length, lastRow?.text, pending, showFace]);
   useEffect(() => localStorage.setItem('frank.mic', mic), [mic]);
   useEffect(() => setPttWanted(ptt), [ptt]);
   useEffect(() => setFaceWanted(faceOn), [faceOn]);
@@ -123,9 +126,6 @@ export function Interview({ sessionId }: { sessionId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isVoice, sessionId, s?.status === 'active', connectNo, reading]);
 
-  // The face: on when the server offers it and the student has not switched it off. The video element is in the
-  // page before this runs (effects run after the render that shows it).
-  const showFace = !!isVoice && faceAvail && faceOn && s?.status === 'active' && reading === false;
   useEffect(() => {
     voice.current?.setFace(showFace ? FACE_VIDEO_ID : null);
     if (!showFace) setFace({ state: 'off' });
@@ -239,6 +239,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const median = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)]! : null;
   const last = lat.length ? lat[lat.length - 1]! : null;
   const latestPatientKey = [...rows].reverse().find((r) => r.role === 'patient' && !r.failed)?.key;
+  const latestExamRow = [...rows].reverse().find((r) => r.exams?.length);
   const talkingNow = speaking === 'patient' || (!isVoice && recentReply);
   const first = s.patientName.split(' ')[0];
   const statusText =
@@ -261,7 +262,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
             : 'Starting…';
 
   return (
-    <div className="interview">
+    <div className={`interview ${showFace ? 'hasface' : ''}`}>
       <TopBar
         left={
           <>
@@ -328,61 +329,64 @@ export function Interview({ sessionId }: { sessionId: string }) {
             sex={s.patientSex}
             talking={speaking === 'patient'}
             face={face}
+            exam={latestExamRow?.exams?.length ? { key: latestExamRow.key, items: latestExamRow.exams } : null}
             onUnblock={() => void voice.current?.unblockFace()}
             onRetry={() => voice.current?.retryFace()}
           />
         ) : (
-        <div className="patientcard">
-          <MoodFace mood={s.emotion} sex={s.patientSex} talking={talkingNow} size={72} />
-          <div className="who">
-            <b>{s.patientName}</b>
-            <span className="muted sub">{pending ? `${first} is thinking…` : speaking === 'patient' ? `${first} is talking` : ' '}</span>
-          </div>
-        </div>
-        )}
-        <div
-          className="transcript"
-          ref={scroller}
-          aria-live="polite"
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 90;
-          }}
-        >
-          {rows.map((r) => (
-            <Fragment key={r.key}>
-              <div className={`bubble ${r.role} ${r.key === latestPatientKey ? 'latest' : ''} ${r.partial ? 'partial' : ''} ${r.failed ? 'failed' : ''}`}>
-                <span className="who">
-                  {r.role === 'student' ? 'You' : first}
-                  {r.role === 'patient' && r.latencyMs != null && s.mode === 'text' ? <span className="lat">{r.latencyMs} ms</span> : null}
-                </span>
-                {r.text ? r.text : <span className="dots" aria-label="still listening"><i /><i /><i /></span>}
+          <>
+            <div className="patientcard">
+              <MoodFace mood={s.emotion} sex={s.patientSex} talking={talkingNow} size={72} />
+              <div className="who">
+                <b>{s.patientName}</b>
+                <span className="muted sub">{pending ? `${first} is thinking…` : speaking === 'patient' ? `${first} is talking` : ' '}</span>
               </div>
-              {r.exams?.length ? (
-                <div className="examcard">
-                  <span className="label">Examination findings</span>
-                  {r.exams.map((e) => (
-                    <div key={e.id}>
-                      <b>{e.label}:</b> {e.finding}
+            </div>
+            <div
+              className="transcript"
+              ref={scroller}
+              aria-live="polite"
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+              }}
+            >
+              {rows.map((r) => (
+                <Fragment key={r.key}>
+                  <div className={`bubble ${r.role} ${r.key === latestPatientKey ? 'latest' : ''} ${r.partial ? 'partial' : ''} ${r.failed ? 'failed' : ''}`}>
+                    <span className="who">
+                      {r.role === 'student' ? 'You' : first}
+                      {r.role === 'patient' && r.latencyMs != null && s.mode === 'text' ? <span className="lat">{r.latencyMs} ms</span> : null}
+                    </span>
+                    {r.text ? r.text : <span className="dots" aria-label="still listening"><i /><i /><i /></span>}
+                  </div>
+                  {r.exams?.length ? (
+                    <div className="examcard">
+                      <span className="label">Examination findings</span>
+                      {r.exams.map((e) => (
+                        <div key={e.id}>
+                          <b>{e.label}:</b> {e.finding}
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  ) : null}
+                </Fragment>
+              ))}
+              {pending ? (
+                <>
+                  <div className="bubble student">
+                    <span className="who">You</span>
+                    {pending}
+                  </div>
+                  <div className="bubble patient partial">
+                    <span className="who">{first}</span>
+                    <span className="dots" aria-label="thinking"><i /><i /><i /></span>
+                  </div>
+                </>
               ) : null}
-            </Fragment>
-          ))}
-          {pending ? (
-            <>
-              <div className="bubble student">
-                <span className="who">You</span>
-                {pending}
-              </div>
-              <div className="bubble patient partial">
-                <span className="who">{first}</span>
-                <span className="dots" aria-label="thinking"><i /><i /><i /></span>
-              </div>
-            </>
-          ) : null}
-        </div>
+            </div>
+          </>
+        )}
       </div>
 
       <div className="composer">
@@ -597,11 +601,17 @@ function FaceStage(p: {
   sex: string;
   talking: boolean;
   face: { state: FaceState; detail?: string };
+  exam: { key: string; items: NonNullable<TurnView['exams']> } | null;
   onUnblock: () => void;
   onRetry: () => void;
 }) {
+  const [ratio, setRatio] = useState<number | null>(null);
+  const [dismissedExam, setDismissedExam] = useState<string | null>(null);
   const { state, detail } = p.face;
   const live = state === 'live';
+  const updateRatio = (v: HTMLVideoElement) => {
+    if (v.videoWidth > 0 && v.videoHeight > 0) setRatio(Math.max(0.75, Math.min(2.2, v.videoWidth / v.videoHeight)));
+  };
   const msg =
     state === 'connecting'
       ? detail === 'reconnecting'
@@ -614,12 +624,20 @@ function FaceStage(p: {
         : state === 'failed'
           ? `No face right now${detail ? ` (${detail})` : ''}. ${p.first} still talks.`
           : '';
+  const showExam = p.exam && p.exam.key !== dismissedExam;
   return (
-    <div className={`facestage ${live ? 'live' : ''}`}>
-      <video id={FACE_VIDEO_ID} autoPlay playsInline aria-label={`${p.name}, live video`} />
+    <div className={`facestage ${live ? 'live' : ''}`} style={ratio ? ({ '--face-ratio': String(ratio) } as CSSProperties) : undefined}>
+      <video
+        id={FACE_VIDEO_ID}
+        autoPlay
+        playsInline
+        aria-label={`${p.name}, live video`}
+        onLoadedMetadata={(e) => updateRatio(e.currentTarget)}
+        onResize={(e) => updateRatio(e.currentTarget)}
+      />
       {!live ? (
         <div className="faceveil">
-          <MoodFace mood={p.mood} sex={p.sex} talking={p.talking} size={112} />
+          <MoodFace mood={p.mood} sex={p.sex} talking={p.talking} size={136} />
           {msg ? <span className="facemsg">{msg}</span> : null}
           {state === 'blocked' ? (
             <button className="btn small primary" onClick={p.onUnblock}>
@@ -637,6 +655,21 @@ function FaceStage(p: {
         <b>{p.name}</b>
         {p.talking ? <span className="eq" aria-label="talking"><i /><i /><i /></span> : null}
       </span>
+      {showExam ? (
+        <div className="faceexam" role="status">
+          <div className="fhead">
+            <span className="label">Examination findings</span>
+            <button className="btn small ghost" onClick={() => setDismissedExam(p.exam!.key)} aria-label="Close examination findings">
+              ×
+            </button>
+          </div>
+          {p.exam!.items.map((e) => (
+            <div key={e.id}>
+              <b>{e.label}:</b> {e.finding}
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

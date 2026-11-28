@@ -157,6 +157,10 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   `frank.ptt=0` values switch over, and server `turnDetection` defaulting to `null`) because it works far more
   reliably in loud hackathon/demo rooms; hands-free remains one click away in the voice bar. Tests in
   `tests/voices.test.ts`.
+- **Full-stage avatar view**: when the live patient face is switched on in voice mode, the avatar fills almost the
+  entire stage between the top bar and the lower voice controls, and the chat transcript is hidden (chat bubbles stay
+  in text mode and voice mode without the avatar; examination findings still appear as a dismissible corner card if
+  requested).
 
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
