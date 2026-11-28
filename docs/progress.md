@@ -131,6 +131,13 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   `docs/handoff-face-pace.md`** (re-check the remark with a fast question, voices marin/cedar, delivery cues,
   real-headset test).
 
+### Sun 29 Nov early: finishing the face/pace handoff (`docs/handoff-face-pace.md`)
+- **Pace remark re-verified end to end, without audio**: `tests/pace-e2e.test.ts` drives the real browser voice
+  client against the real API server with the calibrated speaking speeds (calm 4.6, rushed 6.4 and 7.2 syllables a
+  second): q1 calm, q3 fast, q2 fast arms the remark, and the next fast question's answer opens with the persona's
+  own line ("Steady on. One thing at a time."); `/full` shows the rushed tags, the trust cost and the cap. The audio
+  run (`npx tsx harness/pace-audio.ts` + fake microphone) needs the OpenAI key, so it is still for the demo laptop.
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 
