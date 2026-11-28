@@ -4,6 +4,7 @@ import path from 'node:path';
 import { CaseSchema, PersonaSchema, lintCase, type Case, type Persona } from './schema';
 import { Session, type Mode } from './session';
 import type { LLM } from './llm';
+import type { Station } from './station';
 
 /** Node-only: loads cases and personas from /cases. (The web app gets them through the API.) */
 
@@ -84,11 +85,11 @@ export function presetsFor(reg: Registry): PresetInfo[] {
   return out;
 }
 
-export function newSession(reg: Registry, opts: { id: string; caseId: string; personaId?: string; llm: LLM; mode: Mode; realtimeModel?: string; clock?: () => number }): Session {
+export function newSession(reg: Registry, opts: { id: string; caseId: string; personaId?: string; llm: LLM; mode: Mode; realtimeModel?: string; clock?: () => number; station?: Station }): Session {
   const c = reg.cases.get(opts.caseId);
   if (!c) throw new Error(`unknown case ${opts.caseId}`);
   const personaId = opts.personaId ?? c.nativePersona;
   const persona = reg.personas.get(personaId);
   if (!persona) throw new Error(`unknown persona ${personaId}`);
-  return new Session({ id: opts.id, case: c, persona, nativePersona: reg.personas.get(c.nativePersona), llm: opts.llm, mode: opts.mode, realtimeModel: opts.realtimeModel, clock: opts.clock });
+  return new Session({ id: opts.id, case: c, persona, nativePersona: reg.personas.get(c.nativePersona), llm: opts.llm, mode: opts.mode, realtimeModel: opts.realtimeModel, clock: opts.clock, station: opts.station });
 }

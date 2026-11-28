@@ -391,3 +391,53 @@ table.score td.num { font-family: var(--f-mono); }
   .redflag { flex-direction: column; gap: 4px; }
   .band { min-height: 96px; }
 }
+
+/* ---------- reflection (before the report) ---------- */
+.reflect { max-width: 820px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.reflect .q { font-size: 19px; margin: 6px 0 0; font-weight: 500; }
+.reflect textarea { width: 100%; padding: 12px 14px; font-size: 18px; border-radius: 8px; border: 1.5px solid var(--line-strong); background: var(--card); resize: vertical; }
+.reflect textarea:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
+.scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.scale button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: 8px; border: 1.5px solid var(--line-strong); background: var(--card); cursor: pointer; font-size: 14px; color: var(--muted); }
+.scale button b { font-size: 22px; color: var(--ink); }
+.scale button[aria-pressed='true'] { border-color: var(--teal); background: var(--teal-soft); color: var(--ink); }
+.scale button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+/* ---------- report extras ---------- */
+.cards3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.cards3:empty { display: none; }
+.calib { margin: 6px 0 0; font-size: 17px; padding: 8px 12px; border-radius: 6px; border-left: 3px solid var(--teal); background: var(--teal-soft); }
+.calib.overconfident { border-color: var(--accent); background: var(--accent-soft); }
+.calib.underconfident { border-color: var(--amber); background: var(--amber-soft); }
+blockquote.yours { margin: 6px 0 8px; padding: 8px 12px; border-left: 3px solid var(--line-strong); white-space: pre-wrap; font-size: 15.5px; color: var(--muted); }
+.bigstat { font: 800 40px/1 var(--f-display); margin: 6px 0 8px; }
+.bigstat small { font-size: 17px; color: var(--muted); font-weight: 600; }
+.xpparts { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 15px; }
+.xpparts li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding-bottom: 2px; }
+.levelbar { display: flex; flex-direction: column; gap: 6px; }
+.levelbar .top { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; flex-wrap: wrap; }
+.levelbar .bar { height: 10px; border-radius: 5px; background: var(--card-2); border: 1px solid var(--line); overflow: hidden; }
+.levelbar .bar span { display: block; height: 100%; background: var(--teal); border-radius: 5px; transition: width 0.8s ease; }
+.levelup { margin: 8px 0 0; font: 600 15px/1.2 var(--f-mono); color: var(--teal); }
+.badge { font: 500 12.5px/1 var(--f-mono); padding: 6px 9px; border-radius: 14px; border: 1.5px solid var(--line-strong); background: var(--card); }
+.badge.new, .badge.got { border-color: var(--teal); background: var(--teal-soft); }
+.badge.locked { color: var(--muted); border-style: dashed; }
+.skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px 22px; }
+.skill { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; font-size: 15.5px; }
+.skill b { display: block; }
+.skill .ev { display: block; font-style: italic; color: var(--ink); margin-top: 2px; }
+.skill .tip { display: block; color: var(--muted); font-size: 14.5px; margin-top: 2px; }
+.pips { display: inline-flex; gap: 4px; padding-top: 5px; }
+.pips i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--teal); background: transparent; }
+.pips i.on { background: var(--teal); }
+.cues { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.cue { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 8px; background: var(--card-2); font-size: 15px; }
+.cue .pt { font-style: italic; }
+.cue .st { color: var(--muted); }
+.cue .better { color: var(--teal); font-weight: 500; }
+pre.note { white-space: pre-wrap; font: 400 15px/1.5 var(--f-mono); background: var(--card-2); border-radius: 6px; padding: 12px 14px; margin: 10px 0; }
+@media (max-width: 760px) {
+  .scale { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .scale button { font-size: 11.5px; padding: 10px 2px; }
+  .hide-sm { display: none !important; }
+}

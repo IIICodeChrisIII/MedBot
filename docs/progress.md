@@ -41,7 +41,16 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   personality from the patient's lines alone (the "two patients with the same disease feel different" criterion).
   New **trick questions** (`npm run probes`): false premise, narrow question, a test result that does not exist,
   diagnosis bait, jailbreak, the same question twice. Each case file can add its own probes. The Proof page shows
-  both, with 95% Wilson intervals, and intervals on leaks and character breaks.
+  both, with 95% Wilson intervals, and intervals on leaks and character breaks. First results: trick questions
+  48/48; personality recognised blind 5/6 when each case has its own personality, 6/18 with swapped personalities.
+- **Reflection before the report**: how sure are you (1-5), and your top three causes with the evidence. The report
+  compares confidence with what was found (calibration) and grades the differential against the hidden diagnosis,
+  using only what the student elicited.
+- **How you communicated**: the six Calgary-Cambridge skills scored 0-2 with the student's own words as evidence
+  and one tip each, plus up to three missed moments (patient showed a feeling, student moved on). Quotes that are
+  not in the transcript are dropped. Works offline from the gate's tags.
+- **Clinical note** written only from elicited findings (PC, HPC, PMH, DH, SH, FH, ICE, O/E) and a download in the
+  shape of a FHIR R4 Composition.
 
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.

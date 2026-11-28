@@ -14,6 +14,12 @@ import { realtimeSessionConfig, mintClientSecret, REALTIME_MODELS, voiceFor, pic
 import { draftCase, validateCaseJson } from '../engine/casegen';
 import { nextMove, type Style } from '../../harness/students';
 import { createStore, HOSTED } from './store';
+import { communicationReport, type CommunicationReport } from '../engine/coach';
+import { draftNote, fhirComposition } from '../engine/note';
+import { calibration, gradeDifferential } from '../engine/reflect';
+import { makeHint } from '../engine/hint';
+import { STATIONS, isStation, doorNote, sprintResult } from '../engine/station';
+import { buildOutcome } from '../engine/outcome';
 
 const RESULTS_DIR = path.join(ROOT, 'harness', 'results');
 
@@ -41,6 +47,8 @@ export async function createApi() {
   const defaultRealtime = process.env.OPENAI_REALTIME_MODEL?.trim() || 'gpt-realtime-2.1';
   const sessions = new Map<string, Session>();
   const reports = new Map<string, Report>();
+  const comms = new Map<string, CommunicationReport>();
+  const notes = new Map<string, { note: string; source: string }>();
   const bus = new EventEmitter();
   bus.setMaxListeners(100);
   let activeId: string | null = null;
@@ -103,8 +111,6 @@ export async function createApi() {
     const c = reg.cases.get(data.caseId);
     const p = reg.personas.get(data.personaId);
     if (!c || !p) return null;
-    data.recalls ??= [];
-    data.lockedAsks ??= [];
     const s = new Session({ id: data.id, case: c, persona: p, nativePersona: reg.personas.get(c.nativePersona), llm: data.provider.kind === 'mock' ? mockLLM : realLLM, mode: data.mode }, data);
     s.onChange(() => scheduleSave(s));
     sessions.set(id, s);
@@ -185,9 +191,10 @@ export async function createApi() {
     const mode = body.mode === 'voice' ? 'voice' : 'text';
     const llm = body.mock || realLLM.kind === 'mock' ? mockLLM : realLLM;
     const realtimeModel = REALTIME_MODELS.includes(body.realtimeModel) ? body.realtimeModel : defaultRealtime;
+    const station = isStation(body.station) ? body.station : 'practice';
     const id = `${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}-${caseId}-${randomUUID().slice(0, 4)}`;
     try {
-      const s = newSession(reg, { id, caseId, personaId, llm, mode, realtimeModel: mode === 'voice' ? realtimeModel : undefined });
+      const s = newSession(reg, { id, caseId, personaId, llm, mode, realtimeModel: mode === 'voice' ? realtimeModel : undefined, station });
       s.onChange(() => scheduleSave(s));
       sessions.set(id, s);
       await persist(s);
@@ -219,6 +226,12 @@ export async function createApi() {
     if (!s) return;
     const text = String(req.body?.text ?? '').trim().slice(0, 1000);
     if (!text) return void res.status(400).json({ error: 'empty' });
+    const left = s.remainingMs();
+    if (left !== null && left < -5000) {
+      s.end();
+      await persist(s);
+      return void res.status(409).json({ error: 'Time is up for this station.', timeUp: true });
+    }
     try {
       const { student, patient, ledger } = await s.studentTurn(text, { interruption: !!req.body?.interruption });
       await persist(s);
@@ -264,7 +277,114 @@ export async function createApi() {
       }
       reports.set(key, rep);
     }
-    res.json({ report: rep, snapshot: s.snapshot(), truths: s.case.facts.map((f) => ({ id: f.id, truth: f.truth, category: f.category })), hiddenDiagnosis: s.case.hiddenDiagnosis });
+    const d = s.data;
+    res.json({
+      report: rep,
+      snapshot: s.snapshot(),
+      truths: s.case.facts.map((f) => ({ id: f.id, truth: f.truth, category: f.category })),
+      hiddenDiagnosis: s.case.hiddenDiagnosis,
+      station: d.station,
+      reflection: d.reflection ?? null,
+      viva: d.viva ?? null,
+      calibration: d.reflection ? calibration(s.case, d, d.reflection.confidence) : null,
+      sprint: d.station === 'sprint' ? sprintResult(s.case, d) : null,
+      outcome: buildOutcome(s.case, d),
+      hints: d.hints,
+    });
+  });
+
+  // ---------------------------------------------------------------- after the interview: reflection, coach, note
+
+  /** Before the report: confidence (1-5) and the student's top three causes, graded against the hidden diagnosis. */
+  router.post('/sessions/:id/reflect', async (req, res) => {
+    const s = await need(req, res);
+    if (!s) return;
+    const confidence = Math.max(1, Math.min(5, Math.round(Number(req.body?.confidence) || 3)));
+    const differential = String(req.body?.differential ?? '').trim().slice(0, 1500);
+    s.data.reflection = { confidence, differential, at: Date.now() };
+    if (differential) {
+      const { viva, usage } = await gradeDifferential(s.llm, s.case, s.data, differential);
+      s.addUsage(usage);
+      s.data.viva = viva;
+    } else {
+      delete s.data.viva;
+    }
+    await persist(s);
+    res.json({ reflection: s.data.reflection, viva: s.data.viva ?? null, calibration: calibration(s.case, s.data, confidence) });
+  });
+
+  router.get('/sessions/:id/communication', async (req, res) => {
+    const s = await load(req.params.id);
+    if (!s) return void res.status(404).json({ error: 'unknown session' });
+    const key = `${s.data.id}:${s.data.studentTurns}`;
+    let rep = comms.get(key);
+    if (!rep) {
+      const out = await communicationReport(s.llm, s.case, s.data);
+      rep = out.report;
+      comms.set(key, rep);
+      if (out.usage) {
+        s.addUsage(out.usage);
+        void afterResponse(persist(s));
+      }
+    }
+    res.json(rep);
+  });
+
+  router.get('/sessions/:id/note', async (req, res) => {
+    const s = await load(req.params.id);
+    if (!s) return void res.status(404).json({ error: 'unknown session' });
+    const key = `${s.data.id}:${s.data.studentTurns}`;
+    const h = buildHistory(s.case, s.data);
+    let n = notes.get(key);
+    if (!n) {
+      const out = await draftNote(s.llm, h);
+      n = { note: out.note, source: out.source };
+      notes.set(key, n);
+      if (out.usage) {
+        s.addUsage(out.usage);
+        void afterResponse(persist(s));
+      }
+    }
+    res.json({ ...n, fhir: fhirComposition(h, n.note) });
+  });
+
+  router.get('/sessions/:id/fhir', async (req, res) => {
+    const s = await load(req.params.id);
+    if (!s) return void res.status(404).json({ error: 'unknown session' });
+    const h = buildHistory(s.case, s.data);
+    const n = notes.get(`${s.data.id}:${s.data.studentTurns}`);
+    res.setHeader('Content-Disposition', `attachment; filename="composition-${s.data.id}.json"`);
+    res.json(fhirComposition(h, n?.note));
+  });
+
+  // ---------------------------------------------------------------- stations and hints
+
+  /** OSCE: the door note shown during reading time (no hidden facts). */
+  router.get('/sessions/:id/doornote', async (req, res) => {
+    const s = await load(req.params.id);
+    if (!s) return void res.status(404).json({ error: 'unknown session' });
+    res.json({ ...doorNote(s.case), station: s.data.station, ...STATIONS[s.data.station] });
+  });
+
+  /** Timed stations: reading is over, start the clock. */
+  router.post('/sessions/:id/begin', async (req, res) => {
+    const s = await need(req, res);
+    if (!s) return;
+    s.begin();
+    await persist(s);
+    res.json(view(s));
+  });
+
+  router.post('/sessions/:id/hint', async (req, res) => {
+    const s = await need(req, res);
+    if (!s) return;
+    if (!STATIONS[s.data.station].hints) return void res.status(400).json({ error: 'No hints in this station.' });
+    if (s.data.status !== 'active') return void res.status(400).json({ error: 'The interview has ended.' });
+    const h = await makeHint(s.llm, s.case, s.data);
+    s.addUsage(h.usage);
+    s.data.hints.push({ t: s.now(), area: h.area, text: h.text });
+    await persist(s);
+    res.json({ text: h.text, area: h.area, hintsUsed: s.data.hints.length });
   });
 
   router.get('/sessions/:id/history', async (req, res) => {

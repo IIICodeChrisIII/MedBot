@@ -1,8 +1,26 @@
 import { useEffect, useState } from 'react';
 import type { BoardSnapshot } from '../engine/session';
 import type { Report } from '../engine/feedback';
+import type { CommunicationReport } from '../engine/coach';
+import type { Reflection, Viva, Calibration } from '../engine/reflect';
+import type { Outcome } from '../engine/outcome';
+import type { SprintResult, Station } from '../engine/station';
 
-export type { BoardSnapshot, Report };
+export type { BoardSnapshot, Report, CommunicationReport, Reflection, Viva, Calibration, Outcome, SprintResult, Station };
+
+export interface ReportResponse {
+  report: Report;
+  snapshot: BoardSnapshot;
+  truths: { id: string; truth: string; category: string }[];
+  hiddenDiagnosis: string;
+  station: Station;
+  reflection: Reflection | null;
+  viva: Viva | null;
+  calibration: Calibration | null;
+  sprint: SprintResult | null;
+  outcome: Outcome;
+  hints: { t: number; area: string; text: string }[];
+}
 
 export interface TurnView {
   index: number;
@@ -57,7 +75,7 @@ async function j<T>(res: Response): Promise<T> {
 export const api = {
   config: () => fetch('/api/config').then((r) => j<Config>(r)),
   presets: () => fetch('/api/presets').then((r) => j<Preset[]>(r)),
-  start: (body: { presetId: string; mode: 'voice' | 'text'; mock?: boolean; realtimeModel?: string }) =>
+  start: (body: { presetId?: string; caseId?: string; personaId?: string; mode: 'voice' | 'text'; mock?: boolean; realtimeModel?: string; station?: Station }) =>
     fetch('/api/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => j<SessionView & { id: string }>(r)),
   session: (id: string) => fetch(`/api/sessions/${id}`).then((r) => j<SessionView>(r)),
   say: (id: string, text: string, interruption = false) =>
@@ -67,7 +85,16 @@ export const api = {
   resume: (id: string, mode?: 'text' | 'voice') =>
     fetch(`/api/sessions/${id}/resume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }) }).then((r) => j<SessionView & { id: string }>(r)),
   end: (id: string) => fetch(`/api/sessions/${id}/end`, { method: 'POST' }).then((r) => j<{ ok: boolean }>(r)),
-  report: (id: string) => fetch(`/api/sessions/${id}/report`).then((r) => j<{ report: Report; snapshot: BoardSnapshot; truths: { id: string; truth: string; category: string }[]; hiddenDiagnosis: string }>(r)),
+  report: (id: string) => fetch(`/api/sessions/${id}/report`).then((r) => j<ReportResponse>(r)),
+  reflect: (id: string, confidence: number, differential: string) =>
+    fetch(`/api/sessions/${id}/reflect`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confidence, differential }) }).then((r) =>
+      j<{ reflection: Reflection; viva: Viva | null; calibration: Calibration }>(r),
+    ),
+  communication: (id: string) => fetch(`/api/sessions/${id}/communication`).then((r) => j<CommunicationReport>(r)),
+  note: (id: string) => fetch(`/api/sessions/${id}/note`).then((r) => j<{ note: string; source: string; fhir: unknown }>(r)),
+  doorNote: (id: string) => fetch(`/api/sessions/${id}/doornote`).then((r) => j<{ patient: string; setting: string; task: string; station: Station; label: string; limitMs: number | null; readingMs: number; hints: boolean; description: string }>(r)),
+  begin: (id: string) => fetch(`/api/sessions/${id}/begin`, { method: 'POST' }).then((r) => j<SessionView>(r)),
+  hint: (id: string) => fetch(`/api/sessions/${id}/hint`, { method: 'POST' }).then((r) => j<{ text: string; area: string; hintsUsed: number }>(r)),
   sessions: () => fetch('/api/sessions').then((r) => j<{ id: string; caseId: string; personaId: string; mode: string; status: string; studentTurns: number; startedAt: number }[]>(r)),
   reset: () => fetch('/api/demo/reset', { method: 'POST' }).then((r) => j<{ ok: boolean }>(r)),
   activate: (id: string) => fetch(`/api/demo/activate/${id}`, { method: 'POST' }).then((r) => j<{ ok: boolean }>(r)),
@@ -180,6 +207,10 @@ export function go(path: string) {
 export function fmtClock(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export function isMobile(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches;
 }
 
 export function openBoardWindow() {

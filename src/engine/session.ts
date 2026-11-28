@@ -11,6 +11,8 @@ import { checkUtterance, type Flag, type LedgerEntry } from './ledger';
 import type { LLM, Msg, Usage } from './llm';
 import { PROMPT_VERSION } from './version';
 import { realtimeCost, type RealtimeUsage } from './pricing';
+import { STATIONS, type Station } from './station';
+import type { Reflection, Viva } from './reflect';
 
 export type Mode = 'text' | 'voice';
 
@@ -89,6 +91,15 @@ export interface SessionData {
   errors: string[];
   /** Voice mode: recall calls made by the realtime model. */
   recalls: { t: number; topic: string; specificity: string; question: string; status: string; ms: number }[];
+  /** Practice, OSCE station or red-flag sprint (see station.ts). */
+  station: Station;
+  /** Time limit of the station (null = untimed). The clock starts when the interview begins (after reading). */
+  timeLimitMs: number | null;
+  /** Socratic hints given in practice mode. */
+  hints: { t: number; area: string; text: string }[];
+  /** Before the report: confidence and the student's differential (see reflect.ts). */
+  reflection?: Reflection;
+  viva?: Viva;
 }
 
 export interface SessionOptions {
@@ -100,6 +111,7 @@ export interface SessionOptions {
   mode: Mode;
   clock?: () => number;
   realtimeModel?: string;
+  station?: Station;
 }
 
 const CORRECTION_TTL = 3;
@@ -122,7 +134,7 @@ export class Session {
     this.llm = opts.llm;
     this.clock = opts.clock ?? (() => Date.now());
     if (data) {
-      this.data = data;
+      this.data = Session.upgrade(data);
       return;
     }
     const startedAt = this.clock();
@@ -152,7 +164,33 @@ export class Session {
       studentTurns: 0,
       errors: [],
       recalls: [],
+      station: opts.station ?? 'practice',
+      timeLimitMs: STATIONS[opts.station ?? 'practice'].limitMs,
+      hints: [],
     };
+  }
+
+  /** Older saved sessions predate stations and hints. */
+  static upgrade(d: SessionData): SessionData {
+    d.recalls ??= [];
+    d.lockedAsks ??= [];
+    d.station ??= 'practice';
+    d.timeLimitMs ??= null;
+    d.hints ??= [];
+    return d;
+  }
+
+  /** Timed stations: the clock starts now (after the reading time), with the opening line still at 0. */
+  begin() {
+    if (this.data.studentTurns > 0) return;
+    this.data.startedAt = this.clock();
+    this.emit();
+  }
+
+  /** Remaining time of a timed station (null when untimed). */
+  remainingMs(): number | null {
+    if (this.data.timeLimitMs == null) return null;
+    return this.data.timeLimitMs - (this.clock() - this.data.startedAt);
   }
 
   // ------------------------------------------------------------ plumbing
@@ -173,7 +211,8 @@ export class Session {
   now(): number {
     return this.clock() - this.data.startedAt;
   }
-  private addUsage(u?: Usage) {
+  /** Count an LLM call against this session (also used by the coach, note, hint and viva calls). */
+  addUsage(u?: Usage) {
     if (!u) return;
     const U = this.data.usage;
     U.calls += 1;
@@ -485,6 +524,10 @@ export class Session {
       studentTurns: d.studentTurns,
       provider: d.provider,
       promptVersion: d.promptVersion,
+      station: d.station,
+      timeLimitMs: d.timeLimitMs,
+      hintsUsed: d.hints.length,
+      redFlags: { found: this.case.facts.filter((f) => f.redFlag && (d.levels[f.id] ?? 0) > 0).length, total: this.case.facts.filter((f) => f.redFlag).length },
     };
   }
 
@@ -534,4 +577,8 @@ export interface BoardSnapshot {
   studentTurns: number;
   provider: { kind: string; model: string; realtimeModel?: string };
   promptVersion: string;
+  station: Station;
+  timeLimitMs: number | null;
+  hintsUsed: number;
+  redFlags: { found: number; total: number };
 }

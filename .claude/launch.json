@@ -4,8 +4,20 @@
     {
       "name": "frank",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5178
+    },
+    {
+      "name": "medbot-alt",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set PORT=5188&& npx tsx src/server/main.ts"
+      ],
+      "port": 5188
     }
   ]
 }
