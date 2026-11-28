@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "git pull --ff-only 2>&1 || echo 'Automatic git pull failed: pull by hand (git pull --rebase) before changing anything.'",
+            "timeout": 30,
+            "statusMessage": "Pulling the newest code"
+          }
+        ]
+      }
+    ]
+  }
+}
