@@ -199,6 +199,8 @@ export function gateSystemPrompt(c: Case, levels: Record<string, number>): strin
     '- asked: include a topic only if the student is actually asking about it in this turn (a question or a request to tell). Mentioning a word in passing is not asking.',
     "- A general question like 'What brings you in?' or 'Tell me more about it' asks about main_problem (or the presenting-complaint topic).",
     "- kind 'followup' = a specific follow-up that digs deeper than the patient's last answer on that topic (amounts, how long, how often exactly, 'even for blood pressure?', 'what happened to him?', 'at its worst?'). Otherwise kind 'topic'.",
+    "- Questions about relatives (did your father smoke? what did your mother have?) are about the family topic only, never about the patient's own smoking, illnesses etc.",
+    "- Questions about how the problem affects work, sleep or daily life map to the daily-life impact topic if there is one.",
     "- Short follow-ups without a topic word ('How many a day?', 'Nothing at all?') refer to the topic of the previous exchange.",
     "- Questions about worries/fears map to the concerns topic; 'what do you think it is' to the ideas topic; 'what are you hoping for' to the expectations topic.",
     "- If the student asks about a health topic that is not in the list (e.g. diabetes when there is no such topic), map it to the closest past-history or symptom topic if one fits; otherwise leave asked empty.",

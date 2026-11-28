@@ -2,7 +2,7 @@
  * Bump this whenever the patient instructions, the gate prompt, the ledger prompt or the disclosure/trust
  * rules change, so harness results show improvements as a trend.
  */
-export const PROMPT_VERSION = 'v7';
+export const PROMPT_VERSION = 'v8';
 
 export const PROMPT_HISTORY: { version: string; date: string; change: string }[] = [
   { version: 'v1', date: '2026-11-28', change: 'First engine: gate + disclosure levels + trust rules + patient note per turn + ledger.' },
@@ -12,4 +12,5 @@ export const PROMPT_HISTORY: { version: string; date: string; change: string }[]
   { version: 'v5', date: '2026-11-28', change: 'Examination on request: findings cards from the case file; the patient only cooperates ("Go ahead."), the gate ignores exam requests.' },
   { version: 'v6', date: '2026-11-28', change: "Follow-up cues in the question make a turn a follow-up whatever the model judged (text gate and voice recall). Voice: \"What brings you in?\" must recall main_problem; recall silently (no preambles). A first question about a topic opens only one level unless it contains the fact's follow-up cues." },
   { version: 'v7', date: '2026-11-28', change: 'Ledger and judge: negatives are judged per sentence (curly apostrophes too), normal-function statements count as negatives, the profile counts as case data, correcting a leading question is in character.' },
+  { version: 'v8', date: '2026-11-28', change: 'From a team test: the patient answers the question actually asked instead of reciting unlocked lines; no "not ready to say more"; questions about relatives map to family only; new daily-life impact facts; the judge now counts off-question answers.' },
 ];

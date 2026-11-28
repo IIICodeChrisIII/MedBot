@@ -831,13 +831,13 @@
         "inherited",
         "genetic"
       ],
-      "truth": "Brother Werner: myocardial infarction at 52 (premature CAD in a first-degree relative). Father died at 74 of lung disease (smoker). Mother alive, 85.",
+      "truth": "Brother Werner: myocardial infarction at 52 (premature CAD in a first-degree relative). Father died at 74 of lung disease (lifelong smoker). Mother alive, 85.",
       "deflect": "Like I said, he had heart trouble. He's fine now. Mostly.",
       "levels": [
         {
           "unlock": "asked about the family's health",
-          "says": "My brother had heart trouble. Father went at seventy-four, his lungs. Mother is eighty-five and sharper than me.",
-          "clinical": "Brother has 'heart trouble'; father died at 74 (lung disease); mother alive at 85.",
+          "says": "My brother had heart trouble. Father went at seventy-four, his lungs. Smoked all his life. Mother is eighty-five and sharper than me.",
+          "clinical": "Brother has \"heart trouble\"; father died at 74 of lung disease (lifelong smoker); mother alive at 85.",
           "boardLabel": "Brother: \"heart trouble\"",
           "depth": 2,
           "markers": [
@@ -907,6 +907,50 @@
       "volunteer": true,
       "boardLabel": "Baker, up at 3:30",
       "depth": 1
+    },
+    {
+      "id": "impact",
+      "category": "social",
+      "topicLabel": "how it affects daily life",
+      "topics": [
+        "affect",
+        "affects",
+        "affected",
+        "impact",
+        "interfere",
+        "interrupt",
+        "get in the way",
+        "manage",
+        "managing",
+        "cope",
+        "coping",
+        "daily life",
+        "work with it",
+        "your work",
+        "day to day",
+        "difficult to",
+        "trouble at work",
+        "keep up"
+      ],
+      "truth": "Slows him down at work: carries half sacks now and makes two trips. Has not missed a morning. Gisela has noticed.",
+      "levels": [
+        {
+          "unlock": "asked how it affects work or daily life",
+          "trigger": "asked",
+          "says": "Slows me down a bit. I carry half sacks now, two trips instead of one. Haven't missed a morning, mind. Gisela has noticed, of course.",
+          "clinical": "Functional impact: reduced exercise tolerance at work (carries half loads); still working full days.",
+          "markers": [
+            "half sacks",
+            "two trips"
+          ],
+          "followupCues": []
+        }
+      ],
+      "volunteer": false,
+      "redFlag": false,
+      "boardLabel": "Carries half sacks now",
+      "depth": 1,
+      "essential": true
     },
     {
       "id": "home",

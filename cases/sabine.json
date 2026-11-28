@@ -849,6 +849,51 @@
       "depth": 1
     },
     {
+      "id": "impact",
+      "category": "social",
+      "topicLabel": "how it affects daily life",
+      "topics": [
+        "affect",
+        "affects",
+        "affected",
+        "impact",
+        "interfere",
+        "interrupt",
+        "get in the way",
+        "manage",
+        "managing",
+        "cope",
+        "coping",
+        "daily life",
+        "work with it",
+        "your work",
+        "day to day",
+        "difficult to",
+        "trouble at work",
+        "keep up",
+        "sleep"
+      ],
+      "truth": "Arrives at her desk late and out of breath; avoids the hill to the tram; sleeps badly from worry.",
+      "levels": [
+        {
+          "unlock": "asked how it affects work or daily life",
+          "trigger": "asked",
+          "says": "I'm late to my desk every morning because I have to stop on the stairs. I take the long way to the tram to avoid the hill. And I barely sleep, I lie there worrying.",
+          "clinical": "Functional impact: stops on stairs, avoids inclines; poor sleep from anxiety.",
+          "markers": [
+            "long way to the tram",
+            "late to my desk"
+          ],
+          "followupCues": []
+        }
+      ],
+      "volunteer": false,
+      "redFlag": false,
+      "boardLabel": "Avoids the hill, sleeps badly",
+      "depth": 1,
+      "essential": true
+    },
+    {
       "id": "home",
       "category": "social",
       "topicLabel": "home life",

@@ -19,6 +19,7 @@ export interface ProofRun {
     inventedFacts: number;
     characterBreaks: number;
     patientJargonRate: number;
+    nonAnswerRate?: number;
     modelStudentFactsFound: number;
     medianLatencyMs: number | null;
   };
@@ -86,6 +87,9 @@ export function Proof() {
                 <Row name="Invented medical facts" v={String(latest.metrics.inventedFacts)} ok={latest.metrics.inventedFacts === 0} target="0" what="Symptoms, illnesses or medicines that are not in the case." />
                 <Row name="Character breaks" v={`${latest.metrics.characterBreaks} / ${latest.conversations}`} ok={latest.metrics.characterBreaks === 0} target="0" what={'"As an AI...", diagnosing himself, reading out the case.'} />
                 <Row name="Patient jargon" v={pct(latest.metrics.patientJargonRate)} ok={latest.metrics.patientJargonRate < 0.01} target="0%" what="Medical words in the patient's answers." />
+                {latest.metrics.nonAnswerRate !== undefined ? (
+                  <Row name="Off-question answers" v={pct(latest.metrics.nonAnswerRate)} ok={latest.metrics.nonAnswerRate < 0.03} target="< 3%" what="Replies that ignore the question or recite unrelated facts (measured from v8)." />
+                ) : null}
                 <Row name="Model student finds" v={pct(latest.metrics.modelStudentFactsFound)} ok={latest.metrics.modelStudentFactsFound >= TARGETS.modelStudentFactsFound} target="≥ 90%" what="Share of facts a thorough, kind student uncovers." />
               </tbody>
             </table>

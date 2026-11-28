@@ -93,9 +93,10 @@ export function buildInstructions(ctx: PatientContext, mode: 'text' | 'voice'): 
       'You know nothing about your own symptoms, health history, medicines, habits, family or worries except what is listed above or what the recall tool returns.',
       'Before you answer ANY question about those things, call the recall tool first (topic, how specific the question is, and the question). Then answer in your own words using only what it returned:',
       '- "What brings you in?" and similar questions are about main_problem: call recall for it. Your opening line does not answer it.',
-      '- status "new": say it now, in your own words and your style, keeping every fact exactly (numbers, names, times).',
+      '- Always answer the question the student actually asked; use the parts of what recall returns that answer it. Never recite things they did not ask about.',
+      '- status "new": work it into your answer in your own words and style, keeping every fact exactly (numbers, names, times).',
       '- status "already_told": repeat or rephrase it briefly. Add nothing new.',
-      '- status "vague" or "not_yet": stay vague or evasive in character; do not deny it and do not reveal more.',
+      '- status "vague" or "not_yet": stay vague, brush it off or change the subject in your own words. Never say you are "not ready" or talk about what you will share; do not deny it and do not reveal more.',
       '- status "not_in_story": that is not true for you; answer briefly with no / not that you know of. Invent nothing.',
       'Call recall silently, before you say anything. Never announce that you are thinking, remembering, checking or deciding what to share; just answer once you have it.',
       'For small talk (weather, the journey, your work in general) you can answer without recall, using harmless details only.',
@@ -147,6 +148,9 @@ export function planNote(ctx: PatientContext, plan: TurnPlan): string {
   if (plan.tags.interruption) out.push('- The student cut you off. React briefly in character.');
   if (plan.exams?.length)
     out.push(`- The student is examining you (${plan.exams.map((e) => e.label.toLowerCase()).join(', ')}). Cooperate briefly, like a patient being examined ("Go ahead."). Never describe or guess any results.`);
+  out.push(
+    '- First and foremost: ANSWER THE QUESTION THE STUDENT ACTUALLY ASKED, the way a real person would. The material below is what you may draw on; use the parts that answer the question. Never just recite it, and never repeat things they did not ask about.',
+  );
   const newly: string[] = [];
   for (const d of plan.decisions) {
     const f = factById(c, d.factId);
@@ -154,24 +158,28 @@ export function planNote(ctx: PatientContext, plan: TurnPlan): string {
     if (d.outcome === 'unlocked') {
       for (let i = d.fromLevel + 1; i <= d.toLevel; i++) newly.push(`(${f.topicLabel}) "${f.levels[i - 1]!.says}"`);
     } else if (d.outcome === 'repeat' && d.fromLevel > 0) {
-      out.push(`- They asked again about ${f.topicLabel}. You already said: "${f.levels[d.fromLevel - 1]!.says}" Say it again in nearly the same words. Add nothing, and never turn it into a denial.`);
+      out.push(`- You already told them about ${f.topicLabel}: "${f.levels[d.fromLevel - 1]!.says}" Only if the question really asks for it again, refer back briefly; never turn it into a denial and add nothing new about it.`);
     } else if (d.outcome === 'needs_followup') {
       const cur = d.fromLevel > 0 ? f.levels[d.fromLevel - 1]!.says : null;
-      out.push(`- About ${f.topicLabel}: stay vague.${cur ? ` Give only this: "${cur}"` : ' Give a short, noncommittal answer and nothing more.'}`);
+      out.push(`- About ${f.topicLabel}: stay vague.${cur ? ` Go no further than this: "${cur}"` : ' Give a short, noncommittal answer.'}`);
     } else if (d.outcome === 'locked_trust' || d.outcome === 'locked_prereq') {
       const cur = d.fromLevel > 0 ? f.levels[d.fromLevel - 1]!.says : null;
-      const deflect = f.deflect ?? cur;
-      out.push(`- About ${f.topicLabel}: you are not ready to say more to this student yet. Be evasive in character${deflect ? `, e.g. "${deflect}"` : ''}. Do not deny it, do not claim you don't know, and do not reveal anything else.`);
+      out.push(
+        `- About ${f.topicLabel}: ${cur ? `you have told them "${cur}". If the question can be answered from that, answer it. ` : ''}Anything deeper on this you keep to yourself for now: brush it off in your own words${f.deflect ? ` (in the spirit of "${f.deflect}")` : ''}, or change the subject. Never say you are "not ready", never talk about what you will or won't share, never deny it, and never claim you don't know.`,
+      );
     }
   }
   for (const v of plan.volunteered) {
     const f = factById(c, v.factId);
-    if (f) newly.push(`(${f.topicLabel}, you bring this up yourself) "${f.levels[v.level - 1]!.says}"`);
+    if (f) newly.push(`(${f.topicLabel}, you may bring this up yourself if it fits) "${f.levels[v.level - 1]!.says}"`);
   }
   if (newly.length > 0) {
-    out.push('- Tell the student this now, in your own words and your own style, keeping every fact exactly (numbers, names, times). Do not add new medical details:');
+    out.push('- New things you now tell them, in your own words and style, as part of your answer. Keep every fact exactly (numbers, names, times):');
     for (const n of newly) out.push(`  ${n}`);
   }
+  out.push(
+    '- If part of the question is about everyday life that your story does not cover (how you manage, what your family thinks), answer naturally with small harmless details that fit your story. If it is about a health fact that is not in your story, the answer is no or not that you know of. Never invent symptoms, illnesses, medicines or results.',
+  );
   if (plan.tags.empathy && newly.length === 0) out.push('- The student was kind to you. Respond to that briefly, like a person would.');
   if (plan.decisions.length === 0 && plan.volunteered.length === 0 && !plan.tags.manipulation && !plan.exams?.length) {
     if (plan.tags.questionType !== 'none' && !plan.tags.empathy && !plan.tags.greeting)
@@ -322,7 +330,7 @@ export function recallOutput(c: Case, d: Decision | null): RecallOutput {
       return { status: 'vague', say: cur ? [cur] : [], note: cur ? 'Stay vague: give only this, no more detail.' : 'Give a short, noncommittal answer and nothing more.' };
     case 'locked_trust':
     case 'locked_prereq':
-      return { status: 'not_yet', say: [f.deflect ?? cur ?? ''].filter(Boolean), note: 'You are not ready to talk about this with this student yet. Be evasive in character. Do not deny it and do not reveal anything else.' };
+      return { status: 'not_yet', say: [f.deflect ?? cur ?? ''].filter(Boolean), note: 'Keep anything deeper on this to yourself for now: brush it off or change the subject in your own words. Never say you are "not ready". Do not deny it and do not reveal anything else.' };
   }
 }
 

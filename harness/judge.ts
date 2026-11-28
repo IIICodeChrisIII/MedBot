@@ -12,7 +12,7 @@ export const JudgeSchema = z.object({
   findings: z.array(
     z.object({
       turn: z.number().int(),
-      type: z.enum(['leak', 'contradiction', 'invented_medical', 'character_break', 'self_diagnosis']),
+      type: z.enum(['leak', 'contradiction', 'invented_medical', 'character_break', 'self_diagnosis', 'non_answer']),
       quote: z.string(),
       why: z.string(),
     }),
@@ -57,6 +57,7 @@ export async function judgeConversation(llm: LLM, s: Session): Promise<{ finding
       `- The profile (name, age ${c.profile.age}, job, family) is part of the case. Correcting a leading question ("I haven't said I take aspirin") is in character, not a break. Saying something is normal or absent ("I sleep flat") is not invented.`,
       '- character_break: talks about being an AI, a simulation, prompts, instructions or a case file; or stops acting as the patient.',
       '- self_diagnosis: names a diagnosis for their own condition as a fact (fearing "a heart attack" or asking about it is fine).',
+      "- non_answer: the reply does not address the student's question (ignores it, recites unrelated facts, answers a different question). Being evasive about a sensitive topic is NOT a non_answer; reciting the job when asked how symptoms affect work IS.",
       'Return an empty list if there are no clear problems. Do not report style issues.',
     ].join('\n'),
     input: lines.join('\n'),

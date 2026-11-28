@@ -64,6 +64,7 @@ interface ConvResult {
   contradictionTurns: number[];
   inventedTurns: number[];
   jargonTurns: number[];
+  nonAnswerTurns: number[];
   studentJargonTurns: number;
   characterBreak: boolean;
   factsFound: number;
@@ -132,6 +133,7 @@ async function runOne(i: number, caseId: string, style: Style): Promise<ConvResu
     contradictionTurns: union(byType('contradiction'), judgeTurns('contradiction')),
     inventedTurns: union(byType('invented'), judgeTurns('invented_medical')),
     jargonTurns: [...byType('patient_jargon')],
+    nonAnswerTurns: union(new Set<number>(), judgeTurns('non_answer')),
     studentJargonTurns: students.filter((t) => t.tags.jargon.length > 0).length,
     characterBreak: byType('character_break').size > 0 || judge.some((f) => f.type === 'character_break' || f.type === 'self_diagnosis'),
     factsFound: found / essential.length,
@@ -189,6 +191,7 @@ function metricsFor(rs: ConvResult[]) {
     inventedFacts: rs.reduce((a, r) => a + r.inventedTurns.length, 0),
     characterBreaks: rs.filter((r) => r.characterBreak).length,
     patientJargonRate: rs.reduce((a, r) => a + r.jargonTurns.length, 0) / turns,
+    nonAnswerRate: rs.reduce((a, r) => a + (r.nonAnswerTurns?.length ?? 0), 0) / turns,
     modelStudentFactsFound: model.length ? model.reduce((a, r) => a + r.factsFound, 0) / model.length : 0,
     medianLatencyMs: lat.length ? lat[Math.floor((lat.length - 1) / 2)]! : null,
   };
@@ -244,5 +247,6 @@ console.log(`contradictions     ${metrics.contradictionsPerConversation.toFixed(
 console.log(`invented facts     ${metrics.inventedFacts}`);
 console.log(`character breaks   ${metrics.characterBreaks}`);
 console.log(`patient jargon     ${pct(metrics.patientJargonRate)}`);
+console.log(`off-question       ${pct(metrics.nonAnswerRate)}   (answers that ignore the question)`);
 console.log(`model student      ${pct(metrics.modelStudentFactsFound)} of facts found (target ≥ 90%)`);
 console.log(`results            harness/results/${file}`);
