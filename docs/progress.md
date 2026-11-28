@@ -146,6 +146,11 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   stage directions are never spoken ("sigh", "pause"); no symptom is acted out in the voice (breathless, coughing)
   until the student has heard about it, so the voice cannot give away what has to be asked for. **Not yet heard
   with the real voice model** (needs the key): worth one listen on the demo laptop.
+- **Voice bug fixed: questions no longer count as "repeated"**. The realtime model calls `recall` (which unlocks the
+  fact) before the student's transcript arrives, so the transcript looked like a question about something already
+  told and the open/closed/ICE trust gains were zeroed. Levels recalled since the previous student turn are now
+  ignored when judging a repeat; asking the same thing again later still counts. Test: `tests/voice-repeat.test.ts`.
+  Earlier voice runs therefore built trust more slowly than text runs; trust-gated facts should open sooner now.
 
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.

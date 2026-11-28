@@ -325,8 +325,15 @@ export class Session {
     const factOf = (id: string) => this.case.facts.find((f) => f.id === id)!;
     const rules = { trustShift: this.persona.trustShift, chainTrustLevels: this.persona.chainTrustLevels };
 
-    // A repeated question is one where every topic asked is already fully told.
-    const pre = asked.map((a) => decide(factOf(a.factId), this.data.levels[a.factId] ?? 0, a, this.data.trust.trust, rules));
+    // A repeated question is one where every topic asked is already fully told. Voice mode: the realtime model calls
+    // recall (and unlocks the fact) before this transcript arrives, so levels recalled since the previous student turn
+    // are the answer to this very question and do not make it a repeat.
+    const prevStudentT = [...this.data.turns].reverse().find((x) => x.role === 'student')?.t ?? -Infinity;
+    const toldBefore: Record<string, number> = { ...this.data.levels };
+    if (!opts.unlock) {
+      for (const r of this.data.reveals) if (r.via === 'recall' && r.t > prevStudentT) toldBefore[r.factId] = Math.min(toldBefore[r.factId] ?? 0, r.level - 1);
+    }
+    const pre = asked.map((a) => decide(factOf(a.factId), toldBefore[a.factId] ?? 0, a, this.data.trust.trust, rules));
     const repeated = pre.length > 0 && pre.every((d) => d.outcome === 'repeat');
     const jargonUnexplained = result.tags.jargon.length > 0 && !result.tags.jargonExplained;
     // Offline gate cannot tell which topic needs the word, so it blocks the whole turn; the LLM gate marks it per topic.
