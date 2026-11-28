@@ -297,6 +297,11 @@ export class VoiceClient {
     this.send({ type: 'session.update', session: { type: 'realtime', instructions } });
   }
 
+  setEagerness(eagerness: VoiceOptions['eagerness']) {
+    this.opts.eagerness = eagerness;
+    if (!this.opts.pushToTalk) this.setPushToTalk(false);
+  }
+
   setPushToTalk(on: boolean) {
     this.opts.pushToTalk = on;
     const track = this.mic?.getAudioTracks()[0];

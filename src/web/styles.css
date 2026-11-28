@@ -290,3 +290,11 @@ table.score td.num { font-family: var(--f-mono); }
 
 .kbd { font: 500 12px/1 var(--f-mono); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 3px 6px; background: var(--card); }
 .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 6px; font: 500 14px/1.2 var(--f-mono); z-index: 100; }
+
+/* ---------- patient face (student view) ---------- */
+.face.mood .mouth { transform-box: fill-box; transform-origin: 50% 50%; }
+.face.mood.talking .mouth { animation: talk 0.28s ease-in-out infinite alternate; }
+@keyframes talk { from { transform: scaleY(0.6); } to { transform: scaleY(1.5); } }
+@media (prefers-reduced-motion: reduce) { .face.mood.talking .mouth { animation: none; } }
+.patientcard { display: flex; align-items: center; gap: 14px; max-width: 980px; width: 100%; margin: 0 auto; }
+.patientcard .who { display: flex; flex-direction: column; gap: 2px; }

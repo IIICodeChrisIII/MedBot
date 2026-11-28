@@ -58,6 +58,10 @@ Open http://localhost:5178. Press **F8** for the live board window, **F9** to re
    coaching notes, counts, and a structured history export (JSON).
 6. **Stress-test harness.** Five simulated student styles run full interviews in text mode; a judge counts
    leaks, lockouts, contradictions, invented facts, character breaks and patient jargon.
+7. **Case creator for teachers** (`#/create`, "New patient" on the picker). A two-line brief becomes a drafted
+   case file, which the teacher can edit in a form. A validator checks it, saving writes `cases/<id>.json`
+   (`reviewed: false`), and a quick stress test with three simulated students shows leaks and gaps before
+   anyone interviews the new patient. About 40 s and under a cent per draft.
 
 ## Commands
 

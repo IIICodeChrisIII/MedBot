@@ -46,4 +46,5 @@ Paste into the chat: pass/fail per letter, the median latency, the session id fr
 - No green dot: check the key in `.env`, restart `npm run dev`, try again. The text box always works.
 - Mic not detected: Windows sound settings → Input → choose the headset. The page then says "no microphone",
   but typed questions still get a spoken answer.
-- Voice too eager or too slow to answer: tell me, I can switch the turn detector (`semantic_vad` eagerness low ↔ medium).
+- Voice too eager or too slow to answer: change **waits** in the voice bar (long = tolerates thinking pauses,
+  short = answers fastest). It applies immediately. Tell me which setting worked best.

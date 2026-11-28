@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, go, openBoardWindow, useSessionStream, fmtClock, type TurnView } from '../api';
-import { TopBar, latencyClass } from '../components';
+import { MoodFace, TopBar, latencyClass } from '../components';
 import { VoiceClient, type VoiceStatus } from '../voice';
 
 /** Student view: captions, mic, text fallback, latency HUD. No iceberg here: the student should not see it. */
@@ -20,6 +20,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const [studentPartial, setStudentPartial] = useState('');
   const [patientPartial, setPatientPartial] = useState('');
   const [logLines, setLogLines] = useState<string[]>([]);
+  const [recentReply, setRecentReply] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const voice = useRef<VoiceClient | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -38,6 +39,13 @@ export function Interview({ sessionId }: { sessionId: string }) {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
   }, [turns.length, pending, studentPartial, patientPartial]);
   useEffect(() => localStorage.setItem('frank.ptt', ptt ? '1' : '0'), [ptt]);
+  const patientCount = turns.filter((t) => t.role === 'patient').length;
+  useEffect(() => {
+    if (patientCount <= 1) return;
+    setRecentReply(true);
+    const id = setTimeout(() => setRecentReply(false), 2500);
+    return () => clearTimeout(id);
+  }, [patientCount]);
   useEffect(() => {
     if (s?.mode === 'text') {
       const fromServer = turns.filter((t) => t.role === 'patient' && typeof t.latencyMs === 'number').map((t) => t.latencyMs!);
@@ -143,6 +151,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const median = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)]! : null;
   const last = lat.length ? lat[lat.length - 1]! : null;
   const lastPatientIdx = [...turns].reverse().find((t) => t.role === 'patient')?.index;
+  const talkingNow = speaking === 'patient' || (!isVoice && recentReply);
   const first = s.patientName.split(' ')[0];
 
   return (
@@ -183,7 +192,17 @@ export function Interview({ sessionId }: { sessionId: string }) {
         }
       />
 
-      <div className="transcript" ref={scroller} aria-live="polite">
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, gap: 8 }}>
+      <div className="patientcard">
+        <MoodFace mood={s.emotion} sex={s.patientSex} talking={talkingNow} size={76} />
+        <div className="who">
+          <b>{s.patientName}</b>
+          <span className="muted" style={{ fontSize: 14 }}>
+            {pending ? `${first} is thinking…` : speaking === 'patient' ? `${first} is talking` : ''}
+          </span>
+        </div>
+      </div>
+      <div className="transcript" ref={scroller} aria-live="polite" style={{ flex: 1, minHeight: 0 }}>
         {turns.map((t) => (
           <div key={t.index} className={`bubble ${t.role} ${t.index === lastPatientIdx && !patientPartial ? 'latest' : ''}`}>
             <span className="who">
@@ -216,6 +235,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
             {patientPartial}
           </div>
         ) : null}
+      </div>
       </div>
 
       <div className="composer">
@@ -262,6 +282,22 @@ export function Interview({ sessionId }: { sessionId: string }) {
                 Push-to-talk
               </button>
             </div>
+            {!ptt ? (
+              <label className="check" title="How quickly the patient decides you have finished talking">
+                waits
+                <select
+                  defaultValue={localStorage.getItem('frank.eagerness') ?? 'low'}
+                  onChange={(e) => {
+                    localStorage.setItem('frank.eagerness', e.target.value);
+                    voice.current?.setEagerness(e.target.value as 'low');
+                  }}
+                >
+                  <option value="low">long (pauses ok)</option>
+                  <option value="medium">medium</option>
+                  <option value="high">short (fast)</option>
+                </select>
+              </label>
+            ) : null}
             <button className="btn small ghost" onClick={() => setShowLog((x) => !x)}>
               {showLog ? 'hide log' : 'log'}
             </button>
