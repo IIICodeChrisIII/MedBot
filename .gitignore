@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+sessions/*.json
+harness/results/tmp-*
+*.log
+.idea/
+.vscode/
