@@ -123,7 +123,14 @@ export interface VoicePrep {
   gateMs: number;
 }
 
+/** Voice pre-recall: the gate missed its deadline, so this answer uses recall; the turn is recorded when the gate is back. */
+export interface VoiceFallback {
+  fallback: true;
+  turn: Promise<StudentTurn>;
+}
+
 type Classified = { result: GateResult; usage?: Usage };
+type PrepOptions = { interruption?: boolean; delivery?: DeliveryInput; t?: number };
 
 export interface SessionOptions {
   id: string;
@@ -481,15 +488,26 @@ export class Session {
    * Voice pre-recall, on the final transcript: the whole student turn exactly as in text mode (gate, trust, disclosure,
    * volunteering), and the note that tells the realtime model what it may say. The answer then needs no recall call.
    */
-  async prepareVoiceTurn(text: string, opts: { interruption?: boolean; delivery?: DeliveryInput; t?: number } = {}): Promise<VoicePrep> {
+  prepareVoiceTurn(text: string, opts: PrepOptions & { deadlineMs: number }): Promise<VoicePrep | VoiceFallback>;
+  prepareVoiceTurn(text: string, opts?: PrepOptions): Promise<VoicePrep>;
+  async prepareVoiceTurn(text: string, opts: PrepOptions & { deadlineMs?: number } = {}): Promise<VoicePrep | VoiceFallback> {
     if (this.data.status !== 'active') throw new Error('session has ended');
     const guess = this.earlierGuess(text);
     const reused = !!guess;
     const t0 = this.clock();
-    const classified = await (guess ?? this.classifyCached(text));
+    const t = opts.t ?? this.now();
+    const gate = guess ?? this.classifyCached(text);
+    const classified = opts.deadlineMs ? await Promise.race([gate, new Promise<null>((r) => setTimeout(() => r(null), opts.deadlineMs))]) : await gate;
+    if (!classified) {
+      // The gate is too slow this time: the realtime model looks the facts up itself (recall), and this question still
+      // counts for trust and mood once the gate is back, exactly as in the usual voice flow (never unlocked twice).
+      const later = gate.then((c) => this.processStudent(text, { interruption: opts.interruption, unlock: false, t, delivery: opts.delivery, classified: c }).then((r) => r.turn));
+      this.spec.clear();
+      return { fallback: true, turn: later };
+    }
     const gateMs = this.clock() - t0;
     this.spec.clear();
-    const { turn, plan } = await this.processStudent(text, { interruption: opts.interruption, unlock: true, t: opts.t, delivery: opts.delivery, classified });
+    const { turn, plan } = await this.processStudent(text, { interruption: opts.interruption, unlock: true, t, delivery: opts.delivery, classified });
     const pace = turn.tags.rushed && turn.delivery?.wpm ? paceSection(this.persona, { wpm: turn.delivery.wpm, nth: this.data.paceNotes ?? 1 }) : null;
     // Seen in the bench: "That's the only regular medicine I'm on" shut the door on a deeper level not yet asked for.
     const noClosing = plan.decisions.length > 0 ? "- When you tell something, never add that it is all, the only one, or that there is nothing else: answer just what was asked." : null;

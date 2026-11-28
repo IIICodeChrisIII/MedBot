@@ -190,3 +190,50 @@ describe('subtitles under the face', () => {
     client.close();
   });
 });
+
+describe('fast answers: a slow gate', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('past the deadline the answer uses recall; the question is recorded later for trust only, never unlocked twice', async () => {
+    const s = voice();
+    const orig = (s as any).runGate.bind(s);
+    (s as any).runGate = (text: string) => new Promise((r) => setTimeout(() => r(orig(text)), 120));
+    const prep = await s.prepareVoiceTurn('Do you smoke?', { deadlineMs: 20 });
+    expect('fallback' in prep).toBe(true);
+    expect(s.data.levels.smoking).toBe(0);
+    // The realtime model looks it up meanwhile.
+    s.recall({ topic: 'smoking', specificity: 'general', question: 'Do you smoke?' });
+    const turn = await (prep as { turn: Promise<any> }).turn;
+    expect(turn.role).toBe('student');
+    expect(turn.tags.repeated).toBe(false);
+    expect(s.data.levels.smoking).toBe(1);
+    expect(s.data.turns.filter((t) => t.role === 'student')).toHaveLength(1);
+  });
+
+  it('the browser answers the usual way, keeps the question saved once, and waits for a running response to end', async () => {
+    const posts: { url: string; body: any }[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: { body?: string }) => {
+      const body = init?.body ? JSON.parse(init.body) : {};
+      posts.push({ url, body });
+      if (url.endsWith('/voice/prepare') && body.final) return new Response(JSON.stringify({ fallback: true, instructions: 'inst', patientIndexes: [] }), { status: 200 });
+      return new Response(JSON.stringify({ instructions: 'x', index: 1 }), { status: 200 });
+    });
+    const client = new VoiceClient('s1', { pushToTalk: true, eagerness: 'low', mic: 'headset', prerecall: true }, { status: () => undefined, items: () => undefined, latency: () => undefined, speaking: () => undefined, level: () => undefined, log: () => undefined });
+    const c = client as any;
+    const sent: any[] = [];
+    c.send = (e: unknown) => sent.push(e);
+    c.stt = { kind: 'deepgram', begin() {}, finish: async () => 'Do you smoke?', close() {} };
+    const ev = (e: Record<string, unknown>) => c.onEvent(e) as Promise<void>;
+    c.responseActive = true; // something is still finishing on the realtime server
+    c.pttDown();
+    c.pttUp();
+    await new Promise((r) => setTimeout(r, 150));
+    await ev({ type: 'input_audio_buffer.committed', item_id: 'u1', previous_item_id: null });
+    expect(sent.filter((e) => e.type === 'response.create')).toEqual([]);
+    await ev({ type: 'response.done', response: { id: 'r0', status: 'completed', output: [] } });
+    expect(sent.filter((e) => e.type === 'response.create')).toEqual([{ type: 'response.create' }]);
+    await ev({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'u1', transcript: 'Do you smoke?' });
+    await new Promise((r) => setTimeout(r, 150));
+    expect(posts.some((p) => p.url.endsWith('/voice/student'))).toBe(false);
+  });
+});

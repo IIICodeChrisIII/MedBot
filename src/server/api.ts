@@ -70,6 +70,8 @@ export async function createApi() {
   const anamKey = process.env.ANAM_API_KEY?.trim();
   // Live transcript while the student talks (fast answers). Without it, voice uses the usual recall look-up.
   const deepgramKey = process.env.DEEPGRAM_API_KEY?.trim();
+  /** Fast answers: how long the gate may take after the student stops before the answer falls back to recall. */
+  const PREP_DEADLINE_MS = Number(process.env.VOICE_PREP_DEADLINE_MS ?? 1600);
   const anamModel = process.env.ANAM_AVATAR_MODEL?.trim() || 'cara-4.1-express';
   const sessions = new Map<string, Session>();
   const reports = new Map<string, Report>();
@@ -596,7 +598,13 @@ export async function createApi() {
     const dv = b.delivery;
     const delivery = dv && typeof dv === 'object' ? { speechMs: Number(dv.speechMs), gapMs: dv.gapMs == null ? undefined : Number(dv.gapMs) } : undefined;
     try {
-      const prep = await s.prepareVoiceTurn(text, { interruption: !!b.interruption, delivery });
+      // A slow gate must not hold the answer up: past the deadline this answer uses recall instead.
+      const prep = await s.prepareVoiceTurn(text, { interruption: !!b.interruption, delivery, deadlineMs: PREP_DEADLINE_MS });
+      if ('fallback' in prep) {
+        res.json({ fallback: true, instructions: s.instructions('voice'), patientIndexes });
+        void afterResponse(Promise.all([prep.turn, ...ledgers]).then(() => persist(s)).catch((e) => console.error('voice prepare (late gate):', e)));
+        return;
+      }
       const turn = prep.turn;
       await persist(s);
       res.json({

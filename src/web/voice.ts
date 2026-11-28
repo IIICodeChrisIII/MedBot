@@ -1179,6 +1179,12 @@ export class VoiceClient {
         break;
       case 'response.done': {
         this.responseActive = false;
+        // An answer asked for while this response was still running (fast recalls): make it now.
+        if (this.wantResponse && this.pendingCalls === 0) {
+          const next = this.wantResponse;
+          this.wantResponse = null;
+          this.send(next);
+        }
         const r = ev.response ?? {};
         if (r.usage) api.post(`/api/sessions/${this.sessionId}/voice/usage`, { usage: r.usage }).catch(() => undefined);
         if (r.status === 'failed') this.cb.log(`response failed: ${JSON.stringify(r.status_details ?? {}).slice(0, 200)}`);
@@ -1234,7 +1240,18 @@ export class VoiceClient {
     this.cb.log(`recall(${args.topic}, ${args.specificity}) → ${(output as { status?: string }).status} in ${Math.round(performance.now() - t0)} ms`);
     this.send({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: callId, output: JSON.stringify(output) } });
     this.pendingCalls -= 1;
-    if (this.pendingCalls === 0) this.send({ type: 'response.create' });
+    if (this.pendingCalls === 0) this.requestResponse();
+  }
+
+  /** Ask for the answer; if a response is still running (the recall call's own), right after it ends. */
+  private wantResponse: Record<string, unknown> | null = null;
+  private requestResponse(response?: Record<string, unknown>) {
+    const ev = response ? { type: 'response.create', response } : { type: 'response.create' };
+    if (this.responseActive) {
+      this.wantResponse = ev;
+      return;
+    }
+    this.send(ev);
   }
 
   updateInstructions(instructions: string) {
@@ -1431,7 +1448,7 @@ export class VoiceClient {
     this.stt?.begin();
   }
 
-  /** While the student talks: let the server classify what they have said so far (at most every 250 ms). */
+  /** While the student talks: let the server classify what they have said so far (Deepgram sends about one interim a second). */
   private onInterim(text: string) {
     if (!this.opts.prerecall || !this.prTurn) return;
     if (this.specTimer) clearTimeout(this.specTimer);
@@ -1441,7 +1458,7 @@ export class VoiceClient {
       if (!this.prTurn || t === this.lastSpec || t.split(/\s+/).length < 2) return;
       this.lastSpec = t;
       api.post(`/api/sessions/${this.sessionId}/voice/prepare`, { text: t, final: false }).catch(() => undefined);
-    }, 250);
+    }, 80);
   }
 
   /** The question is over: get its final transcript, then its answer. */
@@ -1487,7 +1504,7 @@ export class VoiceClient {
       this.emitItems();
     }
     this.cb.log(`${why}: this answer is made the usual way`);
-    this.send({ type: 'response.create' });
+    this.requestResponse();
     void this.flush();
   }
 
@@ -1548,8 +1565,9 @@ export class VoiceClient {
     this.pendingPatients = [];
     const t0 = performance.now();
     const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), 4000);
-    let r: { note: string; toolChoice: 'auto' | 'none'; instructions: string; index: number; patientIndexes: (number | null)[]; avatarCue?: string | null; delivery?: { wpm?: number; fillers: number; fast: boolean } | null; gateMs: number; reused: boolean; decisions: string[] };
+    // The server falls back by itself after 1.6 s; this only catches a server that does not answer at all.
+    const timer = setTimeout(() => abort.abort(), 6000);
+    let r: { fallback?: boolean; note: string; toolChoice: 'auto' | 'none'; instructions: string; index: number; patientIndexes: (number | null)[]; avatarCue?: string | null; delivery?: { wpm?: number; fillers: number; fast: boolean } | null; gateMs: number; reused: boolean; decisions: string[] };
     try {
       const res = await fetch(`/api/sessions/${this.sessionId}/voice/prepare`, {
         method: 'POST',
@@ -1568,15 +1586,23 @@ export class VoiceClient {
     clearTimeout(timer);
     if (this.closed) return;
     const serverMs = Math.round(performance.now() - t0);
-    if (r.avatarCue !== undefined) this.avatar?.cue(r.avatarCue ?? null);
-    this.updateInstructions(r.instructions);
-    this.injectNote(r.note);
-    this.send({ type: 'response.create', response: { tool_choice: r.toolChoice } });
-    pr.serverIndex = r.index;
     sent.forEach((it, i) => {
       const idx = r.patientIndexes?.[i];
       if (typeof idx === 'number') it.serverIndex = idx;
     });
+    if (r.fallback) {
+      // The gate was too slow: this answer looks its facts up (recall). Our server records the question itself once the
+      // gate is back, so it stays saved here (never a second time from the realtime transcript).
+      this.updateInstructions(r.instructions);
+      this.requestResponse();
+      this.cb.log(`the gate took over ${serverMs} ms: this answer uses the look-up`);
+      return;
+    }
+    if (r.avatarCue !== undefined) this.avatar?.cue(r.avatarCue ?? null);
+    this.updateInstructions(r.instructions);
+    this.injectNote(r.note);
+    this.requestResponse({ tool_choice: r.toolChoice });
+    pr.serverIndex = r.index;
     this.applyPr(pr);
     if (r.delivery?.wpm) {
       this.cb.pace?.(r.delivery.wpm, r.delivery.fast);
