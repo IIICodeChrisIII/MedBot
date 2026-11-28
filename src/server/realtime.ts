@@ -16,6 +16,19 @@ export function turnDetection(opts: RealtimeOptions) {
   return { type: 'semantic_vad', eagerness, create_response: true, interrupt_response: true };
 }
 
+const MALE_VOICES = ['cedar', 'ash', 'verse', 'echo', 'ballad'];
+const FEMALE_VOICES = ['marin', 'coral', 'shimmer', 'sage'];
+
+/** The persona's voice, unless it does not fit the patient (e.g. Frank played with the worrier dials). */
+export function voiceFor(s: Session): string {
+  return pickVoice(s.case.profile.sex, s.persona.id, s.persona.voice.realtime);
+}
+export function pickVoice(sex: string, personaId: string, v: string): string {
+  if (sex === 'male' && FEMALE_VOICES.includes(v)) return personaId === 'worrier' ? 'verse' : 'cedar';
+  if (sex === 'female' && MALE_VOICES.includes(v)) return personaId === 'storyteller' ? 'coral' : 'marin';
+  return v;
+}
+
 export function realtimeSessionConfig(s: Session, model: string, opts: RealtimeOptions) {
   const transcribe = process.env.OPENAI_TRANSCRIBE_MODEL?.trim() || 'gpt-4o-mini-transcribe';
   // On a reconnect mid-interview, give the new connection the last few turns so the patient picks up naturally.
@@ -35,7 +48,7 @@ export function realtimeSessionConfig(s: Session, model: string, opts: RealtimeO
         noise_reduction: { type: 'near_field' },
         turn_detection: turnDetection(opts),
       },
-      output: { voice: s.persona.voice.realtime, speed: s.persona.voice.speed },
+      output: { voice: voiceFor(s), speed: s.persona.voice.speed },
     },
     tools: [recallToolDefinition(s.case)],
     tool_choice: 'auto',

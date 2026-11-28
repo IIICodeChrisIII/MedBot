@@ -10,7 +10,7 @@ import { buildReport, polishNotes, type Report } from '../engine/feedback';
 import { buildHistory } from '../engine/history';
 import { PROMPT_VERSION } from '../engine/version';
 import { recallToolDefinition } from '../engine/patient';
-import { realtimeSessionConfig, mintClientSecret, REALTIME_MODELS } from './realtime';
+import { realtimeSessionConfig, mintClientSecret, REALTIME_MODELS, voiceFor, pickVoice } from './realtime';
 import { draftCase, validateCaseJson } from '../engine/casegen';
 import { nextMove, type Style } from '../../harness/students';
 
@@ -108,7 +108,7 @@ export async function createApi() {
           personaLabel: per.label,
           personaSummary: per.summary,
           dials: per.dials,
-          voice: per.voice.realtime,
+          voice: pickVoice(c.profile.sex, per.id, per.voice.realtime),
           reviewed: c.reviewed,
           openingLine: c.openingByPersona[p.personaId] ?? c.openingLine,
           swap: p.personaId !== c.nativePersona,
@@ -231,7 +231,7 @@ export async function createApi() {
     try {
       const cfg = realtimeSessionConfig(s, model, { eagerness: req.body?.eagerness, pushToTalk: !!req.body?.pushToTalk });
       const secret = await mintClientSecret(apiKey, cfg);
-      res.json({ value: secret.value, expiresAt: secret.expires_at, model, voice: s.persona.voice.realtime, session: secret.sessionConfig, tool: recallToolDefinition(s.case).name });
+      res.json({ value: secret.value, expiresAt: secret.expires_at, model, voice: voiceFor(s), session: secret.sessionConfig, tool: recallToolDefinition(s.case).name });
     } catch (e) {
       res.status(502).json({ error: (e as Error).message });
     }
