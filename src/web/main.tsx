@@ -125,12 +125,46 @@ function App() {
   }
   if (locked === null) return null;
   if (locked) return <Login />;
+  // Phones: a bottom bar with the main places (not during an interview, where the composer lives at the bottom).
+  const nav = !['interview', 'board', 'replay'].includes(page ?? '');
   return (
-    <>
+    <div className={nav ? 'withnav' : ''}>
       {el}
+      {nav ? <MobileNav page={page ?? ''} /> : null}
       {toast ? <div className="toast">{toast}</div> : null}
-    </>
+    </div>
   );
+}
+
+function MobileNav({ page }: { page: string }) {
+  const items: [string, string, string][] = [
+    ['', 'Patients', 'M4 20v-1a6 6 0 0 1 12 0v1M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z'],
+    ['learn', 'Learn', 'M3 7l9-4 9 4-9 4-9-4Zm3 2.5V15c0 1.7 2.7 3 6 3s6-1.3 6-3V9.5'],
+    ['sessions', 'History', 'M12 7v5l3 2M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9Z'],
+    ['proof', 'Proof', 'M4 19V9m6 10V5m6 14v-7m4 7H2'],
+  ];
+  return (
+    <nav className="mnav" aria-label="Main">
+      {items.map(([to, label, d]) => (
+        <a key={to} href={`#/${to}`} aria-current={page === to || (to === '' && page === '') ? 'page' : undefined}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={d} />
+          </svg>
+          {label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+// Installable app: keep the browser's install prompt for the "Install app" button.
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  (window as unknown as { __installPrompt?: Event }).__installPrompt = e;
+  window.dispatchEvent(new Event('medbot-installable'));
+});
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => undefined));
 }
 
 const saved = localStorage.getItem('frank.theme');

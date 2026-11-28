@@ -36,7 +36,17 @@ export function Learn() {
   const m = mastery(p);
   return (
     <div className="page">
-      <TopBar left={<b>Learn</b>} right={<a className="btn small primary" href="#/">Interview a patient</a>} />
+      <TopBar
+        left={<b>Learn</b>}
+        right={
+          <>
+            <InstallButton />
+            <a className="btn small primary" href="#/">
+              Interview a patient
+            </a>
+          </>
+        }
+      />
       <main className="learn">
         <section className="learnhead">
           <div className="card">
@@ -351,6 +361,38 @@ function Leaderboard() {
         </table>
       )}
     </section>
+  );
+}
+
+/** "Install app" when the browser offers it; on iPhone a hint, since Safari has no install prompt. */
+function InstallButton() {
+  const w = window as unknown as { __installPrompt?: Event & { prompt: () => Promise<void> } };
+  const [ready, setReady] = useState(!!w.__installPrompt);
+  const [tip, setTip] = useState(false);
+  useEffect(() => {
+    const on = () => setReady(true);
+    window.addEventListener('medbot-installable', on);
+    return () => window.removeEventListener('medbot-installable', on);
+  }, []);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (standalone || (!ready && !ios)) return null;
+  return (
+    <>
+      <button
+        className="btn small teal"
+        onClick={async () => {
+          if (w.__installPrompt) {
+            await w.__installPrompt.prompt();
+            w.__installPrompt = undefined;
+            setReady(false);
+          } else setTip((x) => !x);
+        }}
+      >
+        Install app
+      </button>
+      {tip ? <span className="installtip">In Safari: Share, then "Add to Home Screen".</span> : null}
+    </>
   );
 }
 
