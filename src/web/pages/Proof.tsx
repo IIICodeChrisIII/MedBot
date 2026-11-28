@@ -40,7 +40,7 @@ export function Proof() {
   const runs = data?.runs ?? [];
   const real = runs.filter((r) => r.provider !== 'mock');
   const latest = real[real.length - 1] ?? runs[runs.length - 1];
-  const totalConversations = runs.reduce((a, r) => a + r.conversations, 0);
+  const totalConversations = (real.length ? real : runs).reduce((a, r) => a + r.conversations, 0);
   // leak rate by prompt version (real runs)
   const byVersion = new Map<string, { leaks: number; turns: number }>();
   for (const r of real) {
@@ -59,7 +59,8 @@ export function Proof() {
       <main className="proof">
         <p className="kicker">Beyond one lucky demo run</p>
         <h1>
-          {totalConversations} simulated interviews tried to trip {latest?.cases.includes('sabine') && !latest?.cases.includes('frank') ? 'Sabine' : 'Frank'} up.
+          {totalConversations} simulated interviews tried to trip{' '}
+          {[...new Set(real.flatMap((r) => r.cases))].map((c) => c.charAt(0).toUpperCase() + c.slice(1)).join(' and ') || 'Frank'} up.
         </h1>
         {!latest ? (
           <p className="muted">No harness results yet. Run: npm run stress -- --case frank --runs 20</p>

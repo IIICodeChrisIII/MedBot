@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useSessionStream, fmtClock } from '../api';
-import { Iceberg, Speech, TopBar, TrustMeter, snapshotRows, depthLabels, latencyClass } from '../components';
+import { Iceberg, MoodFace, Speech, TopBar, TrustMeter, snapshotRows, depthLabels, latencyClass } from '../components';
 
 /** Teacher / judges view: the iceberg fills in live while the student talks. */
 export function Board({ sessionId }: { sessionId: string }) {
@@ -64,8 +64,11 @@ export function Board({ sessionId }: { sessionId: string }) {
             <TrustMeter trust={s.trust} thresholds={s.thresholds} big />
           </div>
           <div className={`card emotion ${s.emotion}`}>
-            <span className="label">Mood</span>
-            <span className="state">{s.emotionLabel}</span>
+            <MoodFace mood={s.emotion} sex={s.patientSex} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span className="label">Mood</span>
+              <span className="state">{s.emotionLabel}</span>
+            </div>
           </div>
           {s.lastDeltas.length > 0 ? (
             <div className="card">

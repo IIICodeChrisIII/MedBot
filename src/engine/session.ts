@@ -339,7 +339,8 @@ export class Session {
   }
 
   private async runLedger(p: PatientTurn): Promise<void> {
-    const res = await checkUtterance(this.llm, { case: this.case, text: p.text, allowed: { ...this.data.levels }, ledger: this.data.ledger, turn: p.index, t: p.t });
+    const lastStudent = [...this.data.turns].reverse().find((t) => t.role === 'student' && t.t <= p.t);
+    const res = await checkUtterance(this.llm, { case: this.case, text: p.text, allowed: { ...this.data.levels }, ledger: this.data.ledger, turn: p.index, t: p.t, studentText: lastStudent?.text ?? '' });
     this.addUsage(res.usage);
     if (res.error) this.err(`ledger: ${res.error}`);
     for (const f of res.flags) {

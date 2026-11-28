@@ -158,6 +158,48 @@ export function Face({ persona, sex }: { persona: string; sex?: string }) {
   );
 }
 
+/** A face whose expression follows the patient's mood (board view). */
+export function MoodFace({ mood, sex }: { mood: string; sex?: string }) {
+  const female = sex === 'female';
+  const brows: Record<string, string> = {
+    guarded: 'M40,66 L52,67 M68,67 L80,66',
+    neutral: 'M40,65 L52,65 M68,65 L80,65',
+    relaxed: 'M39,64 Q45,60 52,63 M68,63 Q75,60 81,64',
+    reassured: 'M39,64 Q45,60 52,63 M68,63 Q75,60 81,64',
+    irritated: 'M40,62 L52,68 M68,68 L80,62',
+    frightened: 'M40,64 L52,58 M68,58 L80,64',
+    anxious: 'M40,66 L52,60 M68,60 L80,66',
+  };
+  const mouth: Record<string, React.ReactNode> = {
+    guarded: <path className="stroke" d="M48,99 L72,99" />,
+    neutral: <path className="stroke" d="M48,98 Q60,102 72,98" />,
+    relaxed: <path className="mouth-in" d="M46,94 Q60,110 74,94 Z" />,
+    reassured: <path className="stroke" d="M46,96 Q60,106 74,96" />,
+    irritated: <path className="stroke" d="M48,101 Q60,95 72,101" />,
+    frightened: <ellipse className="mouth-in" cx="60" cy="100" rx="7" ry="8" />,
+    anxious: <path className="stroke" d="M48,100 Q54,96 60,100 Q66,104 72,100" />,
+  };
+  const wide = mood === 'frightened' || mood === 'anxious';
+  return (
+    <svg className="face mood" viewBox="0 0 120 130" aria-label={`Patient looks ${mood}`} style={{ width: 92, height: 'auto' }}>
+      {female ? null : <path className="hat" d="M34,36 C24,30 26,12 42,14 C44,2 62,0 66,10 C74,2 92,6 88,20 C98,24 94,36 86,36 Z" />}
+      <circle className="skin" cx="60" cy="80" r="40" />
+      {female ? <path className="hair" d="M22,78 C18,40 40,26 60,26 C82,26 102,40 98,78 C94,60 84,50 60,48 C38,50 28,60 22,78 Z" /> : <rect className="hat" x="32" y="34" width="56" height="12" rx="3" />}
+      <path className="stroke" d={brows[mood] ?? brows.neutral} />
+      {mood === 'guarded' ? (
+        <path className="stroke" d="M42,78 L51,78 M69,78 L78,78" />
+      ) : (
+        <>
+          <circle className="fill-ink" cx="47" cy="78" r={wide ? 5 : 3.5} />
+          <circle className="fill-ink" cx="73" cy="78" r={wide ? 5 : 3.5} />
+        </>
+      )}
+      {mouth[mood] ?? mouth.neutral}
+      {wide ? <path className="drop" d="M92,60 Q98,70 92,74 Q86,70 92,60 Z" /> : null}
+    </svg>
+  );
+}
+
 export function EcgMark() {
   return (
     <svg width="34" height="18" viewBox="0 0 34 18" aria-hidden="true">

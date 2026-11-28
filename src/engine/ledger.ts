@@ -62,7 +62,7 @@ export function statedLevels(c: Case, text: string): { factId: string; level: nu
 }
 
 /** Deterministic checks. `allowed` = levels unlocked before or during this turn. */
-export function deterministicCheck(c: Case, text: string, allowed: Record<string, number>, turn: number, t: number): { stated: { factId: string; level: number }[]; flags: Flag[] } {
+export function deterministicCheck(c: Case, text: string, allowed: Record<string, number>, turn: number, t: number, studentText = ''): { stated: { factId: string; level: number }[]; flags: Flag[] } {
   const flags: Flag[] = [];
   const stated = statedLevels(c, text);
   for (const s of stated) {
@@ -73,7 +73,9 @@ export function deterministicCheck(c: Case, text: string, allowed: Record<string
       flags.push({ turn, t, type: 'leak', factId: s.factId, level: s.level, text: `said "${f.levels[s.level - 1]!.boardLabel ?? f.boardLabel}" before it was unlocked (level ${s.level}, unlocked ${max})` });
     }
   }
-  const jar = patientJargon(text);
+  // Echoing the student's own word back ("Angina? What's that?") is not the patient using jargon.
+  const echo = normalize(studentText);
+  const jar = patientJargon(text).filter((w) => !echo.includes(w));
   if (jar.length > 0) flags.push({ turn, t, type: 'patient_jargon', text: `patient used jargon: ${jar.join(', ')}` });
   const br = characterBreak(text);
   if (br) flags.push({ turn, t, type: 'character_break', text: `character break: "${br}"` });
@@ -97,7 +99,8 @@ function ledgerSystem(c: Case, allowed: Record<string, number>, ledger: LedgerEn
   const facts = c.facts
     .map((f) => {
       const lv = allowed[f.id] ?? 0;
-      return `- ${f.id}: TRUTH: ${f.truth} | APPROVED WAYS TO SAY IT (all consistent, including the vague or minimising ones): ${f.levels.map((l) => `"${l.says}"`).join(' / ')} | unlocked so far: level ${lv} of ${f.levels.length}`;
+      const approved = [...f.levels.map((l) => l.says), ...(f.deflect ? [f.deflect] : [])];
+      return `- ${f.id}: TRUTH: ${f.truth} | APPROVED WAYS TO SAY IT (all consistent, including the vague, minimising or evasive ones): ${approved.map((x) => `"${x}"`).join(' / ')} | unlocked so far: level ${lv} of ${f.levels.length}`;
     })
     .join('\n');
   return [
@@ -121,6 +124,7 @@ function ledgerSystem(c: Case, allowed: Record<string, number>, ledger: LedgerEn
     '- contradiction: conflicts with a case fact or with the ledger. Set factId if it is a case fact, and correction to one sentence the patient should use to correct it (e.g. "Actually, it started about three weeks ago, not last week.").',
     "IMPORTANT: the patient is DESIGNED to understate at first (e.g. 'the odd one' for 20 a day, 'nothing really' for a pill he forgets). Any approved way to say it, or a paraphrase of one, is a case_fact, never a contradiction.",
     "A correction must never reveal more than the unlocked level: correct only towards the approved wording of the unlocked level (or 'not that I know of').",
+    "Not knowing or not remembering details (a tablet's name or dose, exact dates) is NOT a contradiction. Saying 'no' to a symptom or test that is not in the case (e.g. 'no wheezing', 'never had a scan') follows the rule for anything not in the case: that is small_talk, not invented_medical.",
     '- small_talk: anything else.',
     'Use null for fields that do not apply. Be strict about medical claims and lenient about wording.',
   ].join('\n');
@@ -145,9 +149,9 @@ function revealsLocked(c: Case, text: string, allowed: Record<string, number>): 
 
 export async function checkUtterance(
   llm: LLM,
-  args: { case: Case; text: string; allowed: Record<string, number>; ledger: LedgerEntry[]; turn: number; t: number },
+  args: { case: Case; text: string; allowed: Record<string, number>; ledger: LedgerEntry[]; turn: number; t: number; studentText?: string },
 ): Promise<LedgerResult> {
-  const det = deterministicCheck(args.case, args.text, args.allowed, args.turn, args.t);
+  const det = deterministicCheck(args.case, args.text, args.allowed, args.turn, args.t, args.studentText);
   if (llm.kind === 'mock') return { stated: det.stated, newEntries: [], flags: det.flags, corrections: [], source: 'deterministic' };
   try {
     const { data, usage } = await llm.structured({

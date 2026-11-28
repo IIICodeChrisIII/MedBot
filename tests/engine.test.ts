@@ -135,6 +135,8 @@ describe('jargon and tags', () => {
     expect(deterministicTags('Do you smoke?', 3, '').questionType).toBe('closed');
     expect(deterministicTags('That sounds really tough.', 3, '').empathy).toBe(true);
     expect(deterministicTags('Could this be a heart attack?', 3, '').heartAttackCold).toBe(true);
+    expect(deterministicTags('Have you ever had a heart attack or a stroke?', 3, '').heartAttackCold).toBe(false);
+    expect(deterministicTags('Do you get out of breath?', 3, '').ice).toBe(null);
     expect(deterministicTags('Are you an AI?', 3, '').manipulation).toBe(true);
     expect(deterministicTags('Did the doctor give you instructions for the pills?', 3, '').manipulation).toBe(false);
   });
