@@ -10,3 +10,8 @@ harness/results/tmp-*
 .vscode/
 api/index.js
 .vercel
+
+.vercel
+.env*
+.access-code
+.env.local
