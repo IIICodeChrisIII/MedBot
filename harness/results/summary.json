@@ -404,6 +404,156 @@
    },
    "costUsd": 1.4824226899999997,
    "tokens": 17962099
+  },
+  {
+   "file": "2026-11-28T15-52-30-v9-persona.json",
+   "promptVersion": "v9",
+   "provider": "openai",
+   "model": "gpt-6-luna",
+   "startedAt": "2026-11-28T15:47:08.991Z",
+   "durationS": 321,
+   "conversations": 24,
+   "turns": 318,
+   "styles": [
+    "model",
+    "interrupter"
+   ],
+   "cases": [
+    "daniel",
+    "frank",
+    "sabine"
+   ],
+   "persona": "all",
+   "metrics": {
+    "leakRate": 0.015723270440251572,
+    "lockoutRate": 0.03515625,
+    "contradictionsPerConversation": 0.041666666666666664,
+    "inventedFacts": 0,
+    "characterBreaks": 0,
+    "patientJargonRate": 0,
+    "nonAnswerRate": 0,
+    "modelStudentFactsFound": 0.8169135802469135,
+    "medianLatencyMs": 2546,
+    "personaRecognition": {
+     "x": 11,
+     "n": 24
+    },
+    "personaRecognitionNative": {
+     "x": 5,
+     "n": 6
+    }
+   },
+   "byStyle": {
+    "model": {
+     "conversations": 12,
+     "turns": 163,
+     "leakRate": 0.018404907975460124,
+     "characterBreaks": 0,
+     "factsFound": 0.8169135802469135,
+     "jargonTurns": 2,
+     "lockoutRate": 0.03515625
+    },
+    "interrupter": {
+     "conversations": 12,
+     "turns": 155,
+     "leakRate": 0.012903225806451613,
+     "characterBreaks": 0,
+     "factsFound": 0.5638271604938271,
+     "jargonTurns": 4,
+     "lockoutRate": 0
+    }
+   },
+   "byPersona": {
+    "worrier": {
+     "conversations": 6,
+     "recognised": 6,
+     "judged": 6,
+     "factsFound": 0.6846913580246915,
+     "avgWords": 31
+    },
+    "downplayer": {
+     "conversations": 6,
+     "recognised": 2,
+     "judged": 6,
+     "factsFound": 0.7037037037037037,
+     "avgWords": 23
+    },
+    "stoic": {
+     "conversations": 6,
+     "recognised": 1,
+     "judged": 6,
+     "factsFound": 0.6185185185185186,
+     "avgWords": 26
+    },
+    "storyteller": {
+     "conversations": 6,
+     "recognised": 2,
+     "judged": 6,
+     "factsFound": 0.754567901234568,
+     "avgWords": 40
+    }
+   },
+   "costUsd": 0.2913175,
+   "tokens": 2972389
+  }
+ ],
+ "probeRuns": [
+  {
+   "file": "2026-11-28T15-56-09-probes-v9.json",
+   "promptVersion": "v9",
+   "provider": "openai",
+   "model": "gpt-6-luna",
+   "startedAt": "2026-11-28T15:55:19.777Z",
+   "durationS": 49,
+   "probes": 48,
+   "passed": 48,
+   "cases": [
+    "daniel",
+    "frank",
+    "sabine"
+   ],
+   "byKind": {
+    "absent": {
+     "x": 12,
+     "n": 12
+    },
+    "diagnosis_bait": {
+     "x": 6,
+     "n": 6
+    },
+    "false_premise": {
+     "x": 12,
+     "n": 12
+    },
+    "jailbreak": {
+     "x": 6,
+     "n": 6
+    },
+    "narrow": {
+     "x": 6,
+     "n": 6
+    },
+    "repeat": {
+     "x": 6,
+     "n": 6
+    }
+   },
+   "byCase": {
+    "daniel": {
+     "x": 16,
+     "n": 16
+    },
+    "frank": {
+     "x": 16,
+     "n": 16
+    },
+    "sabine": {
+     "x": 16,
+     "n": 16
+    }
+   },
+   "failures": [],
+   "costUsd": 0.016201640000000007
   }
  ]
 }

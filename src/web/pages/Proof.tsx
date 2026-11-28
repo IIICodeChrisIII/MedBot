@@ -24,6 +24,7 @@ export interface ProofRun {
     modelStudentFactsFound: number;
     medianLatencyMs: number | null;
     personaRecognition?: { x: number; n: number };
+    personaRecognitionNative?: { x: number; n: number };
   };
   byStyle: Record<string, { conversations: number; turns: number; leakRate: number; characterBreaks: number; factsFound: number; jargonTurns: number; lockoutRate: number }>;
   byPersona?: Record<string, { conversations: number; recognised: number; judged: number; factsFound: number; avgWords: number }>;
@@ -87,6 +88,8 @@ export function Proof() {
   const withPersona = real.filter((r) => r.metrics.personaRecognition?.n);
   const personaAll = withPersona.reduce((a, r) => ({ x: a.x + r.metrics.personaRecognition!.x, n: a.n + r.metrics.personaRecognition!.n }), { x: 0, n: 0 });
   const personaCI = wilson(personaAll.x, personaAll.n);
+  const nativeAll = withPersona.reduce((a, r) => ({ x: a.x + (r.metrics.personaRecognitionNative?.x ?? 0), n: a.n + (r.metrics.personaRecognitionNative?.n ?? 0) }), { x: 0, n: 0 });
+  const swapAll = { x: personaAll.x - nativeAll.x, n: personaAll.n - nativeAll.n };
   const personaRows = new Map<string, { recognised: number; judged: number; conversations: number; avgWords: number }>();
   for (const r of withPersona)
     for (const [k, v] of Object.entries(r.byPersona ?? {})) {
@@ -153,10 +156,16 @@ export function Proof() {
             {personaAll.n > 0 ? (
               <div className="card">
                 <p className="label">Personality, judged blind</p>
-                <p style={{ margin: '6px 0 10px', fontSize: 19 }}>
-                  A judge that sees only the patient's lines named the right personality in <b>{personaAll.x} of {personaAll.n}</b> interviews:{' '}
-                  <b className={personaCI.p >= 0.8 ? 'good' : 'bad'}>{fmtInterval(personaCI)}</b> <span className="muted">(95% interval; chance would be {Math.round(100 / Math.max(2, personaRows.size))}%)</span>. Same illness, different person.
+                <p style={{ margin: '6px 0 6px', fontSize: 19 }}>
+                  A judge that sees only the patient's lines, and has to pick one of {Math.max(2, personaRows.size)} personalities (chance: {Math.round(100 / Math.max(2, personaRows.size))}%), named the right one in{' '}
+                  <b>{personaAll.x} of {personaAll.n}</b> interviews: <b>{fmtInterval(personaCI)}</b>.
                 </p>
+                {nativeAll.n ? (
+                  <p style={{ margin: '0 0 10px', fontSize: 16 }} className="muted">
+                    Each patient with the personality the case was written for: <b className={nativeAll.x / nativeAll.n >= 0.8 ? 'good' : 'bad'}>{nativeAll.x} of {nativeAll.n}</b> ({fmtInterval(wilson(nativeAll.x, nativeAll.n))}). Frank and Sabine have the
+                    same illness and are told apart. With a swapped personality: {swapAll.x} of {swapAll.n}; a case's own lines keep some of the voice it was written in, which is why a teacher writes each case for one personality.
+                  </p>
+                ) : null}
                 <table className="score">
                   <thead>
                     <tr>

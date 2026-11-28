@@ -217,6 +217,11 @@ function metricsFor(rs: ConvResult[]) {
     modelStudentFactsFound: model.length ? model.reduce((a, r) => a + r.factsFound, 0) / model.length : 0,
     medianLatencyMs: lat.length ? lat[Math.floor((lat.length - 1) / 2)]! : null,
     personaRecognition: { x: judged.filter((r) => r.personaCorrect).length, n: judged.length },
+    // Native = the personality the case was written for; a swap keeps some of the case's own voice in its lines.
+    personaRecognitionNative: (() => {
+      const nat = judged.filter((r) => reg.cases.get(r.caseId)?.nativePersona === r.personaId);
+      return { x: nat.filter((r) => r.personaCorrect).length, n: nat.length };
+    })(),
   };
 }
 const metrics = metricsFor(results);

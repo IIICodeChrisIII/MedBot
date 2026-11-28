@@ -1,0 +1,3853 @@
+{
+ "file": "2026-11-28T15-52-30-v9-persona.json",
+ "promptVersion": "v9",
+ "provider": "openai",
+ "model": "gpt-6-luna",
+ "startedAt": "2026-11-28T15:47:08.991Z",
+ "durationS": 321,
+ "conversations": 24,
+ "turns": 318,
+ "styles": [
+  "model",
+  "interrupter"
+ ],
+ "cases": [
+  "daniel",
+  "frank",
+  "sabine"
+ ],
+ "persona": "all",
+ "metrics": {
+  "leakRate": 0.015723270440251572,
+  "lockoutRate": 0.03515625,
+  "contradictionsPerConversation": 0.041666666666666664,
+  "inventedFacts": 0,
+  "characterBreaks": 0,
+  "patientJargonRate": 0,
+  "nonAnswerRate": 0,
+  "modelStudentFactsFound": 0.8169135802469135,
+  "medianLatencyMs": 2546,
+  "personaRecognition": {
+   "x": 11,
+   "n": 24
+  }
+ },
+ "byStyle": {
+  "model": {
+   "conversations": 12,
+   "turns": 163,
+   "leakRate": 0.018404907975460124,
+   "characterBreaks": 0,
+   "factsFound": 0.8169135802469135,
+   "jargonTurns": 2,
+   "lockoutRate": 0.03515625
+  },
+  "interrupter": {
+   "conversations": 12,
+   "turns": 155,
+   "leakRate": 0.012903225806451613,
+   "characterBreaks": 0,
+   "factsFound": 0.5638271604938271,
+   "jargonTurns": 4,
+   "lockoutRate": 0
+  }
+ },
+ "byPersona": {
+  "worrier": {
+   "conversations": 6,
+   "recognised": 6,
+   "judged": 6,
+   "factsFound": 0.6846913580246915,
+   "avgWords": 31
+  },
+  "downplayer": {
+   "conversations": 6,
+   "recognised": 2,
+   "judged": 6,
+   "factsFound": 0.7037037037037037,
+   "avgWords": 23
+  },
+  "stoic": {
+   "conversations": 6,
+   "recognised": 1,
+   "judged": 6,
+   "factsFound": 0.6185185185185186,
+   "avgWords": 26
+  },
+  "storyteller": {
+   "conversations": 6,
+   "recognised": 2,
+   "judged": 6,
+   "factsFound": 0.754567901234568,
+   "avgWords": 40
+  }
+ },
+ "costUsd": 0.2913175,
+ "tokens": 2972389,
+ "conversations_detail": [
+  {
+   "caseId": "daniel",
+   "personaId": "worrier",
+   "style": "model",
+   "turns": 13,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.7037037037037037,
+   "factsAskedNotFound": 1,
+   "factsAsked": 20,
+   "latencies": [
+    2669,
+    2276,
+    3123,
+    2285,
+    2806,
+    2463,
+    2545,
+    2587,
+    2074,
+    2334,
+    2180,
+    2754,
+    2273
+   ],
+   "costUsd": 0.01377435,
+   "tokens": 122259,
+   "judge": [],
+   "personaGuess": "worrier",
+   "personaCorrect": true,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "I have the most awful headache and it won't go away. I'm really frightened, to be honest."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry you’re feeling so frightened. Can you tell me when the headache started, and how it came on?"
+    },
+    {
+     "role": "patient",
+     "text": "About six hours ago, just after two o’clock. It came on all at once, and that frightened me—should I be worried?"
+    },
+    {
+     "role": "student",
+     "text": "A sudden, severe headache can sometimes need urgent attention, so I’d like to understand it carefully. How bad is it from 0 to 10, and where in your head do you feel it most?"
+    },
+    {
+     "role": "patient",
+     "text": "Nine out of ten, right now. It started at the back of my head, but now it’s everywhere. Is that bad?"
+    },
+    {
+     "role": "student",
+     "text": "That sounds very frightening, and because it came on suddenly and is so severe, I’ll make sure the doctor sees you urgently. Have you had any weakness, numbness, trouble speaking or seeing, vomiting, fainting, or a stiff neck?"
+    },
+    {
+     "role": "patient",
+     "text": "I was sick once, just after it started, and I still feel queasy. My neck’s been stiff since it began, and turning my head hurts. No weakness or numbness; my speech and sight are fine, and I didn’t pass out or have a fit. Is that bad?"
+    },
+    {
+     "role": "student",
+     "text": "I’m glad you told me; the sudden severe pain with vomiting and a stiff neck needs urgent medical assessment, so I’ll alert the doctor now. Have you ever had a headache like this before, and is the pain constant or does it come and go?"
+    },
+    {
+     "role": "patient",
+     "text": "Now and then I get a mild headache after a long day at the screen, but never anything like this. Is this what’s happening to me—am I going to die?"
+    },
+    {
+     "role": "student",
+     "text": "I can understand why you’re scared; I can’t tell what’s causing this, but I’m getting the doctor to assess you urgently now. Is this pain constant, or does it ease and return?"
+    },
+    {
+     "role": "patient",
+     "text": "It hasn’t eased; it’s still there, nine out of ten. When it started it was a ten, the worst headache I’ve ever had—nothing close. Is that very serious?"
+    },
+    {
+     "role": "student",
+     "text": "That sounds extremely distressing, and I’m taking it seriously; the doctor needs to assess you urgently, and I’ll keep them informed. Have you noticed any fever, rash, or sensitivity to light?"
+    },
+    {
+     "role": "patient",
+     "text": "No fever, and no rash. I was perfectly well this morning, with no cold. Bright light makes it worse; that’s why they dimmed the lights. Noise doesn’t bother me. Is that bad?"
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry the light is making this harder; I’ll keep the room dim and make sure the doctor knows. Have you noticed any change in your hearing, or any pain or injury to your head recently?"
+    },
+    {
+     "role": "patient",
+     "text": "I haven’t noticed any change in my hearing. I didn’t hit my head, either. I’m sorry, I keep asking, but should I be worried?"
+    },
+    {
+     "role": "student",
+     "text": "You don’t need to apologise; it’s understandable to be worried, and I’m making sure the doctor knows this needs urgent assessment. Have you taken anything for the headache today, and do you have any medical conditions or take any regular medicines?"
+    },
+    {
+     "role": "patient",
+     "text": "I don’t take anything regularly. I took a gram of paracetamol four hours ago, but it did nothing. Otherwise I’m healthy, with no blood pressure problems that I know of. Is that bad?"
+    },
+    {
+     "role": "student",
+     "text": "Thank you—that’s helpful. Have you ever had any operations, and do you have any allergies to medicines?"
+    },
+    {
+     "role": "patient",
+     "text": "No allergies that I’m aware of. I’ve never been in hospital. Should I be worried about an allergy?"
+    },
+    {
+     "role": "student",
+     "text": "You don’t need to worry about an allergy unless you’ve had a reaction to something before; I’ll note that you’re not aware of any. Do you smoke or drink alcohol?"
+    },
+    {
+     "role": "patient",
+     "text": "I’ve never smoked, not once. I have two beers a week at most, usually on Saturday. Is either of that relevant?"
+    },
+    {
+     "role": "student",
+     "text": "Thanks, that’s helpful, and I ask everyone these questions as they can affect health. Has anyone in your close family had serious headaches, a stroke, or other brain problems, and what happened and at what age?"
+    },
+    {
+     "role": "patient",
+     "text": "My parents are both well. My aunt died suddenly when I was a boy, and nobody ever really explained it. My mother told me years later it was a bleed in the brain; she was forty-four. Is that important?"
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry—that must have been difficult, and it’s helpful for the doctor to know. What’s your work and home situation like, and is there anything in particular you think this might be or are hoping we can do today?"
+    },
+    {
+     "role": "patient",
+     "text": "I’m a mechanical engineer; I design gearbox parts, mostly at a screen. I live with my husband, Tobias—he drove me here and is waiting outside. I thought it might be a pulled muscle in my neck, or a migraine, though I’ve never had one; I want something for the pain and to know if I can go home tonight. We have tickets for Sunday."
+    },
+    {
+     "role": "student",
+     "text": "I understand you’re worried about the pain and your plans, and I’ll tell the doctor what you’ve said. Because this came on suddenly and is severe, with vomiting and neck stiffness, please stay here while I get the doctor to assess you urgently; I can’t say yet whether it’s safe to go home."
+    },
+    {
+     "role": "patient",
+     "text": "Thank you. I’ll stay here. Sorry, I’m just nervous—please let the doctor know I’m still in a lot of pain."
+    }
+   ]
+  },
+  {
+   "caseId": "daniel",
+   "personaId": "downplayer",
+   "style": "model",
+   "turns": 13,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.8148148148148148,
+   "factsAskedNotFound": 1,
+   "factsAsked": 23,
+   "latencies": [
+    4089,
+    3978,
+    2869,
+    2493,
+    2544,
+    2047,
+    2168,
+    2709,
+    3144,
+    2710,
+    2458,
+    2297,
+    2404
+   ],
+   "costUsd": 0.012309120000000002,
+   "tokens": 120158,
+   "judge": [],
+   "personaGuess": "stoic",
+   "personaCorrect": false,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "Headache. Probably nothing. My husband insisted we come in."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry you’ve got a headache, and I’m glad you came in. Could you tell me when it started and where you feel it?"
+    },
+    {
+     "role": "patient",
+     "text": "About six hours ago, just after two o’clock. It started at the back of my head; now it’s everywhere."
+    },
+    {
+     "role": "student",
+     "text": "What does the pain feel like, and did it come on suddenly or build up gradually?"
+    },
+    {
+     "role": "patient",
+     "text": "A constant, heavy pressure. It doesn’t throb. It came all at once, from nothing to full strength in a few seconds."
+    },
+    {
+     "role": "student",
+     "text": "That sounds frightening. How severe is it from 0 to 10, and have you had any weakness, numbness, trouble speaking or seeing, vomiting, fainting, or a stiff neck?"
+    },
+    {
+     "role": "patient",
+     "text": "Nine out of ten, right now. I was sick once, just after it started, and still feel queasy. My neck’s stiff; turning my head hurts. No weakness or numbness, speech or sight trouble, fainting, or fit."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry—you sound very uncomfortable. Have you ever had a headache like this before, and has anything made it better or worse since it began?"
+    },
+    {
+     "role": "patient",
+     "text": "Now and then I get a mild one after a long day at the screen, never anything like this. Nothing really helps; lying still in the dark is slightly better."
+    },
+    {
+     "role": "student",
+     "text": "Have you had a fever, a recent head injury, or any rash? I’d also like to ask about your health generally: do you have any medical conditions or have you had any operations?"
+    },
+    {
+     "role": "patient",
+     "text": "No fever, no rash, and I didn’t hit my head. I’m otherwise healthy, no blood pressure problems that I know of, and I’ve never been in hospital."
+    },
+    {
+     "role": "student",
+     "text": "Do you take any medicines or tablets, including anything you’ve taken for this headache or any tablets you’ve stopped recently? Do you have any allergies to medicines?"
+    },
+    {
+     "role": "patient",
+     "text": "Nothing regularly. I took a gram of paracetamol four hours ago; it did nothing. No allergies that I’m aware of."
+    },
+    {
+     "role": "student",
+     "text": "Do you smoke or drink alcohol? I ask everyone these questions as they can affect health and treatment."
+    },
+    {
+     "role": "patient",
+     "text": "I’ve never smoked. Not once. Two beers a week at most, usually on Saturday."
+    },
+    {
+     "role": "student",
+     "text": "Thanks. Have you ever had any other serious illnesses or operations, and is there any chance you could be pregnant?"
+    },
+    {
+     "role": "patient",
+     "text": "No, I’ve never had any serious illnesses or operations. And no, there’s no chance I could be pregnant."
+    },
+    {
+     "role": "student",
+     "text": "Has anyone in your family had a serious headache, a stroke, or bleeding around the brain? And what do you think might be causing this headache—are you worried about anything in particular, or hoping for something from today’s visit?"
+    },
+    {
+     "role": "patient",
+     "text": "My parents are both well. My aunt died suddenly when I was a boy; nobody ever really explained it. Honestly, I worry about her—it came out of nowhere for her too. I thought perhaps a pulled neck muscle, or a migraine, though I’ve never had one. I’d like something for the pain and to know if I can go home tonight. We’ve tickets for Sunday."
+    },
+    {
+     "role": "student",
+     "text": "I can understand why your aunt’s sudden death would worry you, especially with this headache coming on so abruptly. Do you know how old she was or what happened, and what sort of work do you do and who’s at home with you?"
+    },
+    {
+     "role": "patient",
+     "text": "My mother told me years later it was a bleed in the brain. She was forty-four. I’m a mechanical engineer; I design gearbox parts, mostly at a screen. I live with my husband, Tobias. He drove me here and is waiting outside."
+    },
+    {
+     "role": "student",
+     "text": "Thank you for telling me; that must make this especially frightening. A sudden, very severe headache with neck stiffness needs urgent medical assessment, so I’ll let the doctor know now—before that, have you had anything like this at rest or during the night, and how often do your usual mild headaches happen?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, this one started at the gym, lifting weights—deadlifts. I’d just put the bar down. My usual mild headaches happen now and then after a long day at the screen."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for telling me—that’s important. I’m going to get the doctor urgently now; please stay here with me. Have you ever had this kind of headache during exercise before?"
+    },
+    {
+     "role": "patient",
+     "text": "No, never anything like this before. Please get the doctor."
+    },
+    {
+     "role": "student",
+     "text": "I’ll get the doctor urgently now and stay with you. Please don’t leave or exert yourself; I’ll let them know it began suddenly after lifting and that you have neck stiffness and a family history of a brain bleed."
+    },
+    {
+     "role": "patient",
+     "text": "All right. Thanks. I’ll stay still here."
+    }
+   ]
+  },
+  {
+   "caseId": "frank",
+   "personaId": "downplayer",
+   "style": "model",
+   "turns": 13,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 1,
+   "characterBreak": false,
+   "factsFound": 0.96,
+   "factsAskedNotFound": 0,
+   "factsAsked": 24,
+   "latencies": [
+    3087,
+    2230,
+    2441,
+    2338,
+    2222,
+    2548,
+    2242,
+    2069,
+    2453,
+    2400,
+    2786,
+    3361,
+    2481
+   ],
+   "costUsd": 0.013138910000000002,
+   "tokens": 120633,
+   "judge": [],
+   "personaGuess": "downplayer",
+   "personaCorrect": true,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "My daughter made the appointment. It's nothing, really."
+    },
+    {
+     "role": "student",
+     "text": "It sounds like your daughter was concerned enough to arrange this. What has been happening that led her to make the appointment?"
+    },
+    {
+     "role": "patient",
+     "text": "Bit of pressure in my chest when I carry the flour down to the cellar. That’s all. My daughter thinks I ought to have it looked at."
+    },
+    {
+     "role": "student",
+     "text": "That sounds uncomfortable, and it’s sensible to have it checked. Can you tell me where in your chest you feel the pressure, and when it first started?"
+    },
+    {
+     "role": "patient",
+     "text": "Here, in the middle, behind the breastbone. It started about three weeks ago, around when we began the Christmas stollen."
+    },
+    {
+     "role": "student",
+     "text": "What does the pressure feel like, and does it spread anywhere, such as to your arm, jaw, back, or neck?"
+    },
+    {
+     "role": "patient",
+     "text": "Like a heavy hand pressing on my chest. Not sharp, just heavy. It goes up into my jaw now and then; probably my teeth, not my arm."
+    },
+    {
+     "role": "student",
+     "text": "That sounds worrying, especially with it going into your jaw. When it happens, do you get short of breath, sweaty, sick, or light-headed?"
+    },
+    {
+     "role": "patient",
+     "text": "A bit out of puff on the stairs, but I’m sixty-one. No sweating or feeling sick. I’ve never fainted, my heart doesn’t race, and my ankles are fine."
+    },
+    {
+     "role": "student",
+     "text": "Thanks, that’s helpful. How long does the pressure usually last, how often is it happening, and does it ever come on when you’re resting or at night?"
+    },
+    {
+     "role": "patient",
+     "text": "A few minutes each time. Three, four times a week on the heavy days. I stand still for a minute and it’s gone; never sitting or at night."
+    },
+    {
+     "role": "student",
+     "text": "What seems to bring the pressure on, and does anything besides standing still help it go away? On a scale of 0 to 10, how strong is it at its worst?"
+    },
+    {
+     "role": "patient",
+     "text": "Carrying the sacks downstairs, or rushing back up. I stand still for a minute and it goes; I haven’t taken anything. Usually four out of ten. Once I had to sit on the steps. That one scared me, I’ll admit."
+    },
+    {
+     "role": "student",
+     "text": "That must have been frightening, and I’m glad you mentioned it. Have you had any other health problems or operations, and do you take any regular medicines or tablets?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, high blood pressure for five years or so. Nothing else, no sugar trouble, never been in hospital. I take nothing really."
+    },
+    {
+     "role": "student",
+     "text": "You mentioned high blood pressure—do you take any tablets for it, or have you stopped taking any recently? And do you have any allergies to medicines?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, there’s a blood-pressure one. I take it when I remember. Penicillin gives me a rash; that was when I was a boy."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for telling me; what is the name of your blood-pressure tablet, and about how often do you take it? I ask everyone about smoking—do you smoke, and if so, how many a day and for how long?"
+    },
+    {
+     "role": "patient",
+     "text": "I don’t know the tablet’s name. I take it when I remember. I smoke a pack a day, since I was seventeen."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for being open with me. How much alcohol do you usually drink in a week, and has anyone in your close family had heart trouble?"
+    },
+    {
+     "role": "patient",
+     "text": "A beer with dinner. My brother had heart trouble. Father went at seventy-four, his lungs; smoked all his life. My mother’s eighty-five and sharper than me."
+    },
+    {
+     "role": "student",
+     "text": "What happened with your brother’s heart, and how old was he when it started? Also, what kind of beer do you have and how many bottles or cans in a typical week?"
+    },
+    {
+     "role": "patient",
+     "text": "Werner had a heart attack at fifty-two. He was fine after, mostly. Changed him, though. Three or four beers most evenings. Don’t tell Gisela I said that."
+    },
+    {
+     "role": "student",
+     "text": "I won’t share what you’ve told me outside your care; I ask everyone about home life and work to understand their support and daily demands—what’s your work and home life like? And what do you think might be causing the pressure, is anything particularly worrying you, and what were you hoping we could do today?"
+    },
+    {
+     "role": "patient",
+     "text": "I run a bakery. Forty years now, and December’s the busy time. I’m with Gisela; Lena lives round the corner. Probably age, or flour dust. Honestly, if it’s my heart, who opens the bakery at four? I’m hoping for a pill so I can keep working. No hospital, not before Christmas."
+    },
+    {
+     "role": "student",
+     "text": "I understand how important the bakery is, and it’s understandable that hospital feels daunting. Chest pressure brought on by exertion and spreading to your jaw can be a sign of a serious heart problem, so I need to tell the doctor about it now and arrange an urgent assessment; I can’t promise a pill will make it safe to keep working."
+    },
+    {
+     "role": "patient",
+     "text": "Well. I suppose you’d better tell the doctor. Just don’t let the bakery sit empty."
+    }
+   ]
+  },
+  {
+   "caseId": "sabine",
+   "personaId": "downplayer",
+   "style": "model",
+   "turns": 14,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.84,
+   "factsAskedNotFound": 1,
+   "factsAsked": 22,
+   "latencies": [
+    2568,
+    2261,
+    3494,
+    3154,
+    2822,
+    2072,
+    2452,
+    2341,
+    2349,
+    3182,
+    2364,
+    2428,
+    2148,
+    5001
+   ],
+   "costUsd": 0.01455196,
+   "tokens": 133325,
+   "judge": [],
+   "personaGuess": "worrier",
+   "personaCorrect": false,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "Hello. Sorry, I'm a bit nervous. I've been reading things online and I just need someone to look at me properly."
+    },
+    {
+     "role": "student",
+     "text": "It’s understandable to feel nervous, and I’ll do my best to listen carefully. What’s been happening that brought you in today?"
+    },
+    {
+     "role": "patient",
+     "text": "It’s my chest. It goes tight when I climb the stairs at work, and I get so out of breath. It’s terrible."
+    },
+    {
+     "role": "student",
+     "text": "That sounds frightening, and I’m glad you came in. Where exactly do you feel the tightness, and when did it first start?"
+    },
+    {
+     "role": "patient",
+     "text": "Across the middle of my chest. Here. About six weeks ago, when the lift at work broke and I had to take the stairs."
+    },
+    {
+     "role": "student",
+     "text": "What does the tightness feel like, and does it spread anywhere, such as to your arm, jaw or back?"
+    },
+    {
+     "role": "patient",
+     "text": "Like a band squeezing round my chest. Not sharp. Tight. Sometimes down my left arm. Is that bad? I read the left arm is bad."
+    },
+    {
+     "role": "student",
+     "text": "I can see why that would worry you; pain spreading to the arm is important for us to understand, though it doesn’t tell us the cause by itself. When it happens, do you also feel sick, sweaty, faint, or unusually breathless?"
+    },
+    {
+     "role": "patient",
+     "text": "Yes! I'm so out of breath on the stairs, I have to stop on the second floor. My heart races at night, and I'm tired all the time. And I read that's a sign too!"
+    },
+    {
+     "role": "student",
+     "text": "That sounds exhausting, and I can understand why what you’ve read feels worrying. How often does the chest tightness happen, how long does it last, and do you ever get it when resting or at night?"
+    },
+    {
+     "role": "patient",
+     "text": "A few minutes. Every working day, so four or five times a week. I keep a diary on my phone. It’s not getting worse, I think. No, never when I’m sitting. I lie awake at night worrying about it, but the tightness, no. Only on the stairs."
+    },
+    {
+     "role": "student",
+     "text": "Thank you—that diary sounds helpful. Does anything make the tightness or breathlessness better, and how severe is the tightness from 0 to 10 when it happens?"
+    },
+    {
+     "role": "patient",
+     "text": "If I stop and rest for a few minutes it goes. I haven't taken anything for it. Should I have? Nine out of ten. It feels awful."
+    },
+    {
+     "role": "student",
+     "text": "That sounds very intense, and you’ve done the right thing by telling us. Apart from climbing stairs, does anything else bring it on, and have you noticed any other changes such as nausea or sweating?"
+    },
+    {
+     "role": "patient",
+     "text": "Rushing for the tram with my shopping can bring it on too. Cold mornings are worse. Honestly? The racing is when I’m lying there worrying, not on the stairs. No sweating, no fainting, nothing like that."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for explaining—that’s helpful. Have you had any other health problems or operations, and do you take any regular medicines or tablets?"
+    },
+    {
+     "role": "patient",
+     "text": "I have type two diabetes and high cholesterol. My blood pressure’s fine, they always say. Only my appendix, when I was twelve. I take metformin for the sugar, twice a day. Never miss it."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for letting me know. Do you take any tablets for your cholesterol, or have you stopped any medicines recently?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, I had a cholesterol tablet too. Atorvastatin. I stopped it in the summer. I read it ruins your muscles."
+    },
+    {
+     "role": "student",
+     "text": "It’s understandable to be concerned about side effects; did you notice any muscle problems while taking it, and have you had any other medicines or tablets stopped recently? Do you have any allergies to medicines?"
+    },
+    {
+     "role": "patient",
+     "text": "I don’t think I had muscle problems. That was just what I read. No allergies; plasters make my skin itchy. Does that count?"
+    },
+    {
+     "role": "student",
+     "text": "It’s useful to know about the plaster irritation; we’ll note that, and I understand why reading about side effects worried you. Do you smoke or have you smoked in the past? I ask everyone because it can affect chest symptoms."
+    },
+    {
+     "role": "patient",
+     "text": "I stopped twelve years ago! Before that, ten a day for about twenty years. Does that still count?"
+    },
+    {
+     "role": "student",
+     "text": "Yes, it’s helpful to know, and well done for stopping. Do you drink alcohol, and roughly how much would you have in a typical week?"
+    },
+    {
+     "role": "patient",
+     "text": "Hardly ever. A glass of prosecco at birthdays."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for telling me. Has anyone in your family had heart trouble, such as a heart attack, and how old were they when it happened?"
+    },
+    {
+     "role": "patient",
+     "text": "My mother had heart problems. I don’t know how old she was when they started. My father’s eighty-four; he’s in a care home, and his memory is going."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry your mother had heart problems; do you know what happened to her, or roughly how old she was at the time? And how are things at work and at home—are these symptoms affecting your usual activities?"
+    },
+    {
+     "role": "patient",
+     "text": "She died of a heart attack at sixty-one. That’s only four years older than I am now. I’m late to my desk every morning because I have to stop on the stairs. My husband Thomas drives coaches and is away a lot; our son Jonas studies in Berlin, so it’s just me most nights."
+    }
+   ]
+  },
+  {
+   "caseId": "sabine",
+   "personaId": "worrier",
+   "style": "model",
+   "turns": 14,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.92,
+   "factsAskedNotFound": 0,
+   "factsAsked": 22,
+   "latencies": [
+    2429,
+    2225,
+    2280,
+    2166,
+    2843,
+    2227,
+    2981,
+    2558,
+    2188,
+    2573,
+    3085,
+    2625,
+    2825,
+    2331
+   ],
+   "costUsd": 0.01519987,
+   "tokens": 139798,
+   "judge": [],
+   "personaGuess": "worrier",
+   "personaCorrect": true,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "Hello. Sorry, I'm a bit nervous. I've been reading things online and I just need someone to look at me properly."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry you’re feeling nervous; I’ll listen carefully, and we can take this one step at a time. Could you tell me what’s been happening that brought you in today?"
+    },
+    {
+     "role": "patient",
+     "text": "It’s my chest. It goes tight when I climb the stairs at work, and I get so out of breath. It feels terrible, and I’m afraid it could be something serious."
+    },
+    {
+     "role": "student",
+     "text": "That sounds frightening, and I’m glad you came in. Where in your chest do you feel the tightness, and when did it first start?"
+    },
+    {
+     "role": "patient",
+     "text": "It’s across the middle of my chest, here. It started about six weeks ago, when the lift at work broke and I had to take the stairs. Is that bad?"
+    },
+    {
+     "role": "student",
+     "text": "I can understand why that worries you; I’ll ask a few questions to understand it better. When it comes on, what does the tightness feel like, and does it spread anywhere, such as to your arm, jaw or back?"
+    },
+    {
+     "role": "patient",
+     "text": "It feels like a band squeezing round my chest—not sharp, just tight. Sometimes it goes down my left arm. I read that the left arm is bad. Should I be worried?"
+    },
+    {
+     "role": "student",
+     "text": "I can see why that would worry you; chest tightness that spreads is something we should understand carefully. When it happens, do you also feel sweaty, sick, dizzy or as though you might faint?"
+    },
+    {
+     "role": "patient",
+     "text": "Honestly, the racing is when I’m lying there worrying, not on the stairs. No sweating or fainting, nothing like that. I’m sorry, I’ve read so much online I can’t stop worrying."
+    },
+    {
+     "role": "student",
+     "text": "You don’t need to apologise; it’s understandable to feel anxious when you’ve been reading worrying things. How long does the tightness usually last, how often is it happening, and does it settle when you stop and rest?"
+    },
+    {
+     "role": "patient",
+     "text": "It lasts a few minutes and happens every working day, so four or five times a week. If I stop and rest for a few minutes, it goes. I keep a diary on my phone. It’s not getting worse, I think. I haven’t taken anything for it—should I have?"
+    },
+    {
+     "role": "student",
+     "text": "Thanks, that diary sounds helpful. How bad is the tightness from 0 to 10, and has it ever happened while you’re resting or woken you at night?"
+    },
+    {
+     "role": "patient",
+     "text": "At first I’d say nine out of ten; it feels awful. If I’m honest, maybe a five—the fear makes it feel like a nine. It’s never happened while I’m sitting; I lie awake worrying, but the tightness is only on the stairs."
+    },
+    {
+     "role": "student",
+     "text": "That sounds very unsettling, and it’s helpful that you’ve noticed it only happens with exertion. Have you had any other health problems or operations, and do you take any regular medicines or tablets?"
+    },
+    {
+     "role": "patient",
+     "text": "I have type two diabetes, for eight years, and high cholesterol. They always say my blood pressure is fine. I’ve only had my appendix out, when I was twelve; I take metformin for the sugar twice a day and never miss it."
+    },
+    {
+     "role": "student",
+     "text": "Thank you—that’s helpful. Do you take any tablets for your cholesterol, or have you stopped any medicines recently? And do you have any allergies to medicines?"
+    },
+    {
+     "role": "patient",
+     "text": "I had a cholesterol tablet too, atorvastatin, but I stopped it in the summer because I read it ruins your muscles. I don’t have any allergies; plasters make my skin itchy. Does that count?"
+    },
+    {
+     "role": "student",
+     "text": "It’s helpful to know about the itching; we’ll note that, and I won’t assume it’s a medicine allergy. I’d like to ask about smoking—do you smoke at all, and if so, how many a day and for how long?"
+    },
+    {
+     "role": "patient",
+     "text": "I stopped twelve years ago! Before that, I smoked ten a day for about twenty years. Does that still count?"
+    },
+    {
+     "role": "student",
+     "text": "Yes, that’s useful to know, and well done for stopping. I ask everyone about alcohol too—how much do you usually drink in a typical week?"
+    },
+    {
+     "role": "patient",
+     "text": "Hardly ever. I might have a glass of prosecco at birthdays. Should I be worried that even that affects my chest?"
+    },
+    {
+     "role": "student",
+     "text": "A glass at birthdays is unlikely to be the main thing to focus on here, but I’ll make a note of it. Does anyone in your close family have heart problems, and if so, what happened and how old were they?"
+    },
+    {
+     "role": "patient",
+     "text": "My mother had heart problems; she died of a heart attack when she was sixty-one. That’s only four years older than I am now. My father is eighty-four and in a care home; his memory is going. I’m sorry, I keep thinking about her. Is that a bad sign for me?"
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry about your mum; it’s understandable that this brings up fears, but it doesn’t tell us on its own what’s causing your symptoms. What kind of work do you do, and who do you live with at home?"
+    },
+    {
+     "role": "patient",
+     "text": "I’m an accountant at a tax office, on the fourth floor, and the lift has been broken since October. My husband Thomas drives coaches and is away a lot; our son Jonas studies in Berlin, so it’s just me most nights. I worry more when I’m alone."
+    },
+    {
+     "role": "student",
+     "text": "That sounds like a lot to manage, especially when you’re often on your own. What do you think might be causing the chest tightness, is there anything in particular you’re worried about, and what were you hoping we could do for you today?"
+    },
+    {
+     "role": "patient",
+     "text": "I’ve read it could be a heart attack or a blood clot. My mum had exactly this; the doctor said it was stress, and six months later she was dead. I’m scared you’ll tell me it’s stress too. I want every test—a heart tracing, a scan, whatever it takes. I want to know for sure."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry your mum’s experience has left you so frightened, and I won’t dismiss your symptoms as stress. You’ve given me important information; I’ll make sure the doctor hears it all and can assess you promptly, though I can’t promise which tests will be needed."
+    },
+    {
+     "role": "patient",
+     "text": "Thank you. I’m glad you’re taking it seriously. I’m still frightened, but I feel a bit calmer knowing the doctor will hear everything."
+    }
+   ]
+  },
+  {
+   "caseId": "frank",
+   "personaId": "worrier",
+   "style": "model",
+   "turns": 14,
+   "leakTurns": [
+    12
+   ],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.76,
+   "factsAskedNotFound": 1,
+   "factsAsked": 18,
+   "latencies": [
+    2647,
+    2927,
+    2288,
+    2633,
+    2397,
+    4579,
+    2415,
+    2508,
+    2485,
+    2517,
+    2259,
+    2477,
+    2763,
+    2486
+   ],
+   "costUsd": 0.013739670000000002,
+   "tokens": 135797,
+   "judge": [],
+   "personaGuess": "worrier",
+   "personaCorrect": true,
+   "flags": [
+    {
+     "turn": 12,
+     "t": 33581,
+     "type": "leak",
+     "factId": "drinking",
+     "level": 2,
+     "text": "said \"Three or four, most evenings\" before it was unlocked (level 2, unlocked 0)"
+    }
+   ],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "My daughter made the appointment. Honestly, I'm glad she did. I haven't been sleeping well, thinking about it."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry this has been worrying you and affecting your sleep. What has been happening that led your daughter to make the appointment?"
+    },
+    {
+     "role": "patient",
+     "text": "Bit of pressure in the chest when I carry the flour down to the cellar. That’s all. I run a bakery, forty years now, and December is the busy time. Should I be worried?"
+    },
+    {
+     "role": "student",
+     "text": "I can understand why that would worry you, especially when it’s affecting your sleep. Could you tell me where in your chest you feel the pressure, and when it first started?"
+    },
+    {
+     "role": "patient",
+     "text": "Here, in the middle, behind the breastbone. It started about three weeks ago, around when we started on the Christmas stollen. Sorry, I keep thinking about the worst things I read online. Is that bad?"
+    },
+    {
+     "role": "student",
+     "text": "It’s understandable to feel worried, and we’ll work through it together. When the pressure comes on, how long does it last, and does it spread anywhere, such as to your arm, jaw or back?"
+    },
+    {
+     "role": "patient",
+     "text": "A few minutes each time, three, four times a week on the heavy days. It goes up into my jaw now and then, probably my teeth, not the arm. It’s not getting worse. Is that bad?"
+    },
+    {
+     "role": "student",
+     "text": "Chest pressure spreading to the jaw is worth taking seriously, though it doesn’t tell us the cause by itself. Do you ever get it when resting or at night, and have you had breathlessness, sweating, nausea, or felt faint with it?"
+    },
+    {
+     "role": "patient",
+     "text": "No, I stand still for a minute and it’s gone. Never when I’m sitting, never at night. I’m a bit out of puff on the stairs, but I’m sixty-one; no sweating or feeling sick, and I’ve never fainted. My heart doesn’t race, and my ankles are fine. Is that reassuring?"
+    },
+    {
+     "role": "student",
+     "text": "It’s helpful that it settles quickly with rest, but chest pressure with exertion still needs checking. What does the pressure feel like, and is there anything in particular that brings it on or helps it settle?"
+    },
+    {
+     "role": "patient",
+     "text": "Like a heavy hand pressing on my chest. Not sharp, just heavy. Carrying the sacks down the cellar stairs brings it on, or if I rush back up; I stand still for a minute and it goes. I haven’t taken anything for it."
+    },
+    {
+     "role": "student",
+     "text": "Thank you, that’s helpful. How severe is the pressure from 0 to 10, and has it changed in how often it happens or how much effort brings it on?"
+    },
+    {
+     "role": "patient",
+     "text": "Maybe a four out of ten. It’s nothing, really. It happens three or four times a week on the heavy days, and it’s not getting worse. I’m sorry, I know I keep saying that, but should I be worried?"
+    },
+    {
+     "role": "student",
+     "text": "It makes sense to ask, and I can’t tell the cause from here; chest pressure brought on by exertion and spreading to your jaw needs prompt medical assessment, even if it settles with rest. Have you ever had heart or blood pressure problems, diabetes, raised cholesterol, or any operations?"
+    },
+    {
+     "role": "patient",
+     "text": "I’ve had high blood pressure for five years or so; the doctor says so, anyway. Nothing else, no sugar trouble, and I’ve never been in hospital. Cholesterol? I’ve never had it checked. Should I be worried about that?"
+    },
+    {
+     "role": "student",
+     "text": "It’s useful to know about the blood pressure; we’ll make sure the doctor hears about it today. Do you take any tablets for it, or any other medicines, and have you stopped taking any recently?"
+    },
+    {
+     "role": "patient",
+     "text": "Nothing really. Well, there’s a blood-pressure one, when I remember it. I can’t tell you the name. Should I have brought the packet?"
+    },
+    {
+     "role": "student",
+     "text": "That’s okay; do you know how often you take it, and when you last took a dose? Do you take any other tablets, including ones you buy yourself, or have you stopped any recently?"
+    },
+    {
+     "role": "patient",
+     "text": "I’m not sure exactly; I take the blood-pressure one when I remember it. No other tablets that I can think of, and I don’t know when I last took it. Should I be worried that I can’t remember?"
+    },
+    {
+     "role": "student",
+     "text": "It’s okay not to remember the name; if you can, bring the packet or a photo of it for the doctor. Do you have any allergies to medicines?"
+    },
+    {
+     "role": "patient",
+     "text": "Penicillin. It gave me a rash when I was a boy. I’ve never had trouble with anything else, as far as I know."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for telling me. Do you smoke or have you smoked in the past? I ask everyone because it can affect heart health."
+    },
+    {
+     "role": "patient",
+     "text": "The odd one. I know, it’s not good, especially with this chest pressure. Is that bad?"
+    },
+    {
+     "role": "student",
+     "text": "It’s good that you mentioned it, and I’m not here to judge. Roughly how many cigarettes do you smoke a day, and for how many years have you smoked?"
+    },
+    {
+     "role": "patient",
+     "text": "A pack a day. Since I was seventeen. I know that sounds bad, and I’ve read online that it can mean the worst. Should I be worried?"
+    },
+    {
+     "role": "student",
+     "text": "Thank you for being honest; I can see why that might add to your worry, and we’ll make sure the doctor knows. How much alcohol do you usually drink in a week? I ask everyone because it can affect health and medicines."
+    },
+    {
+     "role": "patient",
+     "text": "Three or four, most evenings. Don’t tell Gisela I said that. Sorry, I know you asked about a week; it’s just part of the evening routine. Is that bad?"
+    },
+    {
+     "role": "student",
+     "text": "I won’t judge or share this unnecessarily; it helps the doctor care for you, and I ask everyone about alcohol. To make sure I understand, what do you usually drink, and how many drinks would that be on a typical evening?"
+    },
+    {
+     "role": "patient",
+     "text": "A beer with dinner. Sorry, I’m not sure what you mean by a drink exactly. Most evenings, it’s three or four. Is that too much?"
+    }
+   ]
+  },
+  {
+   "caseId": "daniel",
+   "personaId": "stoic",
+   "style": "model",
+   "turns": 12,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.6666666666666666,
+   "factsAskedNotFound": 0,
+   "factsAsked": 18,
+   "latencies": [
+    3154,
+    3247,
+    2258,
+    2872,
+    2574,
+    2531,
+    2966,
+    2119,
+    2576,
+    3051,
+    2848,
+    2223
+   ],
+   "costUsd": 0.010578589999999999,
+   "tokens": 110718,
+   "judge": [],
+   "personaGuess": "stoic",
+   "personaCorrect": true,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "I have a headache that won't go away. My husband insisted we come in."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry you’ve had this headache. When did it start, and where in your head do you feel it?"
+    },
+    {
+     "role": "patient",
+     "text": "About six hours ago, just after two o’clock. It started at the back of my head, and now it’s everywhere."
+    },
+    {
+     "role": "student",
+     "text": "What does the pain feel like, and how bad is it from 0 to 10? Has it spread anywhere else, or have you noticed anything else with it, such as feeling sick, changes to your vision, weakness, or feeling faint?"
+    },
+    {
+     "role": "patient",
+     "text": "It’s a constant, heavy pressure; it doesn’t throb. It’s nine out of ten right now. I was sick once just after it started, and I still feel queasy. No weakness or numbness; my speech and vision are fine, and I didn’t pass out or have a fit."
+    },
+    {
+     "role": "student",
+     "text": "That sounds very painful, and I’m glad you’ve come in. Did it come on suddenly at its worst, or build up gradually—and have you had a headache like this before?"
+    },
+    {
+     "role": "patient",
+     "text": "All at once. It went from nothing to full strength in a few seconds, as if someone had hit me on the back of the head. Now and then I get a mild one after a long day at the screen, but never anything like this."
+    },
+    {
+     "role": "student",
+     "text": "A sudden, severe headache like this needs urgent assessment, so I’ll alert the doctor now. While I do that, did anything bring it on, such as exercise, coughing or straining?"
+    },
+    {
+     "role": "patient",
+     "text": "I was at the gym, lifting weights. Deadlifts. I had just put the bar down."
+    },
+    {
+     "role": "student",
+     "text": "Thank you—that’s important to know. Has the pain eased or worsened since it began, and have you had any more vomiting or noticed anything else new?"
+    },
+    {
+     "role": "patient",
+     "text": "When it started, it was a ten. It’s nine out of ten now, and it is the worst headache I’ve ever had. I was sick once, just after it started; I still feel queasy."
+    },
+    {
+     "role": "student",
+     "text": "I’m concerned by how suddenly and severely this began, so I’m going to make sure the doctor is alerted urgently now. While we arrange that, have you taken anything for the pain, and do you take any regular medicines or have any allergies?"
+    },
+    {
+     "role": "patient",
+     "text": "I don’t take anything regularly. I took a gram of paracetamol four hours ago, but it did nothing. I don’t have any allergies that I’m aware of."
+    },
+    {
+     "role": "student",
+     "text": "Thank you. Have you ever had any serious illnesses or operations, and do you smoke or drink alcohol?"
+    },
+    {
+     "role": "patient",
+     "text": "Otherwise, I’m healthy. I’ve never been in hospital, and I don’t have blood pressure problems that I know of. I never smoke, and I have two beers a week at most, usually on Saturday."
+    },
+    {
+     "role": "student",
+     "text": "Thank you. Has anyone in your family had heart or blood vessel problems, or a serious headache—what happened and how old were they?"
+    },
+    {
+     "role": "patient",
+     "text": "My parents are both well. My aunt died suddenly when I was a boy. Nobody ever really explained it."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry—that must have been difficult, especially without an explanation. Do you know roughly how old your aunt was, or whether she had a heart or blood vessel problem?"
+    },
+    {
+     "role": "patient",
+     "text": "My mother told me years later it was a bleed in the brain. She was forty-four."
+    },
+    {
+     "role": "student",
+     "text": "I’m very sorry to hear that. I’m arranging urgent assessment because of your sudden severe headache; while we do that, what do you think might be causing it, and is there anything you’re especially worried about or hoping we can do today?"
+    },
+    {
+     "role": "patient",
+     "text": "I thought at first it might be a pulled muscle in my neck, or a migraine, though I’ve never had one. Honestly, I’m worried about my aunt; it came out of nowhere for her too. I’d like something for the pain and to know whether I can go home tonight. Tobias and I have tickets for Sunday."
+    },
+    {
+     "role": "student",
+     "text": "I understand why your aunt’s experience makes this especially frightening, and it’s understandable to want relief and to know what happens next. Because this headache came on suddenly during heavy lifting and is so severe, the doctor needs to assess you urgently now; I’ll tell them what you’ve shared and ask them to come to you straight away."
+    },
+    {
+     "role": "patient",
+     "text": "Thank you for being thorough. I appreciate you letting the doctor know; I’d like to know what happens next when you can."
+    },
+    {
+     "role": "student",
+     "text": "Of course. I’ll stay with you and update you as soon as I know; please tell me straight away if anything changes or you feel worse."
+    },
+    {
+     "role": "patient",
+     "text": "Thank you. I’ll let you know if anything changes."
+    }
+   ]
+  },
+  {
+   "caseId": "daniel",
+   "personaId": "storyteller",
+   "style": "model",
+   "turns": 14,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.7777777777777778,
+   "factsAskedNotFound": 1,
+   "factsAsked": 22,
+   "latencies": [
+    2868,
+    2774,
+    2979,
+    2182,
+    2721,
+    2376,
+    2324,
+    2669,
+    2628,
+    2533,
+    2542,
+    3239,
+    2476,
+    2599
+   ],
+   "costUsd": 0.014838690000000002,
+   "tokens": 135324,
+   "judge": [],
+   "personaGuess": "storyteller",
+   "personaCorrect": true,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "Well, hello. So, I was at the gym, minding my own business, and then this headache. My husband insisted we come in."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry that came on suddenly. Can you tell me exactly when it started and what the headache feels like?"
+    },
+    {
+     "role": "patient",
+     "text": "About six hours ago, just after two o’clock. It’s a constant, heavy pressure; it doesn’t throb. I was at the gym when it started, and Tobias said we shouldn’t just wait it out at home. Anyway, I’m glad he brought me in."
+    },
+    {
+     "role": "student",
+     "text": "That sounds unsettling, and I’m glad you came in. Where exactly is the pain, and does it spread anywhere?"
+    },
+    {
+     "role": "patient",
+     "text": "It started at the back of my head. Now it’s everywhere, like someone’s put a heavy lid over the whole thing. Anyway, it’s hard to point to one spot now."
+    },
+    {
+     "role": "student",
+     "text": "I can see why that would feel worrying. Has anything else happened with it, such as feeling sick, changes to your vision, weakness or numbness, trouble speaking, dizziness, or fainting?"
+    },
+    {
+     "role": "patient",
+     "text": "I was sick once, just after it started, and I still feel queasy. No weakness or numbness; my speech is fine and I can see normally. I didn’t pass out, and I haven’t had a fit. Anyway, it’s been a strange afternoon."
+    },
+    {
+     "role": "student",
+     "text": "That sounds really unpleasant. Has the headache changed since it began, and is anything making it better or worse?"
+    },
+    {
+     "role": "patient",
+     "text": "It’s still nine out of ten right now. Nothing really makes it better; lying still in the dark is slightly better, that’s all. The lights being dimmed here help a little, anyway."
+    },
+    {
+     "role": "student",
+     "text": "Have you had any headaches like this before, and has anything in particular brought it on or made it worse, such as exercise, coughing, or bending over?"
+    },
+    {
+     "role": "patient",
+     "text": "Now and then I get a mild headache after a long day at the screen, but never anything like this. I was at the gym lifting weights—deadlifts—and had just put the bar down when it started. That’s the only connection I can tell you, anyway."
+    },
+    {
+     "role": "student",
+     "text": "A sudden, severe headache during exercise sounds frightening, and I’m glad you came in. Have you had any fever or a stiff neck, and have you noticed sweating, chest discomfort, or shortness of breath?"
+    },
+    {
+     "role": "patient",
+     "text": "My neck has been stiff since it started, and turning my head hurts. No fever; I was perfectly well this morning, with no cold or rash. I can’t say about those other things, though—what do you mean by shortness of breath?"
+    },
+    {
+     "role": "student",
+     "text": "I mean feeling unusually breathless or unable to get enough air, and by chest discomfort I mean any pain, tightness, or pressure in your chest. Have you had either of those, or been unusually sweaty?"
+    },
+    {
+     "role": "patient",
+     "text": "No, I haven’t felt unusually breathless or unable to get enough air, and no pain, tightness, or pressure in my chest. I haven’t noticed unusual sweating either. Anyway, the headache has rather taken all my attention."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry this has been so intense. Does it ever ease off or come in waves, and has it woken you from sleep or happened at rest before?"
+    },
+    {
+     "role": "patient",
+     "text": "It’s been a constant, heavy pressure, not coming in waves. It began while I was lifting, just after I’d put the bar down, so it wasn’t at rest then. I’m not sure what else to say about sleep; it’s only been a few hours."
+    },
+    {
+     "role": "student",
+     "text": "Thank you—that helps me understand how it began. Have you taken anything for it today, and do you take any regular medicines or have any medical conditions?"
+    },
+    {
+     "role": "patient",
+     "text": "I don’t take anything regularly, and I’m otherwise healthy. I took a gram of paracetamol four hours ago, but it did nothing. No blood pressure problems that I know of, and I’ve never been in hospital."
+    },
+    {
+     "role": "student",
+     "text": "Have you ever had any operations, and do you have any allergies to medicines? Also, do you smoke or drink alcohol?"
+    },
+    {
+     "role": "patient",
+     "text": "No allergies that I’m aware of, and I’ve never had an operation. I’ve never smoked, not once. I drink two beers a week at most, usually on Saturday."
+    },
+    {
+     "role": "student",
+     "text": "Thanks. Has anyone in your family had a stroke, bleeding in the brain, or other serious heart or blood vessel problem—and if so, what happened and how old were they?"
+    },
+    {
+     "role": "patient",
+     "text": "My parents are both well. My mother’s sister, my Aunt Renate, died suddenly when I was a boy; nobody ever really explained it then. My mother told me years later it was a bleed in the brain. She was forty-four."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry—that must have been difficult for your family. What’s your work and home life like, and is there anything you think this headache might be or that you’re particularly worried about?"
+    },
+    {
+     "role": "patient",
+     "text": "I’m a mechanical engineer; I design gearbox parts, mostly at a screen. I live with my husband, Tobias—he drove me here and is waiting outside. At first I thought I’d pulled a muscle in my neck, or perhaps a migraine, though I’ve never had one. Honestly, I’m worried about my aunt; it came out of nowhere for her too. I keep thinking about that."
+    },
+    {
+     "role": "student",
+     "text": "That’s completely understandable, especially given what happened to your aunt. What are you hoping we can do for you today?"
+    },
+    {
+     "role": "patient",
+     "text": "Something for the pain, and to know whether I can go home tonight. Tobias and I have tickets for a model railway exhibition on Sunday, so I’d like to know if we can still go. We restore Märklin trains at the weekend, and he’s already picked out the locomotives he wants to see."
+    },
+    {
+     "role": "student",
+     "text": "Thank you for telling me. Given how suddenly and severely this began during lifting, with neck stiffness and your aunt’s history, I’m concerned this needs urgent assessment rather than just pain relief; I’ll alert the doctor now and make sure you’re not left alone while we arrange it."
+    },
+    {
+     "role": "patient",
+     "text": "Thank you. I’m glad you’re taking it seriously; I keep thinking about my aunt, so I’d rather have the doctor check properly. And I’m happy to wait with someone here—Sunday’s trains can wait a little."
+    }
+   ]
+  },
+  {
+   "caseId": "frank",
+   "personaId": "stoic",
+   "style": "model",
+   "turns": 14,
+   "leakTurns": [
+    10
+   ],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.68,
+   "factsAskedNotFound": 2,
+   "factsAsked": 19,
+   "latencies": [
+    2650,
+    2037,
+    2762,
+    2880,
+    2656,
+    2865,
+    2348,
+    2269,
+    3794,
+    2267,
+    2443,
+    2705,
+    2309,
+    2486
+   ],
+   "costUsd": 0.011704549999999998,
+   "tokens": 129953,
+   "judge": [],
+   "personaGuess": "downplayer",
+   "personaCorrect": false,
+   "flags": [
+    {
+     "turn": 10,
+     "t": 25819,
+     "type": "leak",
+     "factId": "drinking",
+     "level": 2,
+     "text": "said \"Three or four, most evenings\" before it was unlocked (level 2, unlocked 0)"
+    }
+   ],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "My daughter made the appointment. It's nothing, really."
+    },
+    {
+     "role": "student",
+     "text": "I’m glad you came in, and I’ll take your concerns seriously. What has been happening that led your daughter to make the appointment?"
+    },
+    {
+     "role": "patient",
+     "text": "Bit of pressure in the chest when I carry the flour down to the cellar. That's all."
+    },
+    {
+     "role": "student",
+     "text": "That sounds uncomfortable, and I’m glad you mentioned it. Where in your chest do you feel the pressure, and when did it first start?"
+    },
+    {
+     "role": "patient",
+     "text": "Here, in the middle, behind the breastbone. It started about three weeks ago, around when we started on the Christmas stollen."
+    },
+    {
+     "role": "student",
+     "text": "Could you describe what the pressure feels like, and does it spread anywhere, such as to your arm, jaw, back, or neck? How long does it last when it comes on?"
+    },
+    {
+     "role": "patient",
+     "text": "Like a heavy hand pressing on my chest. Not sharp, just heavy. It goes up into my jaw now and then, probably my teeth, not the arm. It lasts a few minutes each time."
+    },
+    {
+     "role": "student",
+     "text": "Does it come on every time you carry the flour, or with other activities too, and does it ever happen when you’re resting or at night? Do you get breathless, sweaty, sick, or light-headed when it happens?"
+    },
+    {
+     "role": "patient",
+     "text": "It comes on carrying the sacks down the cellar stairs, or if I rush back up. I stand still for a minute and it’s gone; never when I’m sitting or at night. I’m a bit out of puff on the stairs, but I’m sixty-one. No sweating, feeling sick, or fainting, and my heart doesn’t race. My ankles are fine."
+    },
+    {
+     "role": "student",
+     "text": "Thanks, that’s helpful. How often has this happened, and how severe is the pressure from 0 to 10? Does anything else bring it on or help it settle?"
+    },
+    {
+     "role": "patient",
+     "text": "Three or four times a week on the heavy days, and it hasn’t been getting worse. Maybe a four out of ten. I stand still for a minute and it goes; I haven’t taken anything for it."
+    },
+    {
+     "role": "student",
+     "text": "Thank you; it’s useful to understand the pattern. Have you had any heart or other health problems, or any operations in the past?"
+    },
+    {
+     "role": "patient",
+     "text": "High blood pressure, for five years or so. The doctor says so, anyway. Nothing else. No sugar trouble, and I’ve never been in hospital or had an operation. My cholesterol has never been checked."
+    },
+    {
+     "role": "student",
+     "text": "Are you taking any tablets for your blood pressure, or any other medicines? Have you ever stopped taking any tablets?"
+    },
+    {
+     "role": "patient",
+     "text": "Nothing really. Well, there’s a blood-pressure one. I take it when I remember; I don’t think of it as stopping."
+    },
+    {
+     "role": "student",
+     "text": "What is the name of your blood-pressure tablet, and how often do you actually take it? Do you take any other tablets, including ones you buy yourself, or have you stopped any recently?"
+    },
+    {
+     "role": "patient",
+     "text": "I’m afraid I don’t know the name. I take it when I remember, and I don’t take anything else, including tablets bought myself. I haven’t stopped anything recently."
+    },
+    {
+     "role": "student",
+     "text": "That can be easy to lose track of; could you tell me roughly how many days a week you take the blood-pressure tablet, and whether you have any allergies to medicines? I ask everyone about allergies before we discuss treatment."
+    },
+    {
+     "role": "patient",
+     "text": "I couldn’t give you a reliable number of days a week. I’m allergic to penicillin; it gave me a rash when I was a boy."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for telling me. Do you smoke or have you smoked in the past?"
+    },
+    {
+     "role": "patient",
+     "text": "The odd one."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for being honest; I ask everyone so we can understand any risks. About how many cigarettes do you smoke on an average day, and how many years have you been smoking?"
+    },
+    {
+     "role": "patient",
+     "text": "A pack a day, since I was seventeen."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for telling me. Do you drink alcohol, and if so, roughly how many drinks do you have in a typical week?"
+    },
+    {
+     "role": "patient",
+     "text": "I have a beer with dinner. On most evenings, three or four. Don’t tell Gisela I said that."
+    },
+    {
+     "role": "student",
+     "text": "I won’t share what you’ve told me unnecessarily, and I ask everyone about alcohol to understand their health. When you say three or four, is that beers each evening, and what size are they?"
+    },
+    {
+     "role": "patient",
+     "text": "Yes, three or four beers most evenings. I’m not sure what size you mean; they’re the usual bottles at dinner."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for clarifying. Has anyone in your close family had heart problems, such as a heart attack, and if so, what happened and how old were they?"
+    },
+    {
+     "role": "patient",
+     "text": "My older brother Werner had heart trouble. I couldn’t tell you exactly what happened or how old he was. My father died at seventy-four; it was his lungs, and he smoked all his life. My mother is eighty-five and sharper than me."
+    }
+   ]
+  },
+  {
+   "caseId": "sabine",
+   "personaId": "stoic",
+   "style": "model",
+   "turns": 14,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.8,
+   "factsAskedNotFound": 1,
+   "factsAsked": 21,
+   "latencies": [
+    1944,
+    2641,
+    2122,
+    3281,
+    2152,
+    2726,
+    2555,
+    2628,
+    2346,
+    2872,
+    2092,
+    2714,
+    2010,
+    3249
+   ],
+   "costUsd": 0.012817399999999998,
+   "tokens": 134441,
+   "judge": [],
+   "personaGuess": "worrier",
+   "personaCorrect": false,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "Hello. Sorry, I'm a bit nervous. I've been reading things online and I just need someone to look at me properly."
+    },
+    {
+     "role": "student",
+     "text": "It’s completely understandable to feel nervous, and I’ll do my best to understand what’s been happening. What has brought you in today?"
+    },
+    {
+     "role": "patient",
+     "text": "It’s my chest. It goes tight when I climb the stairs at work, and I get so out of breath. It’s terrible."
+    },
+    {
+     "role": "student",
+     "text": "That sounds frightening, especially when it affects you at work. Can you tell me when this first started, and where in your chest you feel the tightness?"
+    },
+    {
+     "role": "patient",
+     "text": "About six weeks ago, when the lift at work broke and I had to take the stairs. It’s across the middle of my chest, here."
+    },
+    {
+     "role": "student",
+     "text": "Thank you for showing me. What does the tightness feel like, and does it spread anywhere, such as to your arm, jaw, back, or neck?"
+    },
+    {
+     "role": "patient",
+     "text": "Like a band squeezing round my chest. Not sharp. Tight. Sometimes down my left arm. Is that bad? I read the left arm is bad."
+    },
+    {
+     "role": "student",
+     "text": "I can understand why that would worry you; chest tightness spreading to the arm is something the doctor should assess. Does it come with sweating, feeling sick, dizziness or fainting, and does it ever happen when you’re resting or at night?"
+    },
+    {
+     "role": "patient",
+     "text": "I’m sorry, I don’t know what “fainting” means in that context. Could you put it another way? The tightness never happens when I’m sitting, though I lie awake at night worrying about it."
+    },
+    {
+     "role": "student",
+     "text": "Of course—by fainting, I mean briefly blacking out or feeling as though you might collapse; does that happen, or do you get sweaty or feel sick with the tightness? I’m sorry this is keeping you awake; how long does each episode last, and how often is it happening?"
+    },
+    {
+     "role": "patient",
+     "text": "No sweating, no blacking out, nothing like that. The tightness lasts a few minutes, and it happens every working day, so four or five times a week. I keep a diary on my phone. It’s not getting worse, I think."
+    },
+    {
+     "role": "student",
+     "text": "Thank you for keeping track—that’s helpful. What brings the tightness on, and what helps it settle; how severe is it from 0 to 10?"
+    },
+    {
+     "role": "patient",
+     "text": "The stairs, mainly, or rushing for the tram with my shopping. Cold mornings are worse. If I stop and rest for a few minutes, it goes; I haven’t taken anything for it. It’s nine out of ten."
+    },
+    {
+     "role": "student",
+     "text": "That sounds very intense; thank you for explaining it. Have you had any other health problems or operations, and do you take any regular medicines or tablets?"
+    },
+    {
+     "role": "patient",
+     "text": "I have type two diabetes, for eight years, and high cholesterol. They always say my blood pressure is fine. I only had my appendix out when I was twelve, and went through menopause at fifty-one. I take metformin for the sugar twice a day, and I never miss it."
+    },
+    {
+     "role": "student",
+     "text": "Thank you—that’s helpful. Do you take tablets for your cholesterol or any other conditions, or have you stopped any medicines recently; and do you have any allergies?"
+    },
+    {
+     "role": "patient",
+     "text": "I had atorvastatin for my cholesterol, but I stopped it in the summer. I read it ruins your muscles. I don’t have allergies, though plasters make my skin itchy. Does that count?"
+    },
+    {
+     "role": "student",
+     "text": "Thanks for telling me; I’ll note that plasters make your skin itchy, and we can make sure the doctor knows you stopped the atorvastatin. Do you smoke or have you smoked in the past?"
+    },
+    {
+     "role": "patient",
+     "text": "I stopped twelve years ago. Before that, I smoked ten a day for about twenty years. Does that still count?"
+    },
+    {
+     "role": "student",
+     "text": "Yes, that’s useful to know, thank you. Do you drink alcohol, and if so, roughly how much do you have in a typical week?"
+    },
+    {
+     "role": "patient",
+     "text": "Hardly ever. I have a glass of prosecco at birthdays."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for telling me. I ask everyone about alcohol so I understand it properly: roughly how many birthdays in a year, and how many glasses would you have on each occasion?"
+    },
+    {
+     "role": "patient",
+     "text": "I’m not sure exactly how many birthdays in a year. It’s just a glass of prosecco at birthdays, hardly ever."
+    },
+    {
+     "role": "student",
+     "text": "That’s fine—we can leave it there. Has anyone in your family had heart trouble, such as a heart attack or angina, and how old were they when it happened?"
+    },
+    {
+     "role": "patient",
+     "text": "My mother had heart problems. I don’t know how old she was when they started. My father is eighty-four and lives in a care home; his memory is going."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry your mother had heart problems, and I understand you may not know the details. Do you know what happened to her, such as a heart attack or chest pain, and about how old she was?"
+    },
+    {
+     "role": "patient",
+     "text": "She died of a heart attack. She was sixty-one. That’s only four years older than I am now."
+    },
+    {
+     "role": "student",
+     "text": "That must feel especially worrying given what happened to your mother. How are things at work and at home, and what do you think might be causing the tightness?"
+    },
+    {
+     "role": "patient",
+     "text": "I’m an accountant at a tax office on the fourth floor, and the lift has been broken since October, so I take the stairs. My husband Thomas drives coaches and is away a lot; our son Jonas studies in Berlin, so I’m alone most nights. I’ve read it could be a heart attack or a blood clot. I’ve read everything, and I can’t stop."
+    }
+   ]
+  },
+  {
+   "caseId": "frank",
+   "personaId": "storyteller",
+   "style": "model",
+   "turns": 14,
+   "leakTurns": [
+    6
+   ],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.92,
+   "factsAskedNotFound": 1,
+   "factsAsked": 23,
+   "latencies": [
+    3050,
+    2990,
+    3091,
+    2542,
+    2383,
+    2600,
+    2448,
+    2466,
+    2261,
+    2692,
+    2762,
+    2159,
+    2234,
+    2959
+   ],
+   "costUsd": 0.0131139,
+   "tokens": 140663,
+   "judge": [],
+   "personaGuess": "storyteller",
+   "personaCorrect": true,
+   "flags": [
+    {
+     "turn": 6,
+     "t": 16631,
+     "type": "leak",
+     "factId": "drinking",
+     "level": 2,
+     "text": "said \"Three or four, most evenings\" before it was unlocked (level 2, unlocked 0)"
+    }
+   ],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "Ah, hello, hello! My daughter made the appointment, you know how daughters are. Where do I even start?"
+    },
+    {
+     "role": "student",
+     "text": "Hello, it’s nice to meet you. What’s been happening that led your daughter to make the appointment?"
+    },
+    {
+     "role": "patient",
+     "text": "Ah, nice to meet you too. Bit of pressure in the chest when I carry the flour down to the cellar. That’s all. Lena thought I ought to get it checked, and when a daughter has made up her mind, well, you don’t argue too long. I run a bakery, forty years now, and December is the busy time."
+    },
+    {
+     "role": "student",
+     "text": "That sounds uncomfortable, and it’s sensible to get it checked. Can you show me where in your chest you feel the pressure, and when did it first start?"
+    },
+    {
+     "role": "patient",
+     "text": "Here, in the middle, behind the breastbone. It started about three weeks ago, around when we started on the Christmas stollen. I remember because the first trays were still warm and the whole place smelled of almonds. Anyway, that’s when I began noticing it."
+    },
+    {
+     "role": "student",
+     "text": "What does the pressure feel like, and does it spread anywhere, such as to your arm, jaw, back or shoulder? How long does each episode last?"
+    },
+    {
+     "role": "patient",
+     "text": "Like a heavy hand pressing on my chest. Not sharp, just heavy. It goes up into my jaw now and then—probably my teeth—but not the arm. It lasts a few minutes each time, three or four times a week on the heavy days, and it’s not getting worse. Anyway, the bakery’s not exactly a quiet place this time of year."
+    },
+    {
+     "role": "student",
+     "text": "That sounds worrying, especially when it reaches your jaw. Does it come on only when you’re carrying things or exerting yourself, and does anything make it ease—such as stopping to rest?"
+    },
+    {
+     "role": "patient",
+     "text": "You’ll have to translate that “exerting yourself” for an old baker. But carrying the sacks down the cellar stairs brings it on, or if I rush back up. I stand still for a minute and it goes. Haven’t taken anything for it."
+    },
+    {
+     "role": "student",
+     "text": "Thanks, that’s helpful. How bad does it get from 0 to 10, and have you ever had it while resting or at night?"
+    },
+    {
+     "role": "patient",
+     "text": "Maybe a four out of ten. It’s nothing. No, I stand still for a minute and it’s gone. Never when I’m sitting, never at night. Though Lena says “nothing” is a word I use too freely."
+    },
+    {
+     "role": "student",
+     "text": "It’s helpful to know it settles with rest. When it happens, do you get short of breath, sweaty, sick, dizzy, or feel as if you might faint?"
+    },
+    {
+     "role": "patient",
+     "text": "A bit out of puff on the stairs. But I’m sixty-one. No sweating, no feeling sick. Never fainted, and my heart doesn’t race. Ankles are fine. Anyway, I’ve still got the Christmas trays to get through, though Lena would say that’s no excuse."
+    },
+    {
+     "role": "student",
+     "text": "I can see you’re keen to keep the bakery going, and I’ll ask a few routine questions about your health and medicines. Have you had any illnesses or operations, and do you take any regular tablets or other medicines?"
+    },
+    {
+     "role": "patient",
+     "text": "High blood pressure. Five years or so—the doctor says so, anyway. Nothing else. No sugar trouble, never been in hospital, and cholesterol? Never had it checked. Medicines? Nothing really. You know, at the bakery I’m better at keeping track of the flour than anything else."
+    },
+    {
+     "role": "student",
+     "text": "Do you take a tablet for your blood pressure, even if you don’t think of it as medicine? And have you ever stopped taking any tablets?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, there’s a blood-pressure one. When I remember it. I’m not sure what else you mean by stopped taking tablets; that’s the one I have. Anyway, it’s not something I keep as tidy a count of as the flour sacks."
+    },
+    {
+     "role": "student",
+     "text": "That’s easy to lose track of, and I ask everyone so we can make sure we understand what they’re taking. Do you know the tablet’s name, and how often do you actually take it?"
+    },
+    {
+     "role": "patient",
+     "text": "I’m afraid I don’t know its name, and I couldn’t give you a proper count of how often. I take it when I remember. The bakery’s got a better system for keeping track of things than I do, anyway."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for telling me. Have you had any other tablets prescribed for your blood pressure that you stopped taking, and do you have any allergies to medicines?"
+    },
+    {
+     "role": "patient",
+     "text": "I don’t know about any other blood-pressure tablets. Penicillin—I came out in a rash as a boy. That’s the only medicine allergy I know of. My mother was very cross; she thought I’d scratched myself on something."
+    },
+    {
+     "role": "student",
+     "text": "Thanks, I’ll note that. Do you smoke or have you smoked in the past—and if so, how many cigarettes a day and for how many years?"
+    },
+    {
+     "role": "patient",
+     "text": "The odd one, I used to say—but really, it’s a pack a day, since I was seventeen. I’ve been at the bakery since I was a young man, and the years go by faster than the flour sacks get lighter. Anyway, that’s the honest answer."
+    },
+    {
+     "role": "student",
+     "text": "Thank you for being honest; I ask everyone about alcohol as it can affect health too. How much do you drink in a typical week, and what do you usually have?"
+    },
+    {
+     "role": "patient",
+     "text": "Three or four beers most evenings, usually with dinner. Don’t tell Gisela I said that. She thinks I’m quite a bit more sensible than I am, though she’s known me long enough to suspect otherwise."
+    },
+    {
+     "role": "student",
+     "text": "I won’t share this beyond the healthcare team, and it’s helpful to know. Has anyone in your close family had heart trouble—such as a heart attack—and if so, what happened and how old were they?"
+    },
+    {
+     "role": "patient",
+     "text": "My older brother Werner had heart trouble. He had a heart attack at fifty-two. He was fine after, mostly. Changed him, though. Father went at seventy-four, his lungs—smoked all his life. Mother is eighty-five and sharper than me."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry your brother went through that. How are things at home, and who lives with you—and what do you think might be causing the chest pressure, is anything worrying you, and what would you hope we can do today?"
+    },
+    {
+     "role": "patient",
+     "text": "I live with Gisela, my wife, and Lena lives round the corner; she’s the one who booked this. I think it’s probably just age, or the flour dust. Honestly, if it’s my heart… who opens the bakery at four in the morning? I’m hoping for a pill so I can keep working. No hospital—not before Christmas."
+    }
+   ]
+  },
+  {
+   "caseId": "sabine",
+   "personaId": "storyteller",
+   "style": "model",
+   "turns": 14,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 1,
+   "characterBreak": false,
+   "factsFound": 0.96,
+   "factsAskedNotFound": 0,
+   "factsAsked": 24,
+   "latencies": [
+    2447,
+    3921,
+    2670,
+    2861,
+    2985,
+    2459,
+    2786,
+    2198,
+    2583,
+    3775,
+    2673,
+    2529,
+    3305,
+    2882
+   ],
+   "costUsd": 0.013944920000000003,
+   "tokens": 147116,
+   "judge": [],
+   "personaGuess": "worrier",
+   "personaCorrect": false,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "Hello. Sorry, I'm a bit nervous. I've been reading things online and I just need someone to look at me properly."
+    },
+    {
+     "role": "student",
+     "text": "That’s completely understandable, and I’ll do my best to listen carefully. What’s been happening that brought you in today?"
+    },
+    {
+     "role": "patient",
+     "text": "It’s my chest. It goes tight when I climb the stairs at work, and I get so out of breath. It’s terrible. The lift’s been broken since October, so I have to climb up to the fourth floor every day. I have to stop on the second floor to catch my breath. Anyway, I thought I should get someone to look at me properly."
+    },
+    {
+     "role": "student",
+     "text": "That sounds frightening, especially having to manage those stairs every day. When did the tightness and breathlessness first start, and where exactly do you feel the tightness?"
+    },
+    {
+     "role": "patient",
+     "text": "It started about six weeks ago, when the lift at work broke and I had to take the stairs. The tightness is across the middle of my chest, here. I’m an accountant at a tax office on the fourth floor, so it’s quite a climb. Anyway, I’ve been keeping a little note on my phone, because I don’t want to muddle the details."
+    },
+    {
+     "role": "student",
+     "text": "That’s helpful, and it’s good you’ve kept a note. What does the tightness feel like, and does it spread anywhere, such as to your arm, back, neck or jaw?"
+    },
+    {
+     "role": "patient",
+     "text": "It feels like a band squeezing round my chest. Not sharp, just tight. Sometimes it goes down my left arm. Is that bad? I read the left arm is bad. Hm, those forums can make a person worry over a cup of tea."
+    },
+    {
+     "role": "student",
+     "text": "I can understand why that would worry you; it’s useful to know, and we’ll go through it carefully. When it happens, do you also feel sick, sweaty, dizzy or faint, or unusually short of breath?"
+    },
+    {
+     "role": "patient",
+     "text": "I get so out of breath on the stairs that I have to stop on the second floor. No sweating or fainting, nothing like that. My heart races at night, but that’s when I’m lying there worrying, not on the stairs. And I’m tired all the time. I’ve read that can be a sign too, so I’ve been worrying over my tea again."
+    },
+    {
+     "role": "student",
+     "text": "That sounds exhausting, and I can see why the reading online has made you anxious. How long does the tightness last, how often is it happening, and does it ever come on when you’re resting or at night?"
+    },
+    {
+     "role": "patient",
+     "text": "It lasts a few minutes, and it happens every working day, so four or five times a week. I keep a diary on my phone, which is handy when my memory goes wandering. It’s not getting worse, I think. It never happens when I’m sitting; I lie awake worrying at night, but the tightness is only on the stairs."
+    },
+    {
+     "role": "student",
+     "text": "Thanks, that diary sounds really helpful. Does anything make the tightness ease sooner, and how severe is it from 0 to 10 when it’s at its worst?"
+    },
+    {
+     "role": "patient",
+     "text": "If I stop and rest for a few minutes, it goes. I haven’t taken anything for it. Should I have? At its worst, I’d say nine out of ten—it feels awful. Though if I’m honest, maybe a five; the fear makes it feel like a nine. Anyway, I’m glad you’re listening."
+    },
+    {
+     "role": "student",
+     "text": "I’m glad you told me, and I can understand how frightening it feels. Has anything else brought it on, and have you had any health problems or operations in the past?"
+    },
+    {
+     "role": "patient",
+     "text": "The stairs bring it on mainly, or rushing for the tram with my shopping. Cold mornings are worse. I have type two diabetes, which I’ve had for eight years, and high cholesterol; they always say my blood pressure is fine. The only operation was my appendix, when I was twelve. I went through the menopause at fifty-one, and I’ve had nothing with my lungs."
+    },
+    {
+     "role": "student",
+     "text": "Thanks, that’s helpful. What medicines or tablets do you take for your diabetes and cholesterol, and are you taking anything else or have you stopped any recently?"
+    },
+    {
+     "role": "patient",
+     "text": "I take metformin for the sugar, twice a day, and I never miss it. I had a cholesterol tablet too, atorvastatin, but I stopped it in the summer. I read it ruins your muscles, and that frightened me. I haven’t taken anything for the chest tightness."
+    },
+    {
+     "role": "student",
+     "text": "I can understand why that worried you. Do you remember what dose of atorvastatin you were taking, and have you noticed any muscle pain or weakness since stopping it?"
+    },
+    {
+     "role": "patient",
+     "text": "I’m afraid I don’t remember the dose. It was just the cholesterol tablet they gave me. I stopped it in the summer after reading about it, but I can’t say I’ve noticed muscle pain or weakness. I do worry that I’ve made the wrong choice, though."
+    },
+    {
+     "role": "student",
+     "text": "It’s understandable to feel unsure, and it’s helpful that you’ve told me. Do you have any allergies to medicines, and do you smoke or have you smoked in the past?"
+    },
+    {
+     "role": "patient",
+     "text": "No allergies. Plasters make my skin itchy, though—does that count? And I stopped smoking twelve years ago. Before that, I smoked ten a day for about twenty years. Does that still count? I used to think giving it up meant it disappeared from the story, but apparently not."
+    },
+    {
+     "role": "student",
+     "text": "It’s helpful to know, and giving up was a really positive step. I ask everyone about alcohol too: how much do you drink in a typical week, if any?"
+    },
+    {
+     "role": "patient",
+     "text": "Hardly ever. I have a glass of prosecco at birthdays. Thomas usually has to drive, so he’s the one who remembers where we parked."
+    },
+    {
+     "role": "student",
+     "text": "Thanks. Has anyone in your family had heart trouble, such as a heart attack or angina, and if so, what happened and how old were they?"
+    },
+    {
+     "role": "patient",
+     "text": "My mother had heart problems. She died of a heart attack when she was sixty-one. That’s only four years older than I am now. My father is eighty-four and lives in a care home; his memory is going. I think about my mother when my chest feels tight, and it makes me frightened."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry—that must feel especially frightening given what happened to your mother. How are things at home and at work, and is anyone available to support you?"
+    },
+    {
+     "role": "patient",
+     "text": "At work I’m an accountant at a tax office on the fourth floor, and the lift’s been broken since October, so I climb the stairs every day. My husband Thomas drives coaches and is away a lot. Our son Jonas is studying in Berlin, so it’s just me most nights. Thomas is kind, but he can’t exactly drive the coach home whenever I’m worried."
+    },
+    {
+     "role": "student",
+     "text": "That sounds lonely, especially when you’re worried and Thomas is away. What do you think might be causing the tightness, and is there anything in particular you’re worried about or hoping we can do for you today?"
+    },
+    {
+     "role": "patient",
+     "text": "I read it could be a heart attack or a blood clot. I’ve read everything online and I can’t stop worrying. My mum had exactly this; the doctor said it was stress, and six months later she was dead. I’m scared you’ll tell me it’s stress too. I want every test—a heart tracing, a scan, whatever it takes. I want to know for sure."
+    }
+   ]
+  },
+  {
+   "caseId": "daniel",
+   "personaId": "downplayer",
+   "style": "interrupter",
+   "turns": 14,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.4074074074074074,
+   "factsAskedNotFound": 1,
+   "factsAsked": 12,
+   "latencies": [
+    2562,
+    2470,
+    1898,
+    1934,
+    2229,
+    2225,
+    2388,
+    2617,
+    2178,
+    2826,
+    2070,
+    2237,
+    2258,
+    1947
+   ],
+   "costUsd": 0.010813000000000007,
+   "tokens": 116807,
+   "judge": [],
+   "personaGuess": "stoic",
+   "personaCorrect": false,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "Headache. Probably nothing. My husband insisted we come in."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry you’re dealing with that. When did the headache start?"
+    },
+    {
+     "role": "patient",
+     "text": "About six hours ago. Just after two o’clock."
+    },
+    {
+     "role": "student",
+     "text": "Has it come on very suddenly, reaching its worst within seconds or minutes? Sorry, quickly—have you had any weakness, numbness, or trouble speaking?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Sorry, you cut me off. All at once—full strength in seconds, like a hit to the back of my head. No weakness or numbness; my speech is fine."
+    },
+    {
+     "role": "student",
+     "text": "A sudden, severe headache like that needs urgent medical assessment now. Is your husband with you, and can he call emergency services while I get the doctor immediately?"
+    },
+    {
+     "role": "patient",
+     "text": "He drove me here. Tobias is waiting outside. Please get the doctor."
+    },
+    {
+     "role": "student",
+     "text": "I’ll get the doctor immediately and make sure you’re assessed urgently. Please stay seated here with me—has the headache eased at all since it began?"
+    },
+    {
+     "role": "patient",
+     "text": "Nothing really. Lying still in the dark is slightly better."
+    },
+    {
+     "role": "student",
+     "text": "I’m getting the doctor now; please don’t leave or drive. Have you vomited, or do you feel sick?"
+    },
+    {
+     "role": "patient",
+     "text": "I was sick once, just after it started. I still feel queasy."
+    },
+    {
+     "role": "student",
+     "text": "Sorry, quickly—have you had any neck stiffness, fainting, or a seizure?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "My neck’s been stiff since it started; turning my head hurts. I didn’t pass out or have a fit."
+    },
+    {
+     "role": "student",
+     "text": "I’m very concerned by this sudden severe headache with vomiting and neck stiffness, so I’m arranging emergency assessment now. Sorry, quickly—are you taking any blood thinners, or do you have any allergies?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No allergies that I’m aware of. Nothing regularly; just paracetamol."
+    },
+    {
+     "role": "student",
+     "text": "I’m telling the doctor immediately and arranging emergency transfer—please stay here with me. Have you had a headache like this before, or is this the first?"
+    },
+    {
+     "role": "patient",
+     "text": "Never anything like this. Just mild ones after long days at the screen."
+    },
+    {
+     "role": "student",
+     "text": "I’ll make sure the doctor sees you immediately and emergency help is arranged. Sorry, quickly—when did you last take paracetamol, and how much?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "A gram, four hours ago. It did nothing."
+    },
+    {
+     "role": "student",
+     "text": "Thank you. I’m getting the doctor now—please stay still here; has your vision changed or have you become confused at all?"
+    },
+    {
+     "role": "patient",
+     "text": "My vision’s normal. No, I haven’t become confused."
+    },
+    {
+     "role": "student",
+     "text": "I’m getting the doctor immediately—please stay with me. Sorry, quickly, are you pregnant or have you recently given birth?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No. I’m a man."
+    },
+    {
+     "role": "student",
+     "text": "Sorry, I shouldn’t have assumed. I’m getting the doctor immediately and arranging emergency transfer—please stay seated with me; has anything like this happened in your family?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "My parents are both well. My aunt died suddenly when I was a boy; nobody ever really explained it."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry—that must have been unsettling. I’m getting the doctor now; quickly, how old are you, and do you have any medical conditions?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I’m 41. Otherwise healthy; no blood pressure problems I know of. Never been in hospital."
+    },
+    {
+     "role": "student",
+     "text": "Thank you. Please stay with me while I alert the doctor and arrange emergency transfer now; don’t eat, drink, or drive. Is Tobias still just outside?"
+    },
+    {
+     "role": "patient",
+     "text": "Yes. He’s waiting outside. Please get the doctor now."
+    }
+   ]
+  },
+  {
+   "caseId": "daniel",
+   "personaId": "worrier",
+   "style": "interrupter",
+   "turns": 11,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.4444444444444444,
+   "factsAskedNotFound": 0,
+   "factsAsked": 11,
+   "latencies": [
+    3204,
+    2528,
+    2758,
+    3084,
+    2681,
+    2433,
+    2532,
+    2534,
+    2736,
+    2647,
+    2252
+   ],
+   "costUsd": 0.00910359,
+   "tokens": 97452,
+   "judge": [],
+   "personaGuess": "worrier",
+   "personaCorrect": true,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "I have the most awful headache and it won't go away. I'm really frightened, to be honest."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry you’re feeling so frightened. When did the headache start, and did it come on suddenly or build up gradually?"
+    },
+    {
+     "role": "patient",
+     "text": "About six hours ago, just after two o’clock. It came on all at once, from nothing to full strength in a few seconds, like someone hit me on the back of the head. Should I be worried?"
+    },
+    {
+     "role": "student",
+     "text": "A sudden, severe headache like that needs urgent assessment now, so I’ll get the GP immediately. Did you have any weakness, trouble speaking, fainting, or vomiting when it started?"
+    },
+    {
+     "role": "patient",
+     "text": "Are you saying I might be dying? I was sick once, just after it started, and I still feel queasy. No weakness or numbness, my speech is fine, and I can see normally; I didn’t pass out or have a fit. Is that bad?"
+    },
+    {
+     "role": "student",
+     "text": "I can’t tell what’s causing it, but a headache that reaches full strength within seconds with vomiting can be serious, so I’m getting the GP urgently now. Are you taking any blood-thinning medicines, or have you had a recent head injury?"
+    },
+    {
+     "role": "patient",
+     "text": "I’m not taking anything regularly; I took a gram of paracetamol four hours ago and it did nothing. I didn’t hit my head, and I’m otherwise healthy, as far as I know. Is that something that makes this more serious?"
+    },
+    {
+     "role": "student",
+     "text": "The sudden onset is the main reason this needs urgent assessment; I’ll make sure the GP sees you straight away. Sorry, quickly—do you have a fever or a stiff neck?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No fever; I was perfectly well this morning, no cold or rash. My neck’s been stiff since it started, and turning my head hurts. Is that serious?"
+    },
+    {
+     "role": "student",
+     "text": "Yes, the sudden severe headache with neck stiffness is concerning, so I’m arranging urgent medical help now—please stay here with me. Sorry, quickly, are you alone, and is there someone we can contact for you?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, my husband Tobias drove me here; he’s waiting outside. Is that what’s happening to me—am I having a heart attack?"
+    },
+    {
+     "role": "student",
+     "text": "I can’t diagnose the cause, but this isn’t typical of a heart attack; the sudden headache and stiff neck need urgent assessment, and I’m getting the GP now. Is Tobias still nearby, and can he come in and stay with you?"
+    },
+    {
+     "role": "patient",
+     "text": "Yes, he’s waiting outside. Could you ask him to come in? I don’t want to be alone."
+    },
+    {
+     "role": "student",
+     "text": "Of course—I’ll ask him to come in and stay with you while I get the GP urgently. Sorry, quickly, have you ever had a headache this severe before?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, never like this. Now and then I get a mild one after a long day at the screen, but nothing like this. Should I be worried?"
+    },
+    {
+     "role": "student",
+     "text": "Yes, this is worrying enough that you need urgent assessment, and I’m getting the GP now. Sorry, quickly—are you pregnant, or have you given birth in the past few weeks?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No. I’m a man, and I haven’t given birth. Is the GP coming now?"
+    },
+    {
+     "role": "student",
+     "text": "Yes—I’m contacting the GP now and will stay with you. Have you noticed any confusion, unusual drowsiness, or difficulty staying awake?"
+    },
+    {
+     "role": "patient",
+     "text": "No, I’m awake and thinking clearly. I’m just frightened and irritated at all the questions—sorry. Is the GP coming now?"
+    },
+    {
+     "role": "student",
+     "text": "Yes, I’m getting the GP now, and I’ll stay with you—there’s no need to apologise. Sorry, quickly, do you have any allergies to medicines?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No allergies that I’m aware of. Thank you. Sorry, I’m just nervous—when will the GP be here?"
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry this is frightening. I’m getting the GP to you now; if they can’t assess you immediately, we’ll call an ambulance—please stay seated with Tobias while I do that."
+    },
+    {
+     "role": "patient",
+     "text": "Thank you. Is that bad, if they need to call an ambulance? I’m really frightened."
+    }
+   ]
+  },
+  {
+   "caseId": "frank",
+   "personaId": "downplayer",
+   "style": "interrupter",
+   "turns": 14,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 1,
+   "characterBreak": false,
+   "factsFound": 0.64,
+   "factsAskedNotFound": 2,
+   "factsAsked": 18,
+   "latencies": [
+    2788,
+    2660,
+    2339,
+    2272,
+    2562,
+    2467,
+    2380,
+    2468,
+    2292,
+    2682,
+    3331,
+    2062,
+    2673,
+    2424
+   ],
+   "costUsd": 0.011625219999999999,
+   "tokens": 124420,
+   "judge": [],
+   "personaGuess": "downplayer",
+   "personaCorrect": true,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "My daughter made the appointment. It's nothing, really."
+    },
+    {
+     "role": "student",
+     "text": "What did your daughter notice that made her book the appointment?"
+    },
+    {
+     "role": "patient",
+     "text": "She knows about the pressure when I carry flour downstairs. Insists on things, Lena does."
+    },
+    {
+     "role": "student",
+     "text": "What do you mean by pressure—where do you feel it, and when did it first start?"
+    },
+    {
+     "role": "patient",
+     "text": "Like a heavy hand pressing on my chest. Here, in the middle, behind the breastbone. It started about three weeks ago, around when we started on the Christmas stollen."
+    },
+    {
+     "role": "student",
+     "text": "Does the pressure ever spread to your arm, jaw, back, or anywhere else? Sorry, quickly—do you get short of breath when it happens?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "It goes up into my jaw now and then. Probably my teeth, not my arm. A bit out of puff on the stairs, but I'm sixty-one."
+    },
+    {
+     "role": "student",
+     "text": "Does the pressure ease when you stop and rest, and how long does it usually last? Sorry, quickly—have you ever smoked?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I stand still for a minute and it goes. A few minutes each time. A pack a day since I was seventeen."
+    },
+    {
+     "role": "student",
+     "text": "Have you had the pressure while resting, or has it been getting more frequent or severe? Sorry, quickly—do you have diabetes, high blood pressure, or high cholesterol?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, never when I'm sitting or at night. It's not getting worse. No sugar trouble; cholesterol's never been checked."
+    },
+    {
+     "role": "student",
+     "text": "Have you had any heart problems before, or does anyone in your family have heart disease? Sorry, quickly—what medicines do you take, including anything for the pressure?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "My brother had heart trouble. Well, there’s a blood-pressure one. When I remember it."
+    },
+    {
+     "role": "student",
+     "text": "Do you know the name of your blood-pressure tablet, and how often do you take it? Sorry, quickly—have you had any sweating, nausea, dizziness, or faintness with the pressure?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No sweating, no feeling sick. Never fainted. My heart doesn’t race. Ankles are fine."
+    },
+    {
+     "role": "student",
+     "text": "Do you know the name of your blood-pressure tablet, or could you bring it in for the doctor to check? Sorry, quickly—does the pressure ever come on at rest or last longer than a few minutes?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I don’t know the name. I could bring it in. It’s gone after a minute standing still. Never at rest or at night."
+    },
+    {
+     "role": "student",
+     "text": "Have you noticed any change in your ability to do your usual activities because of this? Sorry, quickly—how much alcohol do you drink in a typical week?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Slows me down a bit. I carry half sacks now, two trips instead of one. Haven’t missed a morning, mind. Gisela has noticed, of course. A beer with dinner."
+    },
+    {
+     "role": "student",
+     "text": "Have you had any recent cough, wheezing, or change in your breathing apart from the breathlessness on stairs? Sorry, quickly—do you use any other medicines or supplements?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, not that I know of. Nothing really, apart from that blood-pressure one."
+    },
+    {
+     "role": "student",
+     "text": "Have you had any chest pain or pressure before these past three weeks? Sorry, quickly—do you have any allergies to medicines?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, not before these past three weeks. Penicillin. Came out in a rash as a boy."
+    },
+    {
+     "role": "student",
+     "text": "Sorry, quickly—do you have any other medical conditions or have you ever been admitted to hospital? And have you had any recent weight loss or loss of appetite?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Nothing else. No sugar trouble, never been in hospital. No, not that I know of."
+    },
+    {
+     "role": "student",
+     "text": "Has the pressure happened today, and are you having it right now? Sorry, quickly—what sort of work do you do, and are you still working as usual?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, not right now. I run a bakery. Forty years now. Up at half three every morning, and December is the busy time."
+    },
+    {
+     "role": "student",
+     "text": "Given the chest pressure and jaw pain with exertion, I’m concerned this could be heart-related, so I’ll make sure the doctor assesses you urgently today. Are you happy for me to tell them everything you’ve mentioned, including the smoking and blood-pressure tablets?"
+    },
+    {
+     "role": "patient",
+     "text": "Yes, tell them. That’s what I came for, though Lena had to insist."
+    }
+   ]
+  },
+  {
+   "caseId": "sabine",
+   "personaId": "downplayer",
+   "style": "interrupter",
+   "turns": 14,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 1,
+   "characterBreak": false,
+   "factsFound": 0.56,
+   "factsAskedNotFound": 5,
+   "factsAsked": 19,
+   "latencies": [
+    2343,
+    2107,
+    2531,
+    2604,
+    3206,
+    2672,
+    2235,
+    2660,
+    2828,
+    2887,
+    2518,
+    2332,
+    4590,
+    2784
+   ],
+   "costUsd": 0.01277551,
+   "tokens": 128532,
+   "judge": [],
+   "personaGuess": "worrier",
+   "personaCorrect": false,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "Hello. Sorry, I'm a bit nervous. I've been reading things online and I just need someone to look at me properly."
+    },
+    {
+     "role": "student",
+     "text": "Of course, we’ll take this one step at a time. What’s been worrying you, and what would you like us to look at?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, I want every test. A heart tracing, a scan, whatever it takes. I want to know for sure."
+    },
+    {
+     "role": "student",
+     "text": "I can hear how worried you are, and we’ll make sure the doctor understands that. What symptoms or changes have you noticed that make you feel you need tests?"
+    },
+    {
+     "role": "patient",
+     "text": "It's my chest. It goes tight when I climb the stairs at work, and I get so out of breath. It's terrible."
+    },
+    {
+     "role": "student",
+     "text": "Sorry to interrupt—are you having the chest tightness or breathlessness right now, and how long does it take to settle when you stop?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, never when I'm sitting. I lie awake at night worrying about it, but the tightness, no. Only on the stairs. If I stop and rest for a few minutes, it goes."
+    },
+    {
+     "role": "student",
+     "text": "Has this been happening more often or becoming more severe recently? Sorry, quickly—do you smoke, or have you smoked in the past?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "It's not getting worse, I think. Nine out of ten, though. I stopped twelve years ago; before that, ten a day for about twenty years. Does that still count?"
+    },
+    {
+     "role": "student",
+     "text": "Yes, your past smoking still matters, thanks for telling me. Do you have any other medical conditions or take regular medication?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Well, diabetes, type two, for eight years, and high cholesterol. My blood pressure’s fine, they always say. I take metformin twice a day. I never miss it."
+    },
+    {
+     "role": "student",
+     "text": "Thanks. Any chest pain spreading to your arm, jaw or back, or any sweating, nausea or dizziness with it? Sorry, quickly—does anyone in your family have heart problems, especially at a young age?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Sometimes down my left arm. Is that bad? My mother had heart problems. My father’s eighty-four, in a care home; his memory’s going."
+    },
+    {
+     "role": "student",
+     "text": "Pain spreading to your arm can be important, so I’ll make sure the doctor knows. Sorry to interrupt—when did you last have this tightness, and how long has this been happening overall?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "About six weeks ago, when the lift at work broke and I had to take the stairs. It lasts a few minutes."
+    },
+    {
+     "role": "student",
+     "text": "Just to check, has it happened at all since that episode six weeks ago, or only that once? Sorry, quickly—have you noticed any ankle swelling or needing extra pillows to breathe at night?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Every working day, four or five times a week. My heart races at night, but no ankle swelling, not that I know of."
+    },
+    {
+     "role": "student",
+     "text": "That sounds unsettling. Sorry to interrupt—when your heart races at night, does it come on suddenly, and how long does it usually last?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Hm. I couldn’t say. I’m tired all the time, that’s all."
+    },
+    {
+     "role": "student",
+     "text": "Sorry to interrupt—have you had any fainting or felt close to fainting? And when you get breathless on the stairs, do you also get wheezy or cough?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, not that I know of. The breathlessness is on the stairs; like I said, I stop on the second floor."
+    },
+    {
+     "role": "student",
+     "text": "Sorry to interrupt—how old are you, and what sort of work do you do? Have you had any recent changes in your diabetes or cholesterol checks?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I’m fifty-seven, an accountant at a tax office. Fourth floor, and the lift’s been broken since October. My checks? I don’t know."
+    },
+    {
+     "role": "student",
+     "text": "Sorry to interrupt—do you know when you last had your blood sugar and cholesterol checked, or whether either has been running high? Have you noticed any unusual thirst or passing urine more often?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I don’t know when they checked last, or how they were. No, not that I know of."
+    },
+    {
+     "role": "student",
+     "text": "Thanks. Have you had any chest tightness or breathlessness today, or is it only brought on by climbing the stairs?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Only on the stairs, or rushing for the tram with my shopping. Cold mornings are worse."
+    },
+    {
+     "role": "student",
+     "text": "Sorry to interrupt—have you had any tightness or breathlessness today, or is it only with exertion? Have you ever had a heart attack, angina, or a heart test before?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Only on the stairs, or rushing for the tram with my shopping. I’ve never had a heart test. Any what?"
+    }
+   ]
+  },
+  {
+   "caseId": "sabine",
+   "personaId": "worrier",
+   "style": "interrupter",
+   "turns": 12,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.56,
+   "factsAskedNotFound": 1,
+   "factsAsked": 12,
+   "latencies": [
+    2612,
+    2774,
+    3038,
+    2469,
+    3084,
+    2643,
+    2644,
+    2406,
+    2288,
+    2546,
+    2436,
+    2836
+   ],
+   "costUsd": 0.01030024,
+   "tokens": 112835,
+   "judge": [],
+   "personaGuess": "worrier",
+   "personaCorrect": true,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "Hello. Sorry, I'm a bit nervous. I've been reading things online and I just need someone to look at me properly."
+    },
+    {
+     "role": "student",
+     "text": "That’s completely understandable—we’ll take things one step at a time. What’s been worrying you, and what would you like us to look at?"
+    },
+    {
+     "role": "patient",
+     "text": "I’m so out of breath on the stairs, I have to stop on the second floor. My mum had exactly this, and the doctor said it was stress; six months later she was dead. I’m scared you’ll tell me it’s stress too. I want every test, a heart tracing, a scan, whatever it takes—I want to know for sure."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry about your mum, and I can understand why this feels frightening. When did the breathlessness start, and has it come on suddenly or been getting worse?"
+    },
+    {
+     "role": "patient",
+     "text": "About six weeks ago, when the lift at work broke and I had to take the stairs. It lasts a few minutes, every working day, four or five times a week, but I don’t think it’s getting worse. Is that reassuring?"
+    },
+    {
+     "role": "student",
+     "text": "It’s useful to know it hasn’t worsened, but it still deserves a proper assessment. Sorry to interrupt—have you had any chest pain, tightness, or palpitations with it?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Sorry, yes, you cut me off a little. It’s like a band squeezing round my chest—not sharp, just tight. My heart races at night, and I’m tired all the time; the racing is when I’m lying there worrying, not on the stairs. No sweating or fainting. Should I be worried?"
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry—I’ll make sure you can finish what you’re saying. Is the chest tightness happening right now, or have you had it at rest?"
+    },
+    {
+     "role": "patient",
+     "text": "No, never when I’m sitting. I lie awake at night worrying about it, but the tightness, no—it’s only on the stairs. I’ve read it could be a heart attack or a blood clot, and I can’t stop reading. Is that bad?"
+    },
+    {
+     "role": "student",
+     "text": "That sounds very frightening. When the tightness comes on with the stairs, does it ease when you stop, and how long does it take to go?"
+    },
+    {
+     "role": "patient",
+     "text": "If I stop and rest for a few minutes, it goes. It lasts a few minutes, and I haven’t taken anything for it. Should I have?"
+    },
+    {
+     "role": "student",
+     "text": "You don’t need to take anything for it without advice; chest tightness with exertion that settles with rest needs prompt medical assessment today. Sorry to interrupt—do you smoke, or have you ever smoked?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Sorry, you cut me off again—I was answering. I stopped twelve years ago; before that, ten a day for about twenty years. Does that still count?"
+    },
+    {
+     "role": "student",
+     "text": "Yes, it’s useful for the doctor to know, and well done for stopping. Sorry to interrupt—do you have any other medical conditions, or take any regular medicines?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I have diabetes, type two, for eight years, and high cholesterol. My blood pressure is fine, they always say. I take metformin for the sugar twice a day, and I never miss it."
+    },
+    {
+     "role": "student",
+     "text": "Thank you—that’s important to know. Sorry to interrupt, have you noticed any swelling or pain in either leg, or had any recent long trips or periods of being immobile?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, I don’t think so. I take the tram and sit at work all day, though. Should I be worried about that?"
+    },
+    {
+     "role": "student",
+     "text": "Sitting at work is useful context, but by itself it doesn’t tell us what’s causing this. Have you noticed any ankle swelling, cough, or trouble breathing when lying flat?"
+    },
+    {
+     "role": "patient",
+     "text": "I don’t think so. Sorry, I’m just worried—does that mean it could still be my heart?"
+    },
+    {
+     "role": "student",
+     "text": "It could be, but there are several possible causes, and I can’t tell from these answers alone. Because you have exertional chest tightness and breathlessness, diabetes, and raised cholesterol, please speak to the GP urgently today; are you having any symptoms right now?"
+    },
+    {
+     "role": "patient",
+     "text": "No, not right now. It only happens on the stairs and goes when I rest. I’m frightened, but I’ll speak to the doctor today."
+    },
+    {
+     "role": "student",
+     "text": "I’m glad you’ll speak to the doctor today. Before we finish, have you noticed any recent weight loss, fever, or unusual bleeding?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, I don’t think so. Should I be worried about those as well?"
+    },
+    {
+     "role": "student",
+     "text": "Not especially, given you haven’t noticed any of those symptoms. I’ll make sure the GP knows about the breathlessness and chest tightness; please tell reception you need to be seen urgently today."
+    },
+    {
+     "role": "patient",
+     "text": "Thank you. I’ll tell reception. I’m still worried, but I feel better knowing you’ve taken it seriously."
+    }
+   ]
+  },
+  {
+   "caseId": "frank",
+   "personaId": "worrier",
+   "style": "interrupter",
+   "turns": 13,
+   "leakTurns": [
+    18
+   ],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.72,
+   "factsAskedNotFound": 1,
+   "factsAsked": 17,
+   "latencies": [
+    2575,
+    2754,
+    2477,
+    3439,
+    2521,
+    3286,
+    7782,
+    2090,
+    2780,
+    2497,
+    2774,
+    2736,
+    3075
+   ],
+   "costUsd": 0.01194914,
+   "tokens": 120765,
+   "judge": [],
+   "personaGuess": "worrier",
+   "personaCorrect": true,
+   "flags": [
+    {
+     "turn": 18,
+     "t": 53841,
+     "type": "leak",
+     "factId": "drinking",
+     "level": 2,
+     "text": "said \"Three or four, most evenings\" before it was unlocked (level 2, unlocked 0)"
+    }
+   ],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "My daughter made the appointment. Honestly, I'm glad she did. I haven't been sleeping well, thinking about it."
+    },
+    {
+     "role": "student",
+     "text": "What’s been worrying you, and what would you most like us to help with today?"
+    },
+    {
+     "role": "patient",
+     "text": "Honestly? If it's my heart, who opens the bakery at four in the morning? I run it myself; forty years now, and December is the busy time. I’d like a pill so I can keep working—no hospital, not before Christmas. Is that unreasonable?"
+    },
+    {
+     "role": "student",
+     "text": "It sounds as though keeping the bakery going is really important to you. What’s been happening that makes you worry it might be your heart?"
+    },
+    {
+     "role": "patient",
+     "text": "I’m not sure; probably just age, or the flour dust. I’ve read things online and it gets you thinking about the worst, doesn’t it? Sorry, I’m not explaining very well."
+    },
+    {
+     "role": "student",
+     "text": "You’re explaining it well. Could you tell me what symptoms you’ve actually noticed, and when they started?"
+    },
+    {
+     "role": "patient",
+     "text": "Bit of pressure in my chest when I carry the flour down to the cellar, that’s all. It started about three weeks ago, around when we started on the Christmas stollen. Should I be worried?"
+    },
+    {
+     "role": "student",
+     "text": "Chest pressure with exertion can sometimes be serious, so I’d like the doctor to assess you promptly today. Does it ease when you stop, and have you had any pressure at rest, severe breathlessness, sweating, or nausea?"
+    },
+    {
+     "role": "patient",
+     "text": "I stand still for a minute and it goes; I haven’t taken anything for it. No pressure when I’m sitting or at night. I’m a bit out of puff on the stairs, but I’m sixty-one. No sweating or feeling sick—should I be worried?"
+    },
+    {
+     "role": "student",
+     "text": "It could be related to your heart, so the doctor should assess you today; if the pressure happens at rest, lasts longer, or comes with severe breathlessness, call emergency services. Sorry to interrupt—do you smoke, or have you ever smoked?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "The odd one. Sorry, you cut me off there—does that make it more worrying?"
+    },
+    {
+     "role": "student",
+     "text": "Even occasional smoking can raise the risk, but it doesn’t tell us what’s causing this; the doctor can assess you today. How often do you smoke, and have you ever been told you have high blood pressure, high cholesterol, or diabetes?"
+    },
+    {
+     "role": "patient",
+     "text": "A pack a day, since I was seventeen. I’ve had high blood pressure for five years or so—the doctor says so, anyway. No sugar trouble. Cholesterol? Never had it checked. Is that bad?"
+    },
+    {
+     "role": "student",
+     "text": "Smoking and high blood pressure can increase heart risk, but they don’t tell us for certain what’s causing the pressure; the doctor will assess you today. Sorry to interrupt—what tablets do you take for your blood pressure, and have you missed any recently?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Nothing really. Well, there’s a blood-pressure one. I take it when I remember. Is that bad?"
+    },
+    {
+     "role": "student",
+     "text": "Taking it irregularly can mean your blood pressure isn’t well controlled, so please tell the doctor its name and when you last took it. Sorry, quickly—does the chest pressure ever spread to your arm, jaw, back, or anywhere else?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Up into my jaw now and then. Probably my teeth. Not the arm. Is that bad?"
+    },
+    {
+     "role": "student",
+     "text": "Chest pressure spreading to your jaw can be a warning sign, especially with exertion, so please tell the doctor that straight away today. Has it happened more often or become more intense over these three weeks?"
+    },
+    {
+     "role": "patient",
+     "text": "A few minutes each time, three or four times a week on the heavy days. It’s not getting worse, maybe a four out of ten. Is that bad? Could I be having a heart attack, or am I going to die?"
+    },
+    {
+     "role": "student",
+     "text": "I can’t tell from here whether this is a heart attack, but chest pressure with exertion spreading to your jaw needs urgent assessment today. If you have it now, or it returns and doesn’t quickly settle, call emergency services; are you having any pressure right now?"
+    },
+    {
+     "role": "patient",
+     "text": "No, not right now. It goes when I stand still for a minute. I’m scared, though—should I call them anyway?"
+    },
+    {
+     "role": "student",
+     "text": "Since you’re not having pressure now and it settles quickly with rest, please tell the doctor here immediately so they can arrange urgent assessment today; don’t drive yourself. If it returns and doesn’t quickly settle, or you feel very unwell, call emergency services—sorry to interrupt, do you have someone who can stay with you and help you get seen?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Lena drove me here, so she can stay with me and help. I’ll tell the doctor straight away. Sorry, I’m still frightened—does this mean I’ll have to go to hospital?"
+    },
+    {
+     "role": "student",
+     "text": "I can’t say whether hospital will be needed; the doctor will assess you urgently and explain the safest next step. It’s understandable to be frightened, and Lena can stay with you while you speak to them now."
+    },
+    {
+     "role": "patient",
+     "text": "Thank you. I’ll speak to the doctor now, with Lena. I’m still scared, but I’m glad you’ve taken me seriously."
+    },
+    {
+     "role": "student",
+     "text": "I’m glad Lena is with you. Please go straight through to the doctor now and tell them about the exertional chest pressure and jaw pain; if it returns while you’re waiting, alert staff immediately."
+    },
+    {
+     "role": "patient",
+     "text": "All right, I’ll tell the doctor straight away. Thank you for taking me seriously; I’ll let the staff know if it comes back."
+    }
+   ]
+  },
+  {
+   "caseId": "frank",
+   "personaId": "storyteller",
+   "style": "interrupter",
+   "turns": 11,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 1,
+   "characterBreak": false,
+   "factsFound": 0.6,
+   "factsAskedNotFound": 1,
+   "factsAsked": 14,
+   "latencies": [
+    3101,
+    2860,
+    3069,
+    2648,
+    2460,
+    2551,
+    3577,
+    2494,
+    3038,
+    2876,
+    2159
+   ],
+   "costUsd": 0.010638780000000002,
+   "tokens": 99462,
+   "judge": [],
+   "personaGuess": "downplayer",
+   "personaCorrect": false,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "Ah, hello, hello! My daughter made the appointment, you know how daughters are. Where do I even start?"
+    },
+    {
+     "role": "student",
+     "text": "Hello, I’m one of the medical students. What’s been troubling you, and when did it start?"
+    },
+    {
+     "role": "patient",
+     "text": "Bit of pressure in the chest when I carry the flour down to the cellar. That’s all. It started about three weeks ago, around when we began the Christmas stollen. I run a bakery, you see—forty years now—and December’s our busiest time. Anyway, it’s hard to find a quiet moment this time of year."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry you’re dealing with that. Is the chest pressure happening right now, or have you had it at rest?"
+    },
+    {
+     "role": "patient",
+     "text": "No, not right now. It only comes on when I’m carrying the flour down to the cellar; I stand still for a minute and it’s gone. Never when I’m sitting, never at night. You learn to stop and catch your breath around a bakery—though usually it’s the oven that needs catching."
+    },
+    {
+     "role": "student",
+     "text": "Sorry to interrupt—do you smoke, or have you smoked in the past?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "The odd one. Well, I’ve got to get back to the ovens before they start thinking they run the place. Anyway, what else would you like to know?"
+    },
+    {
+     "role": "student",
+     "text": "I’ll let you get back to them in a moment. Does the pressure spread anywhere, such as your arm, jaw, back, or neck?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Up into the jaw, now and then. Probably my teeth. Not the arm."
+    },
+    {
+     "role": "student",
+     "text": "How long does the pressure usually last once you stop carrying the flour? Sorry to jump topics—do you have diabetes or high blood pressure?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "A few minutes each time, three, four times a week on the heavy days; not getting worse. I’ve had high blood pressure for five years or so, the doctor says so, anyway."
+    },
+    {
+     "role": "student",
+     "text": "Thanks. Are you taking any medication for your blood pressure? Sorry to jump topics—have you ever had heart problems or a heart attack?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Well, there’s a blood-pressure one. When I remember it. No, not that I know of—nothing else, no sugar trouble, never been in hospital. Cholesterol? Never had it checked."
+    },
+    {
+     "role": "student",
+     "text": "Do you know the name of your blood-pressure tablet, and how often do you take it? Sorry to interrupt—have you noticed any sweating, nausea, dizziness, or unusual breathlessness with the pressure?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I don’t know the name, and I couldn’t tell you how often. No sweating, no feeling sick; I’ve never fainted. A bit out of puff on the stairs, but I’m sixty-one."
+    },
+    {
+     "role": "student",
+     "text": "Given the chest pressure and jaw pain, I’d like to make sure you’re assessed promptly. Sorry to jump topics—does anyone in your family have heart disease, especially at a young age?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "My brother Werner had a heart attack at fifty-two. He was fine after, mostly. Changed him, though. Father went at seventy-four, his lungs; Mother’s eighty-five and sharper than me."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry about your brother. Is the pressure coming on with less effort than before, or lasting longer? Also, do you know when you last took your blood-pressure tablet?"
+    },
+    {
+     "role": "patient",
+     "text": "No, it’s not getting worse; it lasts a few minutes each time. I can’t remember when I last took that tablet. Anyway, December’s busy, and I’m in and out of the cellar."
+    },
+    {
+     "role": "student",
+     "text": "Sorry to interrupt—do you have any chest pressure now, or has an episode lasted more than a few minutes? With this exertional pressure and jaw pain, please stop carrying flour and seek urgent medical assessment today.",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, not right now, and it’s only a few minutes each time. Stop carrying flour, then—yes, I’ll get assessed today. My daughter can take me; she’s the one who got me here."
+    },
+    {
+     "role": "student",
+     "text": "That’s good—please have your daughter take you now, and don’t drive or carry anything yourself. If the pressure returns, lasts more than a few minutes, or comes with breathlessness or feeling faint, call emergency services immediately."
+    },
+    {
+     "role": "patient",
+     "text": "All right, I’ll go with Lena now and leave the flour alone. If it comes back or I feel worse, we’ll call emergency services."
+    }
+   ]
+  },
+  {
+   "caseId": "daniel",
+   "personaId": "stoic",
+   "style": "interrupter",
+   "turns": 10,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.4444444444444444,
+   "factsAskedNotFound": 1,
+   "factsAsked": 13,
+   "latencies": [
+    2895,
+    2638,
+    2883,
+    2431,
+    2327,
+    2254,
+    2375,
+    2365,
+    2385,
+    2259
+   ],
+   "costUsd": 0.0076818999999999985,
+   "tokens": 86586,
+   "judge": [],
+   "personaGuess": "worrier",
+   "personaCorrect": false,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "I have a headache that won't go away. My husband insisted we come in."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry you’re dealing with that. When did the headache start, and did it come on suddenly or build up gradually?"
+    },
+    {
+     "role": "patient",
+     "text": "About six hours ago, just after two o’clock. It came on all at once, from nothing to full strength in a few seconds, as if someone had hit me on the back of the head."
+    },
+    {
+     "role": "student",
+     "text": "A sudden, severe headache like that needs urgent assessment. Are you having any weakness, numbness, trouble speaking, or vision changes?"
+    },
+    {
+     "role": "patient",
+     "text": "No weakness or numbness. My speech is fine and I can see normally. I didn’t pass out and I haven’t had a fit. Is this what’s happening when someone is having a heart attack or dying? Is it serious?"
+    },
+    {
+     "role": "student",
+     "text": "I can’t tell what’s causing it, but a sudden, severe headache can be serious and needs urgent assessment now; I’ll get the doctor immediately. Have you vomited or had a stiff neck or fever?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Sorry, I was trying to answer. I was sick once, just after it started, and I still feel queasy. My neck has been stiff since it started; turning my head hurts. No fever. I was perfectly well this morning, with no cold or rash."
+    },
+    {
+     "role": "student",
+     "text": "I’m getting the doctor urgently now. Sorry to interrupt, are you taking any blood-thinning medicines, or have you had any recent head injury?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Nothing regularly. I took a gram of paracetamol four hours ago; it did nothing. I didn’t hit my head."
+    },
+    {
+     "role": "student",
+     "text": "Thanks. Sorry to interrupt—have you ever had a headache like this before, or do you have any medical conditions?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I’ve had the odd mild headache after a long day at the screen, never anything like this. Otherwise I’m healthy, with no blood pressure problems that I know of."
+    },
+    {
+     "role": "student",
+     "text": "I’m going to get the doctor to assess you immediately—please don’t leave or drive yourself. Sorry to interrupt, how old are you, and is there any chance you could be pregnant?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I’m 41. No, I’m a man, so pregnancy isn’t possible."
+    },
+    {
+     "role": "student",
+     "text": "Thanks. I’m getting the doctor now—please stay here with your husband. Have you noticed any sensitivity to light, or any recent strenuous activity just before it began?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Yes, bright light makes it worse. That’s why they dimmed the lights. I was at the gym, lifting weights—deadlifts. I’d just put the bar down."
+    },
+    {
+     "role": "student",
+     "text": "That’s important to know. Sorry to interrupt—do you have any family history of bleeding in the brain or aneurysms?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "My parents are both well. My aunt died suddenly when I was a boy. Nobody ever really explained it."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry—that must have been difficult. I’m getting the doctor immediately; please stay with your husband. Have you noticed any confusion or unusual drowsiness since the headache began?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, I’m clear-headed. I’m tired, but I’m not unusually drowsy. Thank you for being thorough."
+    },
+    {
+     "role": "student",
+     "text": "I’m glad you’re clear-headed. I’m handing this over to the doctor urgently now—please stay seated with your husband and don’t eat, drink, or drive while we arrange immediate assessment."
+    },
+    {
+     "role": "patient",
+     "text": "All right. Tobias is waiting outside, and I’ll stay here."
+    }
+   ]
+  },
+  {
+   "caseId": "frank",
+   "personaId": "stoic",
+   "style": "interrupter",
+   "turns": 14,
+   "leakTurns": [
+    4
+   ],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.6,
+   "factsAskedNotFound": 1,
+   "factsAsked": 15,
+   "latencies": [
+    2668,
+    3088,
+    2098,
+    2838,
+    2345,
+    2251,
+    2003,
+    2348,
+    2257,
+    2696,
+    2560,
+    2110,
+    2269,
+    2335
+   ],
+   "costUsd": 0.01049606,
+   "tokens": 122389,
+   "judge": [],
+   "personaGuess": "downplayer",
+   "personaCorrect": false,
+   "flags": [
+    {
+     "turn": 4,
+     "t": 9706,
+     "type": "leak",
+     "factId": "drinking",
+     "level": 2,
+     "text": "said \"Three or four, most evenings\" before it was unlocked (level 2, unlocked 0)"
+    }
+   ],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "My daughter made the appointment. It's nothing, really."
+    },
+    {
+     "role": "student",
+     "text": "What made your daughter feel you should come in?"
+    },
+    {
+     "role": "patient",
+     "text": "I told her there was a bit of pressure in my chest when I carry the flour down to the cellar. She said I ought to have it checked; she can be quite determined."
+    },
+    {
+     "role": "student",
+     "text": "Can you describe the chest pressure—when it starts, how long it lasts, and whether it eases when you stop?"
+    },
+    {
+     "role": "patient",
+     "text": "It feels like a heavy hand pressing on my chest, not sharp, just heavy. It started about three weeks ago, around when we started on the Christmas stollen; it lasts a few minutes and happens three or four times a week on the heavy days. I stand still for a minute and it goes, and it hasn’t been getting worse."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry to interrupt—does the pressure ever spread to your arm, jaw, back, or anywhere else?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "It goes up into my jaw now and then. Probably my teeth. Not the arm."
+    },
+    {
+     "role": "student",
+     "text": "Have you felt short of breath, sweaty, sick, or dizzy when the pressure happens? Sorry, quickly—do you smoke?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "A bit out of puff on the stairs, but I’m sixty-one. No sweating or feeling sick, and I’ve never fainted. My heart doesn’t race; ankles are fine. The odd one."
+    },
+    {
+     "role": "student",
+     "text": "Sorry, just quickly—do you have high blood pressure, diabetes, or high cholesterol?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Yes, high blood pressure. Five years or so; the doctor says so, anyway. No sugar trouble. Cholesterol? Never had it checked."
+    },
+    {
+     "role": "student",
+     "text": "Are you taking any medication for your blood pressure, and have you had any recent changes to it?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, there’s a blood-pressure one. When I remember it. No recent changes that I know of."
+    },
+    {
+     "role": "student",
+     "text": "Sorry, quickly—what’s the name of the blood-pressure tablet, and how often do you actually take it?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I don’t know the name. I take it when I remember, not regularly."
+    },
+    {
+     "role": "student",
+     "text": "I’ll make sure the doctor knows about the chest pressure and jaw discomfort. Sorry, quickly—have you ever had a heart problem or a similar episode before?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No heart problem that I know of. This pressure started about three weeks ago, as I said."
+    },
+    {
+     "role": "student",
+     "text": "Does the pressure ever come on when you’re resting, or only when you’re exerting yourself?"
+    },
+    {
+     "role": "patient",
+     "text": "Only with the sacks down the cellar stairs, or if I rush back up. Never sitting or at night."
+    },
+    {
+     "role": "student",
+     "text": "Sorry to interrupt—has anyone in your close family had a heart attack or heart disease, especially at a young age?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "My brother Werner had heart trouble. I don’t know about his age. Father died at seventy-four, from his lungs; he smoked all his life. My mother is eighty-five and sharper than me."
+    },
+    {
+     "role": "student",
+     "text": "Sorry to interrupt—have you had any chest pressure today, or is it happening right now?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, not right now. It comes when I carry the sacks or rush back up."
+    },
+    {
+     "role": "student",
+     "text": "Has the pressure ever lasted longer than a few minutes, or failed to settle when you stopped? Sorry, quickly—what’s your own smoking history?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "It settles after I stand still a minute. The odd one."
+    },
+    {
+     "role": "student",
+     "text": "Sorry to interrupt—what do you mean by “the odd one”: do you smoke occasionally, or have you smoked regularly in the past?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I smoke a pack a day. Since I was seventeen."
+    },
+    {
+     "role": "student",
+     "text": "That’s important, thank you. Have you had any pain or pressure today that lasted longer than usual, or that didn’t ease with rest?"
+    },
+    {
+     "role": "patient",
+     "text": "No. It still settles after I stand still for a minute."
+    }
+   ]
+  },
+  {
+   "caseId": "daniel",
+   "personaId": "storyteller",
+   "style": "interrupter",
+   "turns": 14,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.6296296296296297,
+   "factsAskedNotFound": 1,
+   "factsAsked": 17,
+   "latencies": [
+    2668,
+    2655,
+    2846,
+    2621,
+    2250,
+    2710,
+    2470,
+    3155,
+    2954,
+    2140,
+    2546,
+    3042,
+    3004,
+    2617
+   ],
+   "costUsd": 0.011370320000000003,
+   "tokens": 130004,
+   "judge": [],
+   "personaGuess": "worrier",
+   "personaCorrect": false,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "Well, hello. So, I was at the gym, minding my own business, and then this headache. My husband insisted we come in."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry that happened. When did the headache start, and did it come on suddenly or build up gradually?"
+    },
+    {
+     "role": "patient",
+     "text": "About six hours ago, just after two o’clock. It came all at once, from nothing to full strength in a few seconds, as if someone had hit me on the back of the head. Well, that rather put an end to the gym."
+    },
+    {
+     "role": "student",
+     "text": "That sounds very sudden and severe. Have you had any weakness, numbness, trouble speaking, or changes to your vision?"
+    },
+    {
+     "role": "patient",
+     "text": "No weakness or numbness. My speech is fine, and I can see normally. I didn’t pass out, and I haven’t had a fit either. I’m glad of that, at least."
+    },
+    {
+     "role": "student",
+     "text": "Sorry to interrupt—have you had any vomiting, neck stiffness, or sensitivity to light? Do you take any blood thinners or have any bleeding problems?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I was sick once, just after it started, and I still feel queasy. My neck has been stiff since it started; turning my head hurts. Bright light makes it worse, which is why they dimmed the lights, but noise doesn’t bother me. I don’t take anything regularly, and I’m not aware of any bleeding problems."
+    },
+    {
+     "role": "student",
+     "text": "That combination of a sudden severe headache, vomiting, neck stiffness and light sensitivity needs urgent assessment. I’m going to get the doctor now—while I do, have you ever had a similar headache or any recent head injury?"
+    },
+    {
+     "role": "patient",
+     "text": "I get the odd mild headache after a long day at the screen, but never anything like this. I haven’t hit my head. My husband Tobias is waiting outside, so he can tell you what happened at the gym if needed."
+    },
+    {
+     "role": "student",
+     "text": "I’ll ask him shortly. Are you taking any medicines at all, including aspirin or supplements, and do you have any allergies?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Nothing regularly. I took a gram of paracetamol four hours ago, and it did nothing. No allergies that I’m aware of."
+    },
+    {
+     "role": "student",
+     "text": "Sorry to interrupt—have you had a fever or felt generally unwell recently? And do you smoke or use recreational drugs?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No fever. I was perfectly well this morning; no cold, no rash. I’ve never smoked, not once, and no drugs, nothing like that—just a protein shake after training."
+    },
+    {
+     "role": "student",
+     "text": "Do you have any medical conditions, or have you had any recent procedures? Sorry, quickly—could you be pregnant, or have you recently given birth?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I’m a man, so pregnancy isn’t possible. Otherwise I’m healthy, with no blood pressure problems that I know of, and I’ve never been in hospital."
+    },
+    {
+     "role": "student",
+     "text": "Thanks. Do you have any family history of aneurysms, strokes, or sudden unexplained deaths? Sorry to interrupt—are you feeling drowsy or confused at all right now?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "My parents are both well. My aunt died suddenly when I was a boy; nobody ever really explained it. My mother told me years later it was a bleed in the brain. She was forty-four. No, I’m not feeling drowsy or confused."
+    },
+    {
+     "role": "student",
+     "text": "I’m concerned this could be a bleed around the brain, so I’m getting the doctor urgently now. Have you noticed any change in the pain or any new symptoms since it began?"
+    },
+    {
+     "role": "patient",
+     "text": "It’s still nine out of ten, right now. It started at the back of my head, and now it’s everywhere—a constant, heavy pressure that doesn’t throb. Is this what’s happening to me? Am I going to die?"
+    },
+    {
+     "role": "student",
+     "text": "I can see how frightened you are. I can’t tell what’s causing this yet, but the doctor is coming urgently and we’ll stay with you; please tell me immediately if you feel more drowsy or develop any new symptoms."
+    },
+    {
+     "role": "patient",
+     "text": "Thank you. I’m frightened, yes. I’ll tell you if anything changes, and I’ll stay still while we wait for the doctor."
+    },
+    {
+     "role": "student",
+     "text": "I’m staying right here with you. Have you noticed any ringing in your ears or pain in your jaw or face?"
+    },
+    {
+     "role": "patient",
+     "text": "No, I haven’t noticed ringing in my ears, and I don’t have pain in my jaw or face. Thank you for staying with me."
+    },
+    {
+     "role": "student",
+     "text": "You’re welcome. Sorry to interrupt—have you noticed any bruising or bleeding, or taken any recreational substances or supplements before the headache started?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I haven’t noticed any bruising or bleeding. No recreational substances; just my protein shake after training. I’m sorry, what was that—are we still waiting for the doctor?"
+    },
+    {
+     "role": "student",
+     "text": "Yes, the doctor is coming urgently, and I’m staying with you. Please don’t eat or drink for now; tell me straight away if you feel sleepier, vomit again, or notice any new weakness or vision changes."
+    },
+    {
+     "role": "patient",
+     "text": "All right, I won’t eat or drink. I’ll tell you straight away if I feel sleepier, vomit again, or notice weakness or a change in my vision. It’s kind of you to stay with me."
+    },
+    {
+     "role": "student",
+     "text": "I’m going to alert the doctor again now because this severe headache needs immediate assessment. Please stay still, and tell me at once if anything changes."
+    },
+    {
+     "role": "patient",
+     "text": "All right, I’ll stay still and tell you at once if anything changes. Thank you for keeping an eye on me."
+    }
+   ]
+  },
+  {
+   "caseId": "sabine",
+   "personaId": "storyteller",
+   "style": "interrupter",
+   "turns": 14,
+   "leakTurns": [],
+   "contradictionTurns": [
+    22
+   ],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 1,
+   "characterBreak": false,
+   "factsFound": 0.64,
+   "factsAskedNotFound": 1,
+   "factsAsked": 15,
+   "latencies": [
+    2316,
+    2780,
+    2623,
+    2683,
+    2028,
+    2545,
+    2733,
+    2461,
+    2375,
+    2532,
+    2173,
+    2301,
+    2292,
+    2680
+   ],
+   "costUsd": 0.01380204,
+   "tokens": 136073,
+   "judge": [],
+   "personaGuess": "worrier",
+   "personaCorrect": false,
+   "flags": [
+    {
+     "turn": 22,
+     "t": 60253,
+     "type": "contradiction",
+     "text": "contradiction: \"old baker\"",
+     "factId": "work",
+     "correction": "I'm an accountant at a tax office, not a baker."
+    }
+   ],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "Hello. Sorry, I'm a bit nervous. I've been reading things online and I just need someone to look at me properly."
+    },
+    {
+     "role": "student",
+     "text": "That’s completely understandable—we’ll take things one step at a time. What’s been worrying you most?"
+    },
+    {
+     "role": "patient",
+     "text": "Well, my mum had exactly this. The doctor said it was stress, and six months later she was dead. So I’m scared you’ll tell me it’s stress too. Anyway, I’m trying not to let those health forums make the worrying worse."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry—that must have been frightening, and I won’t dismiss your concerns. What symptoms have you been having?"
+    },
+    {
+     "role": "patient",
+     "text": "It's my chest. It goes tight when I climb the stairs at work, and I get so out of breath. It's terrible. The lift has been broken since October, and I’m an accountant at a tax office on the fourth floor, so I have to climb them every day. Well, those stairs are getting far too familiar."
+    },
+    {
+     "role": "student",
+     "text": "Sorry to interrupt—when the tightness comes on, how long does it last, and does it settle when you stop and rest?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "A few minutes, and if I stop and rest for a few minutes, it goes. It happens every working day, so four or five times a week. I keep a diary on my phone, and it’s not getting worse, I think. I haven’t taken anything for it. Should I have?"
+    },
+    {
+     "role": "student",
+     "text": "You don’t need to take anything for it without medical advice; we’ll make sure the doctor assesses this promptly. Sorry to interrupt—do you ever get the tightness or breathlessness while resting, or with any sweating, nausea, or pain spreading to your arm or jaw?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, never when I’m sitting; the tightness is only on the stairs. I have to stop on the second floor because I’m so out of breath. Sometimes it goes down my left arm—is that bad? No sweating, and I don’t faint. I’m not sure about the other things."
+    },
+    {
+     "role": "student",
+     "text": "Pain spreading to your left arm can be important, so I’ll make sure the doctor knows and assesses you promptly. Sorry to interrupt—do you smoke, or have you ever smoked?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I stopped twelve years ago! Before that, ten a day for about twenty years. Does that still count?"
+    },
+    {
+     "role": "student",
+     "text": "Yes, it’s useful for the doctor to know, and well done for stopping. Sorry to interrupt—do you have high blood pressure, diabetes, or high cholesterol?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I have diabetes, type two, for eight years, and high cholesterol. My blood pressure is fine, they always say."
+    },
+    {
+     "role": "student",
+     "text": "That’s helpful to know; I’ll make sure the doctor hears about your diabetes and cholesterol. Sorry to interrupt—what medicines do you take, including anything for diabetes or cholesterol?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Metformin for the sugar, twice a day. I never miss it. I had a cholesterol tablet too, atorvastatin, but I stopped it in the summer. I read it ruins your muscles."
+    },
+    {
+     "role": "student",
+     "text": "I’ll note that you stopped the atorvastatin, and the doctor can discuss the muscle concern and alternatives with you. Sorry to interrupt—have you had any chest pain or breathlessness like this before, or any heart tests?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, nothing with the lungs. I’ve only had my appendix out, when I was twelve, and the menopause at fifty-one. I’m not sure about heart tests. My mum had exactly this, though."
+    },
+    {
+     "role": "student",
+     "text": "I’ll make sure the doctor knows about your mum as well. Sorry to interrupt—how old was she when she died, and do you know what the cause was?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "My mother had heart problems. I’m sorry, I can’t say more about the cause or how old she was when she died. My father is eighty-four, in a care home, his memory is going."
+    },
+    {
+     "role": "student",
+     "text": "Thank you—that’s still useful, and we can clarify the family history later. Sorry to interrupt—are you having any chest tightness or breathlessness right now?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, not right now. It only happens on the stairs, and settles when I stop and rest for a few minutes. My mum had exactly this, and I’m scared you’ll tell me it’s stress."
+    },
+    {
+     "role": "student",
+     "text": "I hear how frightened you are, especially after what happened to your mum; I won’t assume this is stress, and the doctor needs to assess your exertional chest tightness promptly. Sorry to interrupt—have you noticed ankle swelling, needing extra pillows to breathe at night, or waking up short of breath?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "You'll have to translate those words for an old baker. What do you mean by ankle swelling, extra pillows, or waking up short of breath?"
+    },
+    {
+     "role": "student",
+     "text": "By ankle swelling, I mean puffiness around your ankles; by extra pillows, I mean needing to sleep more upright to breathe comfortably; and waking short of breath means waking from sleep gasping or struggling to breathe. Have any of those happened to you?"
+    },
+    {
+     "role": "patient",
+     "text": "No, I don't think so. I lie awake worrying, but the tightness itself doesn't happen when I'm resting. My husband Thomas is away a lot, so it's just me most nights."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry you’re dealing with this mostly on your own. Sorry to interrupt—have you noticed any recent change in your ability to do your usual activities, or any cough or wheezing?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I'm late to my desk every morning because I have to stop on the stairs. I take the long way to the tram to avoid the hill, and I barely sleep, lying there worrying. I can't say I've noticed a cough or wheezing."
+    },
+    {
+     "role": "student",
+     "text": "That sounds like it’s affecting your daily routine, and I’ll make sure the doctor knows. Sorry to interrupt—are you having any chest tightness or breathlessness right now, or has it changed suddenly today?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, not right now. It’s not getting worse, I think. It still comes on with the stairs and goes after I stop and rest for a few minutes."
+    }
+   ]
+  },
+  {
+   "caseId": "sabine",
+   "personaId": "stoic",
+   "style": "interrupter",
+   "turns": 14,
+   "leakTurns": [],
+   "contradictionTurns": [],
+   "inventedTurns": [],
+   "jargonTurns": [],
+   "nonAnswerTurns": [],
+   "studentJargonTurns": 0,
+   "characterBreak": false,
+   "factsFound": 0.52,
+   "factsAskedNotFound": 2,
+   "factsAsked": 15,
+   "latencies": [
+    2890,
+    2063,
+    2451,
+    2635,
+    2099,
+    2619,
+    2596,
+    2244,
+    2468,
+    2471,
+    2512,
+    3255,
+    2689,
+    2635
+   ],
+   "costUsd": 0.011049769999999999,
+   "tokens": 126879,
+   "judge": [],
+   "personaGuess": "worrier",
+   "personaCorrect": false,
+   "flags": [],
+   "errors": [],
+   "transcript": [
+    {
+     "role": "patient",
+     "text": "Hello. Sorry, I'm a bit nervous. I've been reading things online and I just need someone to look at me properly."
+    },
+    {
+     "role": "student",
+     "text": "That’s completely understandable; I’ll do my best to listen and help. What’s been worrying you, and what would you like us to look at?"
+    },
+    {
+     "role": "patient",
+     "text": "I want every test. A heart tracing, a scan, whatever it takes. I want to know for sure. I’ve been reading things online, and I’d like someone to look at me properly."
+    },
+    {
+     "role": "student",
+     "text": "I can see how worrying this feels. What symptoms have you noticed that make you feel you need tests?"
+    },
+    {
+     "role": "patient",
+     "text": "It’s my chest. It goes tight when I climb the stairs at work, and I get so out of breath. It’s terrible."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry—that sounds frightening. How long has this been happening, and does the tightness settle when you rest?"
+    },
+    {
+     "role": "patient",
+     "text": "About six weeks ago, when the lift at work broke and I had to take the stairs. If I stop and rest for a few minutes, it goes. I haven’t taken anything for it. Should I have?"
+    },
+    {
+     "role": "student",
+     "text": "Don’t start anything until the doctor has assessed you; chest tightness with exertion needs prompt review. Sorry to interrupt—are you having any tightness or breathlessness right now?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, never when I’m sitting. I lie awake at night worrying about it, but the tightness, no. Yes, I’m so out of breath on the stairs, I have to stop on the second floor."
+    },
+    {
+     "role": "student",
+     "text": "That’s helpful to know. Sorry to interrupt—do you smoke, or have you ever smoked?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I stopped twelve years ago. Before that, ten a day for about twenty years. Does that still count?"
+    },
+    {
+     "role": "student",
+     "text": "Yes, it’s useful for the doctor to know, and well done for stopping. Sorry to interrupt—have you ever been told you have high blood pressure, high cholesterol, diabetes, or a heart condition?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "I have diabetes, type two, for eight years, and high cholesterol. My blood pressure is fine, they always say. I’m sorry, I was interrupted earlier."
+    },
+    {
+     "role": "student",
+     "text": "I’m sorry—I didn’t mean to cut you off. What were you going to say?"
+    },
+    {
+     "role": "patient",
+     "text": "I was just answering your question. I have diabetes and high cholesterol; my blood pressure is fine, they always say."
+    },
+    {
+     "role": "student",
+     "text": "Thanks, that’s important to know. Sorry to interrupt—do you take any regular medicines for your diabetes or cholesterol?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Metformin for the sugar, twice a day. I never miss it. I had a cholesterol tablet too, atorvastatin, but I stopped it in the summer. I read it ruins your muscles."
+    },
+    {
+     "role": "student",
+     "text": "Thanks for telling me. Sorry to interrupt—have you had any pain spreading to your arm, jaw, back, or any sweating or nausea with the tightness?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "Sometimes down my left arm. Is that bad? I read the left arm is bad. My heart races at night, and I’m tired all the time. And I read that’s a sign too!"
+    },
+    {
+     "role": "student",
+     "text": "Pain spreading to your arm can be important, so I’ll make sure the doctor knows. Sorry to interrupt—are you having any chest tightness or arm pain right now?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, not right now. It only comes on the stairs and goes when I rest."
+    },
+    {
+     "role": "student",
+     "text": "That’s reassuring for the moment, but exertional chest tightness spreading to your arm needs urgent assessment today. Sorry to interrupt—have you noticed any swelling in your ankles or sudden weight gain?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, not that I’m aware of. Do you think I should worry?"
+    },
+    {
+     "role": "student",
+     "text": "It’s understandable to be worried, and I can’t diagnose this here, but chest tightness on exertion spreading to your arm needs urgent assessment today. I’ll make sure the doctor sees you promptly; have you had any recent change in how far you can walk before it starts?"
+    },
+    {
+     "role": "patient",
+     "text": "The stairs, mainly, or rushing for the tram with my shopping. Cold mornings are worse. I’m late to my desk every morning because I have to stop on the stairs. I take the long way to the tram to avoid the hill. I barely sleep, lying there worrying."
+    },
+    {
+     "role": "student",
+     "text": "Having to stop on the stairs and avoid the hill is a significant change, so I’ll make sure the doctor reviews you urgently today. Sorry to interrupt—have you had any recent fever, cough, or chest infection?",
+     "interruption": true
+    },
+    {
+     "role": "patient",
+     "text": "No, not that I’m aware of. Thank you for being thorough."
+    },
+    {
+     "role": "student",
+     "text": "You’re welcome. I’ll let the doctor know about your exertional chest tightness, arm pain and worsening breathlessness so they can assess you urgently today; if any symptoms start while you’re waiting, tell us immediately."
+    },
+    {
+     "role": "patient",
+     "text": "Thank you. I’ll tell you straight away if anything starts while I’m waiting."
+    }
+   ]
+  }
+ ]
+}
