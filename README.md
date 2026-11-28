@@ -38,8 +38,8 @@ Colleagues enter the team access code once per browser; the code is in `.access-
 - The API runs as one Vercel function (`api/index.js`, bundled from `src/server/vercel-entry.ts`), the frontend
   as static files from `dist/`. Sessions and teacher-made cases live in Upstash Redis (`KV_*` variables).
 - Environment variables on Vercel: `OPENAI_API_KEY`, `APP_ACCESS_CODE`, `OPENAI_TEXT_MODEL`, plus the Redis ones.
-  `node scripts/vercel-env.mjs` sets the first three from `.env` without printing them. The patient's face needs
-  `ANAM_API_KEY` there too; it is not set on Vercel yet (every visitor would use the plan's face minutes).
+  `node scripts/vercel-env.mjs` sets the first three from `.env` without printing them, plus `ANAM_API_KEY` (the
+  patient's face; set on production since Sat 28 Nov, so every visitor's voice interview uses the Anam plan's minutes).
 - Code lives at https://github.com/IIICodeChrisIII/MedBot (private); team rules for agents are in `AGENTS.md`.
 - Deploys are automatic: on this laptop, git hooks deploy `main` whenever it reaches GitHub (a push from here, or
   a pull of colleagues' commits). They check types and run the tests first; the log is `.git/vercel-deploy.log`.
