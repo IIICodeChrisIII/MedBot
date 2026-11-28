@@ -215,6 +215,27 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   `docs/demo-script.md` to **run the live demo locally (`npm run dev`, `http://localhost:5178`)** during judging rather
   than Vercel production, eliminating the ~150–300 ms serverless + Upstash Redis round-trip on every `recall()` call.
 
+### Sun 29 Nov: report in three steps, visible theme switch
+- **Report redesigned as a 3-step guided reveal** (`src/web/pages/Report.tsx`), so the jury sees it without
+  scrolling (checked at 1536×760, a 1080p laptop at 125%, with a dense Margot report). The diagnosis step and the
+  drain animation are unchanged. A step bar under the top bar (also ←/→ keys, never while typing):
+  1. **The Reveal**: compact iceberg with a **Focus / All** switch (Focus folds routine missed facts behind "+N more";
+     a red flag with two levels shows only its deeper level) and **clickable chips** that open a fact card (when it
+     came up, red flag / key fact, band, trust needed, why it matters, what the case says). Beside it: three score
+     tiles, the graded diagnosis (with calibration and the sprint card), and a **safety checklist** that replaces the
+     red banners and the duplicate red-flag notes: missed flags as rows that open their reason and ring their chips
+     on the iceberg; a teal card when none were missed.
+  2. **How you communicated**: the other coaching notes as colour-coded cards (4 lines, "More" for the rest), the
+     Calgary-Cambridge skills with question/empathy counts and X/12, missed emotional moments, and a trust chart
+     scaled to the trust that occurred, with each trust threshold marked reached / not reached.
+  3. **Clinical note & next steps**: note with a Note / FHIR R4 preview switch, Copy and download; teacher view
+     (hidden diagnosis, all case facts on request); progress (XP, level, badges).
+  History, full session and FHIR downloads moved into an **Export** menu in the top bar (and links under the note).
+  `Iceberg` got optional `onChipClick`, `selectedKey`, `highlightFactId` and `rowExtras`; board, replay and roleplay
+  are unchanged.
+- **Light / dark switch in every top bar** (sun/moon, "Switch theme (F10)"). `src/web/theme.ts` holds the theme
+  helpers; F10 and the button share them and stay in sync through a `medbot-theme` event (`frank.theme` as before).
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 

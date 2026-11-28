@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import type { BoardSnapshot } from './api';
+import { toggleTheme, useTheme } from './theme';
 
 /* ---------------------------------------------------------------- iceberg */
 
@@ -18,6 +19,10 @@ export interface BergChip {
    */
   tier?: 'flag' | 'key';
   title?: string;
+  /** The fact this chip belongs to (lets the report spotlight every level of one fact). */
+  factId?: string;
+  /** Step back visually (report: routine facts the student missed). */
+  dim?: boolean;
 }
 
 /** Tier of a fact for the iceberg: red flags first, then key teaching points. */
@@ -80,10 +85,26 @@ function Grad({ id, depth }: { id: string; depth: number }) {
  * The iceberg. Three layers under the water, each tinted deeper than the one above, with the opening line on
  * the tip. Chips keep their size from hidden to revealed, so nothing on the board moves when a fact comes up.
  */
-export function Iceberg(props: { rows: BergChip[][]; tip: ReactNode; drained?: boolean; labels?: string[]; fixedTip?: boolean; className?: string; style?: React.CSSProperties }) {
+export function Iceberg(props: {
+  rows: BergChip[][];
+  tip: ReactNode;
+  drained?: boolean;
+  labels?: string[];
+  fixedTip?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+  /** Report: revealed and missed chips become buttons. */
+  onChipClick?: (key: string) => void;
+  selectedKey?: string | null;
+  /** Report: ring every chip of this fact (the red flag open in the safety checklist). */
+  highlightFactId?: string | null;
+  /** Report: something to show after the chips of each band (the "+N more" pill). */
+  rowExtras?: ReactNode[];
+}) {
   const labels = props.labels ?? DEPTHS;
   const weights = props.rows.map((r) => Math.max(1, Math.ceil(r.length / 5)));
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const click = props.onChipClick;
   return (
     <div className={`berg ${props.drained ? 'drained' : ''} ${props.fixedTip ? 'fixed-tip' : ''} ${props.className ?? ''}`} style={props.style}>
       <div className="berg-sky">
@@ -114,26 +135,44 @@ export function Iceberg(props: { rows: BergChip[][]; tip: ReactNode; drained?: b
                 {labels[i + 1]}
               </span>
               <div className="chips">
-                {chips.map((c) =>
-                  c.state === 'hidden' ? (
-                    <span key={c.key} className="chip hid" title={c.title}>
-                      <span className="ghost" aria-hidden="true">
-                        {c.label}
+                {chips.map((c) => {
+                  if (c.state === 'hidden')
+                    return (
+                      <span key={c.key} className="chip hid" title={c.title}>
+                        <span className="ghost" aria-hidden="true">
+                          {c.label}
+                        </span>
+                        <span className="sr">hidden</span>
                       </span>
-                      <span className="sr">hidden</span>
-                    </span>
-                  ) : (
-                    <span
-                      key={c.key}
-                      title={c.title}
-                      className={`chip ${c.state === 'new' ? 'found new' : c.state === 'found' ? 'found' : c.state === 'volunteered' ? 'vol' : 'missed'} ${c.tier ? `t-${c.tier}` : ''}`}
-                    >
+                    );
+                  const cls = [
+                    'chip',
+                    c.state === 'new' ? 'found new' : c.state === 'found' ? 'found' : c.state === 'volunteered' ? 'vol' : 'missed',
+                    c.tier ? `t-${c.tier}` : '',
+                    c.dim ? 'dim' : '',
+                    props.selectedKey === c.key ? 'sel' : '',
+                    props.highlightFactId && c.factId === props.highlightFactId ? 'spot' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ');
+                  const body = (
+                    <>
                       {c.tier === 'flag' ? <FlagMark /> : c.tier === 'key' ? <KeyMark /> : null}
                       {c.label}
                       {c.tier ? <span className="sr">{c.tier === 'flag' ? ' (red flag)' : ' (key fact)'}</span> : null}
+                    </>
+                  );
+                  return click ? (
+                    <button key={c.key} type="button" title={c.title} className={`${cls} clickable`} aria-pressed={props.selectedKey === c.key} onClick={() => click(c.key)}>
+                      {body}
+                    </button>
+                  ) : (
+                    <span key={c.key} title={c.title} className={cls}>
+                      {body}
                     </span>
-                  ),
-                )}
+                  );
+                })}
+                {props.rowExtras?.[i] ?? null}
               </div>
             </section>
           );
@@ -292,8 +331,32 @@ export function TopBar({ left, right }: { left?: ReactNode; right?: ReactNode })
         </a>
         {left}
       </div>
-      <div className="right">{right}</div>
+      <div className="right">
+        {right}
+        <ThemeToggle />
+      </div>
     </header>
+  );
+}
+
+/** Light paper / dark ECG switch (same as F10). The label names the theme it switches to. */
+export function ThemeToggle() {
+  const theme = useTheme();
+  const next = theme === 'dark' ? 'Light' : 'Dark';
+  return (
+    <button type="button" className="btn small ghost themetoggle" onClick={() => toggleTheme()} title="Switch theme (F10)" aria-label={`Switch to ${next.toLowerCase()} theme (F10)`}>
+      {theme === 'dark' ? (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2" />
+          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8Z" />
+        </svg>
+      )}
+      <span className="tt-label">{next}</span>
+    </button>
   );
 }
 

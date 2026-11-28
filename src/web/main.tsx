@@ -12,6 +12,7 @@ import '@fontsource/ibm-plex-mono/600.css';
 import './styles.css';
 import { api, go, openBoardWindow, useHashRoute, type Config } from './api';
 import { TopBar } from './components';
+import { applySavedTheme, toggleTheme } from './theme';
 import { Picker } from './pages/Picker';
 import { Interview } from './pages/Interview';
 import { Board } from './pages/Board';
@@ -85,10 +86,7 @@ function App() {
         if (!/^#\/(board|room|together)/.test(window.location.hash)) go('');
       } else if (e.key === 'F10') {
         e.preventDefault();
-        const root = document.documentElement;
-        const dark = root.dataset.theme === 'dark' || (!root.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-        root.dataset.theme = dark ? 'light' : 'dark';
-        localStorage.setItem('frank.theme', root.dataset.theme);
+        toggleTheme();
       }
     };
     window.addEventListener('keydown', on);
@@ -176,8 +174,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => undefined));
 }
 
-const saved = localStorage.getItem('frank.theme');
-if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+applySavedTheme();
 
 // No StrictMode: its double effects would open two realtime voice connections in development.
 // Reuse the root when the dev server hot-reloads this file: a second root would mount a second interview with
