@@ -31,19 +31,28 @@ console.log(dim(`provider: ${llm.kind} (${llm.model}) · case ${caseId} · perso
 console.log(dim('commands: /end  /board  /history  /interrupt <text>  /quit\n'));
 console.log(teal(`${s.case.profile.name.split(' ')[0]}: ${s.case.openingLine}`));
 
-const rl = readline.createInterface({ input: stdin, output: stdout });
-for (;;) {
-  const line = (await rl.question('\nYou: ')).trim();
-  if (!line) continue;
+const rl = readline.createInterface({ input: stdin, terminal: stdin.isTTY ?? false });
+const prompt = () => stdout.write('\nYou: ');
+prompt();
+// A line iterator works both interactively and with piped input (npm run chat < questions.txt).
+for await (const raw of rl) {
+  const line = raw.trim();
+  if (!stdin.isTTY) console.log(line);
+  if (!line) {
+    prompt();
+    continue;
+  }
   if (line === '/quit') break;
   if (line === '/board') {
     const b = s.snapshot();
     for (const r of b.rows) console.log(`depth ${r.depth}: ${r.chips.map((c) => (c.state === 'hidden' ? '· · ·' : `[${c.label}]`)).join(' ')}`);
     console.log(dim(`trust ${b.trust} · ${b.emotionLabel} · flags ${b.flags.length} · ledger ${b.ledger.map((e) => `${e.key}=${e.value}`).join(', ')}`));
+    prompt();
     continue;
   }
   if (line === '/history') {
     console.log(JSON.stringify(buildHistory(s.case, s.data), null, 2));
+    prompt();
     continue;
   }
   if (line === '/end') {
@@ -63,6 +72,7 @@ for (;;) {
   await ledger;
   const fresh = s.data.flags.filter((f) => f.turn === patient.index);
   for (const f of fresh) console.log(`\x1b[31m  ledger: ${f.type} ${f.text}\x1b[0m`);
+  prompt();
 }
 rl.close();
 console.log(dim(`\ncost so far: $${(s.data.usage.costUsd).toFixed(4)} in ${s.data.usage.calls} calls`));
