@@ -174,7 +174,7 @@ export const PersonaSchema = z.object({
     humour: Dial,
   }),
   voice: z.object({
-    /** OpenAI Realtime voice id. */
+    /** OpenAI Realtime voice id. Not used for the patient any more: one voice per patient (src/server/realtime.ts). */
     realtime: z.string(),
     /** Voice direction, sent in the instructions. */
     direction: z.string(),

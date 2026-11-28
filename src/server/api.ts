@@ -243,7 +243,7 @@ export async function createApi() {
           personaLabel: per.label,
           personaSummary: per.summary,
           dials: per.dials,
-          voice: pickVoice(c.profile.sex, per.id, per.voice.realtime),
+          voice: pickVoice(c.profile.sex),
           reviewed: c.reviewed,
           openingLine: c.openingByPersona[p.personaId] ?? c.openingLine,
           swap: p.personaId !== c.nativePersona,

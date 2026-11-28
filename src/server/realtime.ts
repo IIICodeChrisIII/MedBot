@@ -16,17 +16,17 @@ export function turnDetection(opts: RealtimeOptions) {
   return { type: 'semantic_vad', eagerness, create_response: true, interrupt_response: true };
 }
 
-const MALE_VOICES = ['cedar', 'ash', 'verse', 'echo', 'ballad'];
-const FEMALE_VOICES = ['marin', 'coral', 'shimmer', 'sage'];
+/**
+ * One voice per patient, whatever personality plays them: marin for women, cedar for men (the two most natural
+ * realtime voices). A persona's own voice setting is no longer used for the patient.
+ */
+export const PATIENT_VOICES = { female: 'marin', male: 'cedar' } as const;
 
-/** The persona's voice, unless it does not fit the patient (e.g. Frank played with the worrier dials). */
 export function voiceFor(s: Session): string {
-  return pickVoice(s.case.profile.sex, s.persona.id, s.persona.voice.realtime);
+  return pickVoice(s.case.profile.sex);
 }
-export function pickVoice(sex: string, personaId: string, v: string): string {
-  if (sex === 'male' && FEMALE_VOICES.includes(v)) return personaId === 'worrier' ? 'verse' : 'cedar';
-  if (sex === 'female' && MALE_VOICES.includes(v)) return personaId === 'storyteller' ? 'coral' : 'marin';
-  return v;
+export function pickVoice(sex: string): string {
+  return sex === 'male' ? PATIENT_VOICES.male : PATIENT_VOICES.female;
 }
 
 export type MicKind = 'headset' | 'laptop';

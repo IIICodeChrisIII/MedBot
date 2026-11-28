@@ -137,6 +137,9 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   second): q1 calm, q3 fast, q2 fast arms the remark, and the next fast question's answer opens with the persona's
   own line ("Steady on. One thing at a time."); `/full` shows the rushed tags, the trust cost and the cap. The audio
   run (`npx tsx harness/pace-audio.ts` + fake microphone) needs the OpenAI key, so it is still for the demo laptop.
+- **One voice per patient**: `marin` for every woman, `cedar` for every man, whatever personality plays them (so
+  Frank sounds the same as the downplayer, the storyteller and the worrier). `pickVoice(sex)` in
+  `src/server/realtime.ts`; the persona's own voice setting is no longer used. Test: `tests/voices.test.ts`.
 
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
