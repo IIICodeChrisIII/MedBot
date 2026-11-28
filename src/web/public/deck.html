@@ -1188,11 +1188,11 @@
 
                 <div class="stack-box">
                   <div class="shead">
-                    <strong>Gemini Live API</strong>
-                    <span class="pill amber">to be measured</span>
+                    <strong>Gemini 3.8 Live (measured)</strong>
+                    <span class="pill amber">0.79 s, but breaks role</span>
                   </div>
                   <p>
-                    <code>gemini-3.8-live</code> (GA on Vertex, preview in AI Studio): native audio, cheaper. No official latency figures; our bench (<code>npm run voice-bench-gemini</code>) decides.
+                    Fast answers: 0.79 s first audio (OpenAI 0.91 s); with recall 1.37 s (OpenAI 1.79 s). But medical disclaimers in 4 of 48 answers ("not medical advice"): we stay on OpenAI.
                   </p>
                 </div>
 
@@ -1309,7 +1309,7 @@
                 </div>
                 <ul>
                   <li>Server-side voice worker: Realtime → Anam via LiveKit, session in memory</li>
-                  <li>Measure fast face; compare <strong>Gemini 3.8 Live</strong> with the same bench</li>
+                  <li>Measure fast face; revisit <strong>Gemini 3.8 Live</strong> (faster, but medical disclaimers break the role)</li>
                   <li>Try <strong>ElevenLabs Flash v2.5 / Cartesia</strong> voices for age-accurate patients (Margot, 74)</li>
                 </ul>
                 <div class="outcome">Cuts avatar delay in half and unlocks natural conversational cadence across diverse patient personas.</div>

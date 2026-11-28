@@ -284,10 +284,27 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - `npm run voice-bench-gemini` (Gemini Live comparison, raw WebSocket): written, **not run** (needs `GEMINI_API_KEY`).
 - Not done (on purpose): the server-side voice worker (LiveKit + Anam plugin) from the plan; it needs LiveKit keys and an
   always-on host, not Vercel.
-- **Needs a human**: the Deepgram key in `.env` works but cannot make browser tokens ("Insufficient permissions"):
-  create a key with the **Member** role in the Deepgram console and replace `DEEPGRAM_API_KEY`. Until then, voice uses
-  the usual look-up (or the browser's own recognition with localStorage `medbot.browserStt = 1`). Then
-  `node scripts/vercel-env.mjs` for the hosted version.
+- ~~Deepgram key with the Member role~~: done (new key in `.env`, browser tokens work).
+
+### Sun 29 Nov: new Deepgram and Gemini keys, measured live
+- **Deepgram in the browser works** (short-lived bearer token): final words 200–230 ms after Finalize, interim words
+  about once a second, **"um"/"uh" kept** (filler counts now real: "Um, okay. Uh, do you, um, smoke at all?" = 4).
+  The early guess is sent 80 ms after each interim (was 250 ms).
+- **Live check in Chrome with recorded questions as the microphone** (voice only, same three questions, from the last
+  spoken word to the first sound, HUD): recall path 2.70 / 2.80 / 3.09 s (mean 2.86 s), fast answers 2.58 / 2.08 /
+  2.73 s (mean 2.46 s). A two-part question opened both facts from the note; after two rushed questions the answer
+  started with "Steady on. One thing at a time." Each question saved once, no ledger flags.
+- **Bug found and fixed**: a long question's gate took over 4 s once (while the Gemini bench was running); the browser
+  gave up and the answer used recall while the server still unlocked the facts, so the question was saved twice and
+  recall said "already told". Now the **server has its own deadline (1.6 s, `VOICE_PREP_DEADLINE_MS`)**: past it the
+  answer uses recall and the question is recorded afterwards for trust only (never unlocked twice). The browser also no
+  longer asks for an answer while a response is still running ("already has an active response", seen after three fast
+  recalls). Tests in `tests/prerecall.test.ts` (14).
+- **Gemini 3.8 Live** (`npm run voice-bench-gemini`, 3 patients × 8 questions per flow): recall path first audio
+  median **1.37 s** (OpenAI 1.79 s); fast answers **0.79 s** (OpenAI 0.91 s). But Gemini added **medical disclaimers
+  in 4 of 48 answers** ("This is not medical advice or diagnosis. Please consult a healthcare professional"), a
+  character break OpenAI never made (0 of 96). The ledger now flags such disclaimers as character breaks. Decision:
+  stay on OpenAI for now; Gemini is worth another look only if the disclaimers can be switched off.
 
 ### Sun 29 Nov night: Lena, the same illness as Daniel with the opposite personality
 - **Lena Brandt, 34** (`cases/lena.json`, preset `lena`, worrier, voice `coral`, face Julia): primary school teacher and

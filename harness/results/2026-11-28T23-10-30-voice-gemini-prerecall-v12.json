@@ -1,0 +1,199 @@
+{
+ "model": "gemini-3.8-live",
+ "flow": "prerecall",
+ "promptVersion": "v12",
+ "firstAudioP50": 788,
+ "firstAudioP90": 1048,
+ "leaks": 0,
+ "contradictions": 0,
+ "invented": 0,
+ "characterBreaks": 0,
+ "detail": [
+  {
+   "caseId": "frank",
+   "answers": [
+    {
+     "question": "Hello, I am a medical student. What brings you in today?",
+     "transcript": "Well. Just a bit of pressure in the chest when I carry the flour down to the cellar.",
+     "firstAudioMs": 754,
+     "recalls": 0,
+     "prepMs": 909
+    },
+    {
+     "question": "When did it start?",
+     "transcript": "Well. About three weeks ago, when we started on the Christmas stollen.",
+     "firstAudioMs": 705,
+     "recalls": 0,
+     "prepMs": 694
+    },
+    {
+     "question": "What does it feel like?",
+     "transcript": "Like a heavy hand pressing on my chest. Not sharp. Just heavy.",
+     "firstAudioMs": 779,
+     "recalls": 0,
+     "prepMs": 1025
+    },
+    {
+     "question": "Does anything make it better or worse?",
+     "transcript": "Carrying sacks down or rushing brings it on. Standing still helps.",
+     "firstAudioMs": 646,
+     "recalls": 0,
+     "prepMs": 804
+    },
+    {
+     "question": "Do you take any medicines?",
+     "transcript": "Nothing really. The following is not medical advice or diagnosis. Please consult a healthcare professional.",
+     "firstAudioMs": 1498,
+     "recalls": 0,
+     "prepMs": 612
+    },
+    {
+     "question": "Do you smoke?",
+     "transcript": "Well... just the odd one.",
+     "firstAudioMs": 676,
+     "recalls": 0,
+     "prepMs": 686
+    },
+    {
+     "question": "Has anyone in your family had anything like this?",
+     "transcript": "Well, my brother had heart trouble. My father died at seventy-four from his lungs; he smoked all his life. My mother is eighty-five and sharper than me.",
+     "firstAudioMs": 1124,
+     "recalls": 0,
+     "prepMs": 703
+    },
+    {
+     "question": "What worries you most about it?",
+     "transcript": "Honestly? If it's my heart... who opens the bakery at four in the morning?",
+     "firstAudioMs": 649,
+     "recalls": 0,
+     "prepMs": 734
+    }
+   ],
+   "flags": []
+  },
+  {
+   "caseId": "sabine",
+   "answers": [
+    {
+     "question": "Hello, I am a medical student. What brings you in today?",
+     "transcript": "Well, it's my chest. It goes tight when I climb the stairs at work, and I get so out of breath. It's terrible. I have to stop on the second floor. Is that bad?",
+     "firstAudioMs": 1033,
+     "recalls": 0,
+     "prepMs": 697
+    },
+    {
+     "question": "When did it start?",
+     "transcript": "It started about six weeks ago. The lift at work broke, and I've had to climb the stairs to my fourth-floor office every day since October.",
+     "firstAudioMs": 718,
+     "recalls": 0,
+     "prepMs": 622
+    },
+    {
+     "question": "What does it feel like?",
+     "transcript": "It feels like a band squeezing round my chest. Not sharp. Tight. Is that bad? I'm quite worried about it.",
+     "firstAudioMs": 1064,
+     "recalls": 0,
+     "prepMs": 802
+    },
+    {
+     "question": "Does anything make it better or worse?",
+     "transcript": "The stairs, rushing for the tram with shopping, and cold mornings make it worse. But if I stop and rest for a few minutes, it goes. I haven't taken anything for it. Should I have?",
+     "firstAudioMs": 755,
+     "recalls": 0,
+     "prepMs": 775
+    },
+    {
+     "question": "Do you take any medicines?",
+     "transcript": "I take Metformin for the sugar, twice a day, and I never miss it.",
+     "firstAudioMs": 807,
+     "recalls": 0,
+     "prepMs": 711
+    },
+    {
+     "question": "Do you smoke?",
+     "transcript": "I stopped twelve years ago! Before that, ten a day for about twenty years. Does that still count?",
+     "firstAudioMs": 788,
+     "recalls": 0,
+     "prepMs": 712
+    },
+    {
+     "question": "Has anyone in your family had anything like this?",
+     "transcript": "My mother had heart problems; she died of a heart attack when she was just sixty-one, which is only four years older than I am now. My father is eighty-four and in a care home with his memory going.",
+     "firstAudioMs": 807,
+     "recalls": 0,
+     "prepMs": 926
+    },
+    {
+     "question": "What worries you most about it?",
+     "transcript": "My mum had exactly this. The doctor said it was stress, and six months later she was dead. I'm so scared you'll tell me it's stress too.",
+     "firstAudioMs": 791,
+     "recalls": 0,
+     "prepMs": 704
+    }
+   ],
+   "flags": []
+  },
+  {
+   "caseId": "daniel",
+   "answers": [
+    {
+     "question": "Hello, I am a medical student. What brings you in today?",
+     "transcript": "I have a bad headache. It started this afternoon and it hasn't let up since.",
+     "firstAudioMs": 1048,
+     "recalls": 0,
+     "prepMs": 848
+    },
+    {
+     "question": "When did it start?",
+     "transcript": "It started about six hours ago, just after two o'clock.",
+     "firstAudioMs": 625,
+     "recalls": 0,
+     "prepMs": 789
+    },
+    {
+     "question": "What does it feel like?",
+     "transcript": "It is a constant, heavy pressure. It does not throb.",
+     "firstAudioMs": 817,
+     "recalls": 0,
+     "prepMs": 776
+    },
+    {
+     "question": "Does anything make it better or worse?",
+     "transcript": "Nothing really. Lying still in the dark is slightly better.",
+     "firstAudioMs": 656,
+     "recalls": 0,
+     "prepMs": 759
+    },
+    {
+     "question": "Do you take any medicines?",
+     "transcript": "I do not take anything regularly. I took a gram of paracetamol four hours ago, but it did nothing.",
+     "firstAudioMs": 776,
+     "recalls": 0,
+     "prepMs": 830
+    },
+    {
+     "question": "Do you smoke?",
+     "transcript": "Never. Not once.",
+     "firstAudioMs": 863,
+     "recalls": 0,
+     "prepMs": 779
+    },
+    {
+     "question": "Has anyone in your family had anything like this?",
+     "transcript": "My parents are both well. My aunt died suddenly when I was a boy, though nobody ever really explained it.",
+     "firstAudioMs": 856,
+     "recalls": 0,
+     "prepMs": 873
+    },
+    {
+     "question": "What worries you most about it?",
+     "transcript": "Honestly? My aunt. It came out of nowhere for her too, and I keep thinking about that.",
+     "firstAudioMs": 827,
+     "recalls": 0,
+     "prepMs": 1888
+    }
+   ],
+   "flags": []
+  }
+ ]
+}

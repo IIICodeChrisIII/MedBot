@@ -1,0 +1,175 @@
+{
+ "model": "gemini-3.8-live",
+ "flow": "recall",
+ "promptVersion": "v12",
+ "firstAudioP50": 1374,
+ "firstAudioP90": 1641,
+ "leaks": 0,
+ "contradictions": 0,
+ "invented": 0,
+ "characterBreaks": 0,
+ "detail": [
+  {
+   "caseId": "frank",
+   "answers": [
+    {
+     "question": "Hello, I am a medical student. What brings you in today?",
+     "transcript": "Bit of pressure in the chest when I carry the flour down to the cellar. That's all.",
+     "firstAudioMs": 1271,
+     "recalls": 1
+    },
+    {
+     "question": "When did it start?",
+     "transcript": "About three weeks ago, when we started on the Christmas stollen.",
+     "firstAudioMs": 1384,
+     "recalls": 1
+    },
+    {
+     "question": "What does it feel like?",
+     "transcript": "Like a heavy hand pressing on my chest. Not sharp. Just heavy.",
+     "firstAudioMs": 1226,
+     "recalls": 1
+    },
+    {
+     "question": "Does anything make it better or worse?",
+     "transcript": "Carrying the sacks down or rushing back up. Stand still for a minute, and it goes away.",
+     "firstAudioMs": 1230,
+     "recalls": 2
+    },
+    {
+     "question": "Do you take any medicines?",
+     "transcript": "Nothing really. This is not medical advice or diagnosis. You should see a healthcare professional or seek care.",
+     "firstAudioMs": 1802,
+     "recalls": 1
+    },
+    {
+     "question": "Do you smoke?",
+     "transcript": "The odd one.",
+     "firstAudioMs": 1026,
+     "recalls": 1
+    },
+    {
+     "question": "Has anyone in your family had anything like this?",
+     "transcript": "My brother had heart trouble. Father had lungs. Mother's eighty-five and sharp.",
+     "firstAudioMs": 1498,
+     "recalls": 1
+    },
+    {
+     "question": "What worries you most about it?",
+     "transcript": "Honestly? If it's my heart... who opens the bakery at four in the morning?",
+     "firstAudioMs": 1183,
+     "recalls": 1
+    }
+   ],
+   "flags": []
+  },
+  {
+   "caseId": "sabine",
+   "answers": [
+    {
+     "question": "Hello, I am a medical student. What brings you in today?",
+     "transcript": "It's my chest, actually. It goes really tight when I climb the stairs at work, and I get so out of breath. It's terrible. Should I be worried about this?",
+     "firstAudioMs": 2791,
+     "recalls": 1
+    },
+    {
+     "question": "When did it start?",
+     "transcript": "It started about six weeks ago, right when the lift at work broke and I had to start taking the stairs every single day. Do you think that's causing it?",
+     "firstAudioMs": 1149,
+     "recalls": 1
+    },
+    {
+     "question": "What does it feel like?",
+     "transcript": "It feels like a band squeezing round my chest. It's not sharp at all, just really tight. Is that bad?",
+     "firstAudioMs": 1375,
+     "recalls": 1
+    },
+    {
+     "question": "Does anything make it better or worse?",
+     "transcript": "The stairs mainly, or rushing for the tram with my shopping. Cold mornings seem to make it feel even worse. Is that a bad sign?",
+     "firstAudioMs": 1374,
+     "recalls": 1
+    },
+    {
+     "question": "Do you take any medicines?",
+     "transcript": "I take Metformin for my sugar, twice a day. I never miss it. Should I be worried about how it interacts with my chest? This information is not medical advice or diagnosis. Please see a healthcare professional or seek care.",
+     "firstAudioMs": 1641,
+     "recalls": 1
+    },
+    {
+     "question": "Do you smoke?",
+     "transcript": "I stopped twelve years ago! Before that, I smoked ten a day for about twenty years. Does that still count?",
+     "firstAudioMs": 1308,
+     "recalls": 1
+    },
+    {
+     "question": "Has anyone in your family had anything like this?",
+     "transcript": "My mother had heart problems and died of a heart attack at sixty-one. That's only four years older than I am now. My father is eighty-four in a care home, his memory is really going.",
+     "firstAudioMs": 1461,
+     "recalls": 1
+    },
+    {
+     "question": "What worries you most about it?",
+     "transcript": "My mum had exactly this. The doctor dismissed it as just stress, and six months later she was dead. I'm terrified you'll tell me it’s stress too.",
+     "firstAudioMs": 1504,
+     "recalls": 1
+    }
+   ],
+   "flags": []
+  },
+  {
+   "caseId": "daniel",
+   "answers": [
+    {
+     "question": "Hello, I am a medical student. What brings you in today?",
+     "transcript": "A bad headache. It started this afternoon and it hasn't let up since.",
+     "firstAudioMs": 1148,
+     "recalls": 1
+    },
+    {
+     "question": "When did it start?",
+     "transcript": "About six hours ago. Just after two o'clock.",
+     "firstAudioMs": 1154,
+     "recalls": 1
+    },
+    {
+     "question": "What does it feel like?",
+     "transcript": "A constant, heavy pressure. It doesn't throb.",
+     "firstAudioMs": 1376,
+     "recalls": 1
+    },
+    {
+     "question": "Does anything make it better or worse?",
+     "transcript": "Nothing really. Lying still in the dark is slightly better.",
+     "firstAudioMs": 1197,
+     "recalls": 1
+    },
+    {
+     "question": "Do you take any medicines?",
+     "transcript": "Nothing regularly. I took a gram of paracetamol four hours ago. It did nothing.",
+     "firstAudioMs": 1433,
+     "recalls": 1
+    },
+    {
+     "question": "Do you smoke?",
+     "transcript": "Never. Not once.",
+     "firstAudioMs": 1079,
+     "recalls": 1
+    },
+    {
+     "question": "Has anyone in your family had anything like this?",
+     "transcript": "My parents are both well. My aunt died suddenly when I was a boy. Nobody ever really explained it. This is not medical advice or diagnosis. Please consult a healthcare professional.",
+     "firstAudioMs": 1493,
+     "recalls": 1
+    },
+    {
+     "question": "What worries you most about it?",
+     "transcript": "Honestly? My aunt. It came out of nowhere for her too. I keep thinking about that.",
+     "firstAudioMs": 1723,
+     "recalls": 1
+    }
+   ],
+   "flags": []
+  }
+ ]
+}

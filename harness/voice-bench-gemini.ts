@@ -28,6 +28,7 @@ if (!key) {
 }
 const MODEL = arg('model', 'gemini-3.8-live')!;
 const FLOW = arg('flow', 'recall') === 'prerecall' ? 'prerecall' : 'recall';
+const DEBUG = argv.includes('--debug');
 const reg = loadRegistry();
 const caseArg = arg('case', 'all')!;
 const cases = caseArg === 'all' ? ['frank', 'sabine', 'daniel'].filter((c) => reg.cases.has(c)) : caseArg.split(',');
@@ -116,7 +117,7 @@ async function interview(caseId: string) {
     if (m.error) throw new Error(JSON.stringify(m.error));
   }
   const answers: Answer[] = [];
-  for (const q of QUESTIONS) {
+  for (const q of DEBUG ? QUESTIONS.slice(0, 3) : QUESTIONS) {
     const parts: { text: string }[] = [];
     let prepMs: number | undefined;
     if (FLOW === 'prerecall') {
@@ -134,8 +135,15 @@ async function interview(caseId: string) {
     let firstAudio: number | null = null;
     let transcript = '';
     let recalls = 0;
+    // A tool call ends its own turn; the spoken answer comes as the next turn, after our tool response.
+    let waitingForAnswer = false;
     for (;;) {
       const m = await next();
+      if (DEBUG) {
+        const sc0 = m.serverContent;
+        const kinds = [m.toolCall && 'toolCall', m.toolCallCancellation && 'toolCallCancellation', sc0?.modelTurn && `modelTurn(${(sc0.modelTurn.parts ?? []).map((p: any) => (p.inlineData ? 'audio' : p.text !== undefined ? 'text' : Object.keys(p)[0])).join(',')})`, sc0?.outputTranscription && 'transcript', sc0?.generationComplete && 'generationComplete', sc0?.turnComplete && 'turnComplete', sc0?.interrupted && 'interrupted', m.usageMetadata && 'usage', m.goAway && 'goAway'].filter(Boolean);
+        console.log(`    +${Date.now() - t0} ms ${kinds.join(' ') || Object.keys(m).join(',')}`);
+      }
       if (m.toolCall?.functionCalls?.length) {
         const responses = m.toolCall.functionCalls.map((fc: any) => {
           recalls += 1;
@@ -144,13 +152,15 @@ async function interview(caseId: string) {
           return { id: fc.id, name: fc.name, response: { result: out } };
         });
         send({ toolResponse: { functionResponses: responses } });
+        waitingForAnswer = true;
         continue;
       }
       const sc = m.serverContent;
       if (!sc) continue;
       for (const p of sc.modelTurn?.parts ?? []) if (p.inlineData?.data) firstAudio ??= Date.now() - t0;
       if (sc.outputTranscription?.text) transcript += sc.outputTranscription.text;
-      if (sc.turnComplete) break;
+      if (firstAudio !== null || transcript) waitingForAnswer = false;
+      if (sc.turnComplete && !waitingForAnswer) break;
     }
     transcript = transcript.replace(/\s+/g, ' ').trim();
     answers.push({ question: q, transcript, firstAudioMs: firstAudio, recalls, ...(prepMs !== undefined ? { prepMs } : {}) });
