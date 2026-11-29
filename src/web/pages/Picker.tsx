@@ -165,7 +165,7 @@ export function Picker() {
 
           <Carousel
             loaded={presets.length > 0}
-            look={effective}
+            look={mode}
             photos={photos}
             items={visiblePresets}
             sel={sel}
@@ -190,11 +190,10 @@ export function Picker() {
                   <button
                     key={m.id}
                     type="button"
-                    className="pill"
-                    aria-pressed={effective === m.id}
+                    className={`pill ${off ? 'preview' : ''}`}
+                    aria-pressed={mode === m.id}
                     onClick={() => setMode(m.id)}
-                    disabled={off}
-                    title={off ? 'Not available here: voice needs the API key and online mode' : m.id === 'video' ? 'Talk out loud and see the patient’s face' : m.id === 'voice' ? 'Talk out loud, no face' : 'Type your questions'}
+                    title={off ? `Preview only here: Start opens a ${voiceOk ? 'voice' : 'text'} interview on this machine` : m.id === 'video' ? 'Talk out loud and see the patient’s face' : m.id === 'voice' ? 'Talk out loud, no face' : 'Type your questions'}
                   >
                     {m.label}
                   </button>

@@ -1442,3 +1442,29 @@ body { font-feature-settings: 'cv11', 'ss01'; }
 /* On a face or photo, the play button sits as a badge at the lower right instead of over the face */
 .corb.withpfp .play { left: auto; top: auto; right: 7%; bottom: 7%; margin: 0; width: 56px; height: 56px; background: var(--primary); box-shadow: 0 2px 8px rgb(0 0 0 / 0.18); }
 .corb.withpfp .play svg { fill: var(--primary-fg); width: 22px; height: 22px; }
+
+/* Bottom bar at every width: format left, mode centred, Start right; on narrow windows the mode gets its own
+   centred row */
+@media (max-width: 1100px) {
+  .stagebar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .stagebar .modes { margin-left: 0; justify-self: center; }
+  .stagebar .pill.go { margin-left: 0; justify-self: end; }
+  .pill { padding: 0 14px; font-size: 16px; }
+}
+@media (max-width: 960px) {
+  .stagebar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'format go' 'modes modes'; row-gap: 10px; }
+  .stagebar .format { grid-area: format; }
+  .stagebar .modes { grid-area: modes; justify-self: center; }
+  .stagebar .pill.go { grid-area: go; }
+}
+@media (max-width: 760px) {
+  .stagebar { display: flex; flex-direction: column; align-items: center; }
+  .stagebar .format, .stagebar .modes { justify-content: center; }
+  .stagebar .pill.go { align-self: stretch; }
+}
+/* Captions never run into the bar: two lines at most */
+.ctext span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.stagebar { grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); }
+.stagebar .pillgroup { flex-wrap: nowrap; }
+@media (max-width: 1100px) { .pill { padding: 0 12px; font-size: 15px; height: 42px; } .pillgroup { gap: 2px; } }
+@media (max-width: 760px) { .stagebar .pillgroup { flex-wrap: wrap; } }
