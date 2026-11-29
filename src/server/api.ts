@@ -23,7 +23,7 @@ import { makeHint } from '../engine/hint';
 import { STATIONS, isStation, doorNote, sprintResult } from '../engine/station';
 import { buildOutcome } from '../engine/outcome';
 import { mountRoleplay } from './rooms';
-import { avatarFor, directorNotesFor, mintAnamToken, EMOTION_CUES } from './avatar';
+import { avatarFor, avatarPreview, directorNotesFor, mintAnamToken, EMOTION_CUES } from './avatar';
 
 const RESULTS_DIR = path.join(ROOT, 'harness', 'results');
 
@@ -532,6 +532,22 @@ export async function createApi() {
     } catch (e) {
       res.status(502).json({ error: (e as Error).message });
     }
+  });
+
+  /** Preview photos of each patient's face for the picker, by case id (empty without an Anam key). */
+  router.get('/avatar/previews', async (_req, res) => {
+    if (!anamKey) return void res.json({});
+    await refreshRegistry();
+    const out: Record<string, string> = {};
+    await Promise.all(
+      [...reg.cases.values()].map(async (c) => {
+        const id = avatarFor(c.id, c.profile.sex, c.profile.age);
+        if (!id) return;
+        const url = await avatarPreview(anamKey, id).catch(() => null);
+        if (url) out[c.id] = url;
+      }),
+    );
+    res.json(out);
   });
 
   /** A short-lived Anam session token for the patient's face (the key itself never leaves the server). */

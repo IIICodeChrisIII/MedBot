@@ -1432,3 +1432,13 @@ body { font-feature-settings: 'cv11', 'ss01'; }
 .composer input[type='text']:focus, .composer input[type='text']:focus-visible {
   border-color: var(--line-strong) !important; box-shadow: var(--shadow-sm), 0 0 0 4px color-mix(in oklab, var(--ring) 22%, transparent) !important;
 }
+
+/* Picker portraits for Voice only (drawn face) and Video (photo of the video face) */
+.pfp { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--panel-tab); box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.04); }
+.pfp.drawn svg.face { width: 62%; height: auto; margin-top: 6%; }
+.pfp.photo { background: var(--card-2); }
+.pfp.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; user-select: none; }
+.citem.near .pfp, .citem.far .pfp { filter: saturate(0.9); }
+/* On a face or photo, the play button sits as a badge at the lower right instead of over the face */
+.corb.withpfp .play { left: auto; top: auto; right: 7%; bottom: 7%; margin: 0; width: 56px; height: 56px; background: var(--primary); box-shadow: 0 2px 8px rgb(0 0 0 / 0.18); }
+.corb.withpfp .play svg { fill: var(--primary-fg); width: 22px; height: 22px; }

@@ -82,6 +82,8 @@ async function j<T>(res: Response): Promise<T> {
 export const api = {
   config: () => fetch('/api/config').then((r) => j<Config>(r)),
   presets: () => fetch('/api/presets').then((r) => j<Preset[]>(r)),
+  /** Photos of the patients' video faces, by case id (empty without an Anam key). */
+  avatarPreviews: () => fetch('/api/avatar/previews').then((r) => j<Record<string, string>>(r)),
   start: (body: { presetId?: string; caseId?: string; personaId?: string; mode: 'voice' | 'text'; mock?: boolean; realtimeModel?: string; station?: Station }) =>
     fetch('/api/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => j<SessionView & { id: string }>(r)),
   session: (id: string) => fetch(`/api/sessions/${id}`).then((r) => j<SessionView>(r)),

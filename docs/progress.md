@@ -353,6 +353,11 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - Interview chat is flat (ElevenLabs UI Message "flat"): the patient's words sit on the page, the student's
   questions are soft grey pills, the input, Ask and Hint are rounded pills, no visible scrollbar (a fade at the
   top instead). In text mode the patient's living sphere from the picker sits next to the name.
+- What stands for each patient in the picker follows the mode: Text only shows the living sphere, Voice only the
+  drawn face, Video a photo of the patient's video face (Anam `imageUrl` via `GET /api/avatar/previews`, which
+  reads the avatars with the server key, starts no session, uses no minutes, and caches the links until they
+  expire; without a key, or without a photo, the drawn face stands in). On a face or photo the play button sits
+  as a badge at the lower right.
 - Top bar: icons only (new patient, past sessions, proof, board, theme), no divider. Explanatory sentences cut
   on the diagnosis, note, proof, case creator and login screens. The drawn faces stay on the board and roleplay.
 

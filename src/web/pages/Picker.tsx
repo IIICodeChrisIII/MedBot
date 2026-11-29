@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { api, go, openBoardWindow, type Config, type Preset, type Station } from '../api';
-import { IconButton, TopBar } from '../components';
+import { Face, IconButton, TopBar } from '../components';
 import { GradientOrb } from '../gradient-orb';
 import { TextureOrb } from '../texture-orb';
 import { STATIONS, isStation } from '../../engine/station';
@@ -41,10 +41,12 @@ export function Picker() {
   const [mock, setMock] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<Record<string, string>>({});
 
   useEffect(() => {
     api.presets().then(setPresets).catch((e) => setErr(String(e)));
     api.config().then(setConfig).catch(() => undefined);
+    api.avatarPreviews().then(setPhotos).catch(() => undefined);
   }, []);
   useEffect(() => localStorage.setItem(MODE_KEY, mode), [mode]);
   useEffect(() => localStorage.setItem('frank.mini', mini ? '1' : '0'), [mini]);
@@ -163,6 +165,8 @@ export function Picker() {
 
           <Carousel
             loaded={presets.length > 0}
+            look={effective}
+            photos={photos}
             items={visiblePresets}
             sel={sel}
             onSelect={setSel}
@@ -238,7 +242,7 @@ function offsetOf(i: number, c: number): number {
 }
 
 /** The patients as a row of spheres: the chosen one large in the middle, its neighbours smaller to each side. */
-function Carousel(p: { loaded: boolean; items: Preset[]; sel: string; onSelect: (id: string) => void; onStart: () => void; busy: boolean; debug: boolean }) {
+function Carousel(p: { loaded: boolean; look: Mode; photos: Record<string, string>; items: Preset[]; sel: string; onSelect: (id: string) => void; onStart: () => void; busy: boolean; debug: boolean }) {
   const n = p.items.length;
   const c = Math.max(0, p.items.findIndex((x) => x.id === p.sel));
   const step = (d: number) => {
@@ -277,14 +281,14 @@ function Carousel(p: { loaded: boolean; items: Preset[]; sel: string; onSelect: 
           <div key={x.id} className={`citem ${pos}`} style={{ '--off': off } as CSSProperties} aria-hidden={pos === 'gone' || pos === 'far'}>
             <button
               type="button"
-              className="corb"
+              className={`corb ${p.look === 'text' ? '' : 'withpfp'}`}
               onClick={() => (off === 0 ? p.onStart() : p.onSelect(x.id))}
               disabled={off === 0 && p.busy}
               aria-label={off === 0 ? `Start the interview with ${x.name}` : `Choose ${x.name}`}
               tabIndex={pos === 'center' || pos === 'near' ? 0 : -1}
               title={off === 0 ? `“${x.openingLine}”` : undefined}
             >
-              {pos === 'gone' ? <GradientOrb caseId={x.caseId} /> : <TextureOrb caseId={x.caseId} />}
+              <Portrait x={x} look={p.look} photo={p.photos[x.caseId]} still={pos === 'gone'} />
               {off === 0 ? (
                 <span className="play" aria-hidden="true">
                   <svg viewBox="0 0 24 24">
@@ -318,4 +322,23 @@ function Carousel(p: { loaded: boolean; items: Preset[]; sel: string; onSelect: 
       ) : null}
     </div>
   );
+}
+
+/** What stands for the patient in the row: the living sphere (text), the drawn face (voice), the video face's photo (video). */
+function Portrait({ x, look, photo, still }: { x: Preset; look: Mode; photo?: string; still: boolean }) {
+  if (look === 'video' && photo) {
+    return (
+      <span className="pfp photo">
+        <img src={photo} alt="" draggable={false} loading="lazy" />
+      </span>
+    );
+  }
+  if (look === 'voice' || look === 'video') {
+    return (
+      <span className="pfp drawn">
+        <Face persona={x.personaId} sex={x.sex} caseId={x.caseId} age={x.age} />
+      </span>
+    );
+  }
+  return still ? <GradientOrb caseId={x.caseId} /> : <TextureOrb caseId={x.caseId} />;
 }

@@ -118,3 +118,21 @@ function withoutField(body: Record<string, unknown>, f: string): Record<string, 
   delete pc[f];
   return { ...rest, personaConfig: pc };
 }
+
+/**
+ * Preview stills of the patients' faces for the picker (Anam GET /v1/avatars/{id}, field imageUrl). Reading an
+ * avatar starts no session and uses no face minutes. The links expire, so they are cached until shortly before
+ * imageUrlsExpireAt (or 45 minutes when Anam gives no expiry).
+ */
+const previewCache = new Map<string, { url: string | null; until: number }>();
+export async function avatarPreview(apiKey: string, avatarId: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+  const hit = previewCache.get(avatarId);
+  if (hit && hit.until > Date.now()) return hit.url;
+  const r = await fetchImpl(`${ANAM_BASE}/v1/avatars/${encodeURIComponent(avatarId)}`, { headers: { Authorization: `Bearer ${apiKey}` } });
+  if (!r.ok) throw new Error(`Anam avatar ${r.status}`);
+  const a = (await r.json()) as { imageUrl?: string | null; portraitImageUrl?: string | null; imageUrlsExpireAt?: string | null };
+  const url = a.imageUrl || a.portraitImageUrl || null;
+  const exp = a.imageUrlsExpireAt ? Date.parse(a.imageUrlsExpireAt) - 5 * 60_000 : NaN;
+  previewCache.set(avatarId, { url, until: Number.isFinite(exp) ? exp : Date.now() + 45 * 60_000 });
+  return url;
+}
