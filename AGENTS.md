@@ -51,8 +51,9 @@ they are kept for the presentation. One account is already used up.
 
 ## HackaTUM challenge brief (Avelios — VIP: Virtual Interview Patient)
 
-Source: Avelios HackaTUM November 2026 challenge pitch. Keep this front of mind before adding or changing anything so
-we sharpen what actually wins instead of blindly piling on features.
+Source: Avelios HackaTUM November 2026 challenge pitch — full slide deck saved at
+`docs/avelios-vip-challenge-slides.pdf`. Keep this front of mind before adding or changing anything so we sharpen what
+actually wins instead of blindly piling on features.
 
 ### What it is for (the problem)
 
