@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { api, go, openBoardWindow, rememberSession, useSessionStream, fmtClock, type TurnView } from '../api';
-import { MoodFace, TopBar, latencyClass } from '../components';
+import { TopBar, latencyClass } from '../components';
+import { Orb, orbColors, orbSeed, type AgentState } from '../orb-lazy';
 import { VoiceClient, pttWanted, setPttWanted, prerecallWanted, setPrerecallWanted, fastFaceWanted, setFastFaceWanted, subtitlesWanted, setSubtitlesWanted, type LiveItem, type MicKind, type VoiceStatus } from '../voice';
 import '../subtitles.css';
 import { faceWanted, setFaceWanted, type FaceState } from '../face';
@@ -52,6 +53,9 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const stick = useRef(true);
   const inputRef = useRef<HTMLInputElement>(null);
   const talking = useRef(false);
+  const levelRef = useRef(0);
+  levelRef.current = level;
+  const getMicLevel = useRef(() => levelRef.current).current;
 
   const s = view?.snapshot;
   const isVoice = s?.mode === 'voice';
@@ -260,6 +264,40 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const latestExamRow = [...rows].reverse().find((r) => r.exams?.length);
   const talkingNow = speaking === 'patient' || (!isVoice && recentReply);
   const first = s.patientName.split(' ')[0];
+  const colors = orbColors(s.caseId);
+  const seed = orbSeed(s.caseId);
+  const waitingForPatient =
+    !!pending || (isVoice && vStatus === 'live' && speaking === null && lastRow?.role === 'student' && !lastRow.partial && !lastRow.failed);
+  const agent: AgentState =
+    s.status !== 'active'
+      ? null
+      : talkingNow
+        ? 'talking'
+        : speaking === 'student'
+          ? 'listening'
+          : waitingForPatient
+            ? 'thinking'
+            : isVoice && vStatus === 'live' && !ptt
+              ? 'listening'
+              : null;
+  const stateText =
+    agent === 'talking'
+      ? `${first} is talking`
+      : agent === 'thinking'
+        ? `${first} is thinking…`
+        : speaking === 'student'
+          ? 'Listening…'
+          : s.status !== 'active'
+            ? 'Interview ended'
+            : isVoice
+              ? vStatus === 'live'
+                ? ptt
+                  ? 'Hold space or the mic to talk'
+                  : 'Listening, just talk'
+                : vStatus === 'connecting'
+                  ? 'Connecting…'
+                  : ' '
+              : ' ';
   const statusText =
     s.status !== 'active'
       ? 'Interview ended'
@@ -338,7 +376,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
         }
       />
 
-      <div className={`convo ${showFace ? 'withface' : ''}`}>
+      <div className={`convo ${showFace ? 'withface' : isVoice ? 'voiceonly' : ''}`}>
         {showFace ? (
           <FaceStage
             first={first}
@@ -356,13 +394,29 @@ export function Interview({ sessionId }: { sessionId: string }) {
           />
         ) : (
           <>
-            <div className="patientcard">
-              <MoodFace mood={s.emotion} sex={s.patientSex} caseId={s.caseId} age={s.patientAge} talking={talkingNow} size={72} />
-              <div className="who">
-                <b>{s.patientName}</b>
-                <span className="muted sub">{pending ? `${first} is thinking…` : speaking === 'patient' ? `${first} is talking` : ' '}</span>
+            {isVoice ? (
+              <div className="voicestage">
+                <div className="orbwell">
+                  <div className="orbdisc">
+                    <Orb colors={colors} seed={seed} agentState={agent} getInputVolume={getMicLevel} />
+                  </div>
+                </div>
+                <div className="vname">{s.patientName}</div>
+                <div className={`vstate ${agent === 'thinking' ? 'shimmer' : ''}`}>{stateText}</div>
               </div>
-            </div>
+            ) : (
+              <div className="patientcard">
+                <div className="orbwell" style={{ width: 56, height: 56 }}>
+                  <div className="orbdisc">
+                    <Orb colors={colors} seed={seed} agentState={agent} />
+                  </div>
+                </div>
+                <div className="who">
+                  <b>{s.patientName}</b>
+                  <span className="muted sub">{agent === 'talking' || agent === 'thinking' ? stateText : ' '}</span>
+                </div>
+              </div>
+            )}
             <div
               className="transcript"
               ref={scroller}
@@ -692,7 +746,11 @@ function FaceStage(p: {
       />
       {!live ? (
         <div className="faceveil">
-          <MoodFace mood={p.mood} sex={p.sex} caseId={p.caseId} age={p.age} talking={p.talking} size={136} />
+          <div className="orbwell" style={{ width: 150, height: 150 }}>
+            <div className="orbdisc">
+              <Orb colors={orbColors(p.caseId)} seed={orbSeed(p.caseId)} agentState={p.talking ? 'talking' : 'thinking'} />
+            </div>
+          </div>
           {msg ? <span className="facemsg">{msg}</span> : null}
           {state === 'blocked' ? (
             <button className="btn small primary" onClick={p.onUnblock}>

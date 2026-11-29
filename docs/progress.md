@@ -330,6 +330,20 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   Before, every man wore Frank's baker's hat. The expression still follows the mood (brows, eyes, talking mouth).
   Patients made with the case creator get a plain face by sex and age.
 
+### Sun 29 Nov night: ElevenLabs UI look, the patient's voice is an orb
+- **Whole app restyled to ElevenLabs UI** (ui.elevenlabs.io, MIT): their shadcn neutral theme (oklch white /
+  near-black, radius 0.625rem), Geist and Geist Mono, and their Button, Input, Card, Badge, Tabs and Message
+  specs. The tokens are in the top of `src/web/styles.css` under the old names (`--paper`, `--ink`, `--teal` …),
+  so every page picked it up; an "ElevenLabs UI layer" at the end of that file restyles the rest. The ECG grid,
+  Bricolage and IBM Plex are gone. Red flags stay red; "found" is now blue instead of teal.
+- **The patient's voice is the ElevenLabs Orb** (`src/web/orb.tsx`, their component with three small changes: the
+  noise texture is served locally as `/orb-noise.png`, dark mode follows our theme, and while listening the
+  student's real mic level drives it). Voice only: a large orb above the transcript, with "is talking / is
+  thinking / Listening" under it. Text: a small orb next to the name. Video: the orb stands in while the face
+  connects. Each patient has an orb colour of their own (`src/web/orb-colors.ts`). three.js loads only on the
+  interview screen (`orb-lazy.tsx`), and without WebGL a CSS gradient disc stands in.
+- The drawn faces stay on the picker cards, the board and roleplay.
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 
