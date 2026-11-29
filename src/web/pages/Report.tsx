@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { api, fmtClock, go, type CommunicationReport, type Reflection, type ReportResponse, type Report as R } from '../api';
-import { FlagMark, Iceberg, KeyMark, TopBar, chipTier, depthLabels, type BergChip } from '../components';
+import { FlagMark, Icon, Iceberg, KeyMark, TopBar, chipTier, depthLabels, type BergChip, type IconName } from '../components';
+import { NOTE_HEADS, notAsked, parseNote } from '../note-sections';
 import { VERDICT_LABELS } from '../../engine/reflect';
 import { SKILL_LABELS } from '../../engine/coach';
 import { BADGES, levelInfo, recordSession, totalXp, type SessionRecord } from '../../engine/learner';
@@ -601,37 +602,126 @@ function SafetyChecklist({ data, open, setOpen, flagNotes, show }: { data: Repor
   );
 }
 
+/* ---------------------------------------------------------------- shared card pieces */
+
+/** A card title with an icon tile, an optional one-line subtitle and something on the right (a pager, tools). */
+function CardHead({ icon, title, sub, right }: { icon: IconName; title: string; sub?: ReactNode; right?: ReactNode }) {
+  return (
+    <header className="cardhead">
+      <span className="cico" aria-hidden="true">
+        <Icon name={icon} />
+      </span>
+      <div className="ctitle">
+        <h3>{title}</h3>
+        {sub ? <p>{sub}</p> : null}
+      </div>
+      {right ? <div className="cright">{right}</div> : null}
+    </header>
+  );
+}
+
+/** Score as a ring: 4/12 reads at a glance, without a table. */
+function ScoreRing({ value, max }: { value: number | null; max: number }) {
+  const r = 23;
+  const c = 2 * Math.PI * r;
+  const f = value == null || !max ? 0 : value / max;
+  return (
+    <div className="ring" role="img" aria-label={value == null ? 'Score pending' : `${value} of ${max}`}>
+      <svg viewBox="0 0 56 56" aria-hidden="true">
+        <circle className="bg" cx="28" cy="28" r={r} />
+        <circle className="fg" cx="28" cy="28" r={r} strokeDasharray={`${c * f} ${c}`} transform="rotate(-90 28 28)" />
+      </svg>
+      <span className="num">
+        <b>{value ?? '–'}</b>
+        <small>/{max}</small>
+      </span>
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- step 2: communication */
 
-const NOTE_KIND: Record<Note['kind'], string> = { good: 'What worked', bad: 'Missed opportunity', info: 'Try next time' };
+type Rating = CommunicationReport['ratings'][number];
 
+const NOTE_KIND: Record<Note['kind'], { label: string; icon: IconName }> = {
+  bad: { label: 'Missed opportunity', icon: 'target' },
+  info: { label: 'Try next time', icon: 'bulb' },
+  good: { label: 'What worked', icon: 'check' },
+};
+const SKILL_ICON: Record<Rating['skill'], IconName> = {
+  open_questions: 'ask',
+  listening: 'ear',
+  empathy: 'heart',
+  ice: 'bulb',
+  signposting: 'signpost',
+  plain_language: 'type',
+};
+const SCORE_WORD = ['Not yet', 'Partly', 'Strong'] as const;
+const SCORE_TONE = ['bad', 'mid', 'good'] as const;
+
+/**
+ * Left: what to change (coach's notes) and trust over the interview. Right: the six Calgary-Cambridge skills as one
+ * compact list, then the missed emotional moments, one at a time.
+ */
 function CommunicationStep({ data, comm, notes }: { data: ReportResponse; comm: CommunicationReport | null; notes: Note[] }) {
   const rep = data.report;
-  const c = rep.counts;
   return (
-    <div className="s2">
-      {notes.length ? (
-        <div className="takeaways">
-          {notes.map((n, i) => (
-            <Takeaway key={i} note={n} />
-          ))}
-        </div>
-      ) : (
-        <p className="muted">No coaching notes: ask a few questions first.</p>
-      )}
-      <div className="stepgrid s2main">
-        <Communication comm={comm} counts={c} />
-        <div className="s2side">
-          <MissedMoments comm={comm} />
-          <TrustSpark timeline={rep.trustTimeline} thresholds={data.snapshot.thresholds} />
-        </div>
+    <div className="stepgrid s2main">
+      <div className="s2col">
+        <CoachNotes notes={notes} />
+        <TrustSpark timeline={rep.trustTimeline} thresholds={data.snapshot.thresholds} />
+      </div>
+      <div className="s2col">
+        <Communication comm={comm} counts={rep.counts} />
+        <MissedMoments comm={comm} name={data.snapshot.patientName.split(' ')[0]!} />
       </div>
     </div>
   );
 }
 
-/** One coaching note: four lines, the rest on request (long quotes from the patient would otherwise fill the screen). */
-function Takeaway({ note }: { note: Note }) {
+function CoachNotes({ notes }: { notes: Note[] }) {
+  const rank = { bad: 0, info: 1, good: 2 } as const;
+  const work = notes.filter((n) => n.kind !== 'good').sort((a, b) => rank[a.kind] - rank[b.kind]);
+  const keep = notes.filter((n) => n.kind === 'good');
+  return (
+    <section className="card coachcard">
+      <CardHead
+        icon="target"
+        title="Coach's notes"
+        sub={notes.length ? `${work.length} to work on · ${keep.length} that worked` : undefined}
+      />
+      {!notes.length ? (
+        <p className="muted">No coaching notes: ask a few questions first.</p>
+      ) : (
+        <div className="cgroups">
+          {work.length ? (
+            <div className="cgroup">
+              <p className="glabel">Work on</p>
+              <ul className="clist">
+                {work.map((n, i) => (
+                  <CoachItem key={i} note={n} />
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {keep.length ? (
+            <div className="cgroup">
+              <p className="glabel">Keep doing</p>
+              <ul className="clist">
+                {keep.map((n, i) => (
+                  <CoachItem key={i} note={n} />
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** One coaching note: two lines, the rest on request (long quotes from the patient would otherwise fill the screen). */
+function CoachItem({ note }: { note: Note }) {
   const [open, setOpen] = useState(false);
   const [long, setLong] = useState(false);
   const ref = useRef<HTMLParagraphElement>(null);
@@ -639,88 +729,153 @@ function Takeaway({ note }: { note: Note }) {
     const el = ref.current;
     if (el && !open) setLong(el.scrollHeight > el.clientHeight + 2);
   }, [note.text, open]);
+  const k = NOTE_KIND[note.kind];
   return (
-    <div className={`card take ${note.kind}`}>
-      <p className="label">{NOTE_KIND[note.kind]}</p>
-      <b>{note.title}</b>
-      <p ref={ref} className={open ? 'txt' : 'txt clamp'}>
-        {note.text}
-      </p>
-      {long ? (
-        <button type="button" className="linkbtn more" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-          {open ? 'Less' : 'More'}
-        </button>
-      ) : null}
-    </div>
+    <li className={`coachitem ${note.kind}`}>
+      <span className="cdot" title={k.label} aria-label={k.label}>
+        <Icon name={k.icon} />
+      </span>
+      <div className="cbody">
+        <b>{note.title}</b>
+        <p ref={ref} className={open ? 'txt' : 'txt clamp'}>
+          {note.text}
+        </p>
+        {long ? (
+          <button type="button" className="linkbtn more" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+            {open ? 'Less' : 'More'}
+          </button>
+        ) : null}
+      </div>
+    </li>
   );
 }
 
 function Communication({ comm, counts }: { comm: CommunicationReport | null; counts: R['counts'] }) {
-  const total = comm ? comm.ratings.reduce((a, r) => a + r.score, 0) : 0;
-  const max = comm ? comm.ratings.length * 2 : 0;
+  const total = comm ? comm.ratings.reduce((a, r) => a + r.score, 0) : null;
+  const max = comm ? comm.ratings.length * 2 : 12;
+  const stats: [number, string, string][] = [
+    [counts.openQuestions, 'open', 'Open questions'],
+    [counts.closedQuestions, 'closed', 'Closed questions'],
+    [counts.empathy, 'empathic', 'Empathic statements'],
+  ];
+  if (counts.jargon) stats.push([counts.jargon, 'jargon', 'Medical jargon used']);
+  if (counts.interruptions) stats.push([counts.interruptions, 'interrupted', 'Times you interrupted']);
   return (
     <section className="card commcard">
-      <div className="commhead">
-        <div>
-          <p className="label">How you communicated (Calgary-Cambridge)</p>
-          <p className="commstats">
-            {counts.openQuestions} open · {counts.closedQuestions} closed questions · {counts.empathy} empathic {counts.empathy === 1 ? 'statement' : 'statements'}
-            {counts.jargon ? ` · ${counts.jargon} jargon` : ''}
-            {counts.interruptions ? ` · ${counts.interruptions} interruptions` : ''}
-          </p>
+      <div className="commtop">
+        <ScoreRing value={total} max={max} />
+        <div className="commtitle">
+          <h3>How you communicated</h3>
+          <p>Calgary-Cambridge · tap a skill for the details</p>
+          <div className="statchips">
+            {stats.map(([n, label, title]) => (
+              <span key={label} className={`stat ${label === 'jargon' || label === 'interrupted' ? 'warn' : ''}`} title={title}>
+                <b className="num">{n}</b> {label}
+              </span>
+            ))}
+          </div>
         </div>
-        {comm ? (
-          <span className="commscore num">
-            {total}
-            <small>/{max}</small>
-          </span>
-        ) : null}
       </div>
       {!comm ? (
         <p className="muted">The tutor is reading your interview…</p>
       ) : (
-        <div className="skills">
+        <ul className="skilllist">
           {comm.ratings.map((r) => (
-            <div className="skill" key={r.skill}>
-              <span className="pips" aria-label={`${r.score} of 2`}>
-                <i className={r.score >= 1 ? 'on' : ''} />
-                <i className={r.score >= 2 ? 'on' : ''} />
-              </span>
-              <div>
-                <b>{SKILL_LABELS[r.skill].label}</b>
-                {r.evidence ? <span className="ev">“{r.evidence}”</span> : null}
-                <span className="tip">{r.tip}</span>
-              </div>
-            </div>
+            <SkillRow key={r.skill} r={r} />
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );
 }
 
-function MissedMoments({ comm }: { comm: CommunicationReport | null }) {
-  if (!comm) return null;
+function SkillRow({ r }: { r: Rating }) {
+  const [open, setOpen] = useState(false);
   return (
-    <section className="card">
-      <p className="label">Missed emotional moments</p>
-      {comm.missedCues.length ? (
-        <div className="moments">
-          {comm.missedCues.map((m) => (
-            <div className="mcue" key={m.turn}>
-              <span className="pt">
-                <b>Patient:</b> “{m.patientCue}”
+    <li className={`skillrow ${SCORE_TONE[r.score]} ${open ? 'open' : ''}`}>
+      <button type="button" className="skillbtn" onClick={() => setOpen((o) => !o)} aria-expanded={open} title={SKILL_LABELS[r.skill].what}>
+        <span className="sico" aria-hidden="true">
+          <Icon name={SKILL_ICON[r.skill]} />
+        </span>
+        <span className="sname">{SKILL_LABELS[r.skill].label}</span>
+        <span className="smeter" aria-label={`${r.score} of 2`}>
+          <i className={r.score >= 1 ? 'on' : ''} />
+          <i className={r.score >= 2 ? 'on' : ''} />
+        </span>
+        <span className="sword">{SCORE_WORD[r.score]}</span>
+        <span className="chev" aria-hidden="true">
+          <Icon name="chevDown" />
+        </span>
+      </button>
+      {open ? (
+        <div className="sdetail">
+          {r.evidence ? (
+            <p className="ev">
+              <span>You said</span>“{r.evidence}”
+            </p>
+          ) : (
+            <p className="ev none">No example of this in the interview.</p>
+          )}
+          <p className="tip">
+            <Icon name="bulb" />
+            <span>{r.tip}</span>
+          </p>
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+/** The moments a feeling went unanswered, one at a time, as the exchange it was (and what to say instead). */
+function MissedMoments({ comm, name }: { comm: CommunicationReport | null; name: string }) {
+  const [i, setI] = useState(0);
+  if (!comm) return null;
+  const list = comm.missedCues;
+  const n = list.length;
+  const at = Math.min(i, Math.max(0, n - 1));
+  const m = list[at];
+  return (
+    <section className="card momentscard">
+      <CardHead
+        icon="heart"
+        title="Missed emotional moments"
+        sub={n ? `${n} time${n > 1 ? 's' : ''} ${name} hinted at a feeling` : undefined}
+        right={
+          n > 1 ? (
+            <span className="pager">
+              <button type="button" className="iconbtn" aria-label="Previous moment" disabled={at === 0} onClick={() => setI(at - 1)}>
+                <Icon name="chevLeft" />
+              </button>
+              <span className="num">
+                {at + 1}/{n}
               </span>
-              <span className="st">
-                <b>You:</b> “{m.studentReply}”
-              </span>
-              <span className="better">Try: {m.better}</span>
-            </div>
-          ))}
+              <button type="button" className="iconbtn" aria-label="Next moment" disabled={at === n - 1} onClick={() => setI(at + 1)}>
+                <Icon name="chevRight" />
+              </button>
+            </span>
+          ) : null
+        }
+      />
+      {m ? (
+        <div className="chat" key={at}>
+          <div className="bub pt">
+            <span className="who">{name}</span>
+            {m.patientCue}
+          </div>
+          <div className="bub you">
+            <span className="who">You</span>
+            {m.studentReply}
+          </div>
+          <div className="bub try">
+            <span className="who">
+              <Icon name="bulb" /> Try instead
+            </span>
+            {m.better}
+          </div>
         </div>
       ) : (
-        <p className="good" style={{ margin: 0 }}>
-          ✓ No worry or feeling went unanswered.
+        <p className="allgood">
+          <Icon name="check" /> No worry or feeling went unanswered.
         </p>
       )}
     </section>
@@ -731,11 +886,8 @@ function MissedMoments({ comm }: { comm: CommunicationReport | null }) {
 function TrustSpark({ timeline, thresholds }: { timeline: { t: number; trust: number; emotion: string }[]; thresholds: { trust: number; label: string }[] }) {
   if (timeline.length < 2)
     return (
-      <section className="card">
-        <p className="label">Trust trajectory</p>
-        <p className="muted" style={{ margin: 0 }}>
-          Too few turns to draw.
-        </p>
+      <section className="card trustcard">
+        <CardHead icon="trend" title="Trust" sub="Too few turns to draw." />
       </section>
     );
   const n = timeline.length - 1;
@@ -751,14 +903,23 @@ function TrustSpark({ timeline, thresholds }: { timeline: { t: number; trust: nu
     labels,
     met: peak >= trust,
   }));
+  const delta = end - start;
   return (
     <section className="card trustcard">
-      <div className="trusthead">
-        <p className="label">Trust trajectory</p>
-        <span className="num">
-          {start} → <b>{end}</b> <small>· peak {peak}</small>
-        </span>
-      </div>
+      <CardHead
+        icon="trend"
+        title="Trust"
+        sub={`Peak ${peak} · unlocks what the patient holds back`}
+        right={
+          <span className="trustnum num">
+            {start} → <b>{end}</b>
+            <small className={delta >= 0 ? 'up' : 'down'}>
+              {delta >= 0 ? '+' : ''}
+              {delta}
+            </small>
+          </span>
+        }
+      />
       <div className="tspark">
         <svg className="spark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label={`Trust from ${start} to ${end}, peak ${peak}`}>
           <polygon className="area" points={`0,100 ${pts} 100,100`} />
@@ -774,10 +935,12 @@ function TrustSpark({ timeline, thresholds }: { timeline: { t: number; trust: nu
       {groups.length ? (
         <ul className="thrlist">
           {groups.map((g) => (
-            <li key={g.trust} className={g.met ? 'met' : ''}>
-              <span className="num">{g.trust}</span>
+            <li key={g.trust} className={g.met ? 'met' : ''} title={g.met ? 'Reached' : 'Not reached'}>
+              <span className="tico" aria-label={g.met ? 'Reached' : 'Not reached'}>
+                <Icon name={g.met ? 'check' : 'lock'} />
+              </span>
               <span>{g.labels.join(' · ')}</span>
-              <span className="st">{g.met ? 'reached' : 'not reached'}</span>
+              <span className="num">{g.trust}</span>
             </li>
           ))}
         </ul>
@@ -789,17 +952,45 @@ function TrustSpark({ timeline, thresholds }: { timeline: { t: number; trust: nu
 /* ---------------------------------------------------------------- step 3: note, truth, progress */
 
 function NoteStep({ data, sessionId, note, xp }: { data: ReportResponse; sessionId: string; note: NoteData | null; xp: XpState | null }) {
+  return (
+    <div className="stepgrid s3">
+      <NoteCard sessionId={sessionId} note={note} />
+      <TeacherView data={data} />
+      {xp ? (
+        <XpCard xp={xp} />
+      ) : (
+        <section className="card xpcard">
+          <CardHead icon="award" title="Progress" right={<SeeAll />} />
+          <p className="muted">No XP for an interview without questions.</p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function SeeAll() {
+  return (
+    <a className="seeall" href="#/learn">
+      See all <Icon name="chevRight" />
+    </a>
+  );
+}
+
+function NoteCard({ sessionId, note }: { sessionId: string; note: NoteData | null }) {
   const [view, setView] = useState<'note' | 'fhir'>('note');
   const [copied, setCopied] = useState(false);
   const fhir = note?.fhir != null ? JSON.stringify(note.fhir, null, 2) : null;
   const text = view === 'fhir' ? fhir : note?.note;
+  const parsed = note ? parseNote(note.note) : null;
+  const done = parsed?.sections.filter((s) => !notAsked(s.body)) ?? [];
+  const gaps = parsed?.sections.filter((s) => notAsked(s.body)) ?? [];
   return (
-    <div className="stepgrid s3">
-      <section className="card notecard">
-        <div className="notehead">
-          <div>
-            <p className="label">Clinical note, from what you found {note?.source === 'llm' ? '(drafted by the tutor)' : ''}</p>
-          </div>
+    <section className="card notecard">
+      <CardHead
+        icon="file"
+        title="Clinical note"
+        sub={!note ? 'Writing the note…' : note.source === 'llm' ? 'Drafted by the tutor, only from what you found' : 'Built only from what you found'}
+        right={
           <span className="notetools">
             <span className="seg tiny" role="group" aria-label="Note format">
               <button type="button" aria-pressed={view === 'note'} onClick={() => setView('note')}>
@@ -811,8 +1002,10 @@ function NoteStep({ data, sessionId, note, xp }: { data: ReportResponse; session
             </span>
             <button
               type="button"
-              className="btn small ghost"
+              className="iconbtn"
               disabled={!text}
+              title={copied ? 'Copied' : 'Copy'}
+              aria-label={copied ? 'Copied' : 'Copy'}
               onClick={() => {
                 if (!text) return;
                 void navigator.clipboard?.writeText(text).then(() => {
@@ -821,64 +1014,126 @@ function NoteStep({ data, sessionId, note, xp }: { data: ReportResponse; session
                 });
               }}
             >
-              {copied ? 'Copied' : 'Copy'}
+              <Icon name={copied ? 'check' : 'copy'} />
             </button>
-            <a className="btn small teal" href={`/api/sessions/${sessionId}/fhir`} download>
-              FHIR Composition (JSON)
+            <a className="iconbtn" href={`/api/sessions/${sessionId}/fhir`} download title="Download FHIR Composition (JSON)" aria-label="Download FHIR Composition (JSON)">
+              <Icon name="download" />
             </a>
           </span>
-        </div>
-        {text ? <pre className={`note ${view}`}>{text}</pre> : <p className="muted">Writing the note…</p>}
-        <p className="muted foot">
-          <a href={`/api/sessions/${sessionId}/history`} download>
-            Export history (JSON)
-          </a>{' '}
-          ·{' '}
-          <a href={`/api/sessions/${sessionId}/export`} download>
-            Full session
-          </a>
-        </p>
-      </section>
-      <TeacherView data={data} />
-      {xp ? (
-        <XpCard xp={xp} />
+        }
+      />
+      {parsed && view === 'note' ? (
+        <>
+          <div className="coverage">
+            <span className="cells" aria-hidden="true">
+              {parsed.sections.map((s) => (
+                <i key={s.head} className={notAsked(s.body) ? '' : 'on'} title={NOTE_HEADS[s.head]?.name} />
+              ))}
+            </span>
+            <span>
+              <b className="num">{done.length}</b> of {parsed.sections.length} sections documented
+            </span>
+          </div>
+          {parsed.intro ? <p className="nintro">{parsed.intro}</p> : null}
+          {done.length ? (
+            <dl className="nsecs">
+              {done.map((s) => (
+                <div key={s.head}>
+                  <dt title={NOTE_HEADS[s.head]?.name}>
+                    <span className="ab">{s.head}</span>
+                    <small>{NOTE_HEADS[s.head]?.short}</small>
+                  </dt>
+                  <dd>{s.body}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          {gaps.length ? (
+            <div className="gaps">
+              <span className="glab">
+                <Icon name="alert" /> Not asked
+              </span>
+              <span className="gtags">
+                {gaps.map((s) => (
+                  <span key={s.head} className="gap" title={NOTE_HEADS[s.head]?.name}>
+                    {NOTE_HEADS[s.head]?.short ?? s.head}
+                  </span>
+                ))}
+              </span>
+            </div>
+          ) : null}
+          {parsed.outro ? <p className="nout">{parsed.outro}</p> : null}
+        </>
+      ) : text ? (
+        <pre className={`note ${view}`}>{text}</pre>
       ) : (
-        <section className="card xpcard">
-          <p className="label">
-            Progress · <a href="#/learn">see all</a>
-          </p>
-          <p className="muted" style={{ margin: 0 }}>
-            No XP for an interview without questions.
-          </p>
-        </section>
+        <p className="muted">Writing the note…</p>
       )}
-    </div>
+    </section>
   );
 }
 
+const FACT_GROUPS: { title: string; icon: IconName; cats: string[] }[] = [
+  {
+    title: 'The complaint',
+    icon: 'stetho',
+    cats: ['presenting_complaint', 'site', 'onset', 'character', 'radiation', 'associated_symptoms', 'time_course', 'exacerbating_relieving', 'severity'],
+  },
+  { title: 'Background', icon: 'pill', cats: ['past_history', 'medication', 'allergies', 'family_history'] },
+  { title: 'Daily life', icon: 'home', cats: ['social', 'smoking', 'alcohol'] },
+  { title: 'Their view', icon: 'user', cats: ['ideas', 'concerns', 'expectations'] },
+];
+
 function TeacherView({ data }: { data: ReportResponse }) {
   const [open, setOpen] = useState(false);
+  const found = new Set(data.report.chips.filter((c) => c.state !== 'missed').map((c) => c.factId));
+  const nFound = data.truths.filter((t) => found.has(t.id)).length;
+  const known = new Set(FACT_GROUPS.flatMap((g) => g.cats));
+  const groups = [...FACT_GROUPS, { title: 'Other', icon: 'file' as IconName, cats: [...new Set(data.truths.map((t) => t.category).filter((c) => !known.has(c)))] }]
+    .map((g) => ({ ...g, facts: data.truths.filter((t) => g.cats.includes(t.category)) }))
+    .filter((g) => g.facts.length);
   return (
     <section className="card truthcard">
-      <div className="truthhead">
-        <p className="label">Teacher view · the full case</p>
-        <span className="tag">hidden during the interview</span>
+      <CardHead icon="eye" title="The full case" sub="Hidden from you during the interview" />
+      <div className="hiddendx">
+        <span className="hdl">Hidden diagnosis</span>
+        <p>{data.hiddenDiagnosis}</p>
       </div>
-      <p className="hiddendx">
-        <b>Hidden diagnosis:</b> {data.hiddenDiagnosis}
-      </p>
-      <button type="button" className="btn small ghost" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        {open ? 'Hide the case facts' : `Show all ${data.truths.length} case facts`}
+      <button type="button" className={`factsbtn ${open ? 'open' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <span>
+          {open ? 'Hide' : 'Show'} all {data.truths.length} case facts
+        </span>
+        <span className="found">
+          <Icon name="check" /> you found {nFound}
+        </span>
+        <span className="chev" aria-hidden="true">
+          <Icon name="chevDown" />
+        </span>
       </button>
       {open ? (
-        <dl className="kv truths">
-          {data.truths.map((t) => (
-            <div key={t.id}>
-              <dt>{t.category.replace(/_/g, ' ')}</dt>
-              <dd>{t.truth}</dd>
+        <div className="factgroups">
+          {groups.map((g) => (
+            <div className="fgroup" key={g.title}>
+              <h4>
+                <Icon name={g.icon} />
+                {g.title}
+                <span className="num">
+                  {g.facts.filter((t) => found.has(t.id)).length}/{g.facts.length}
+                </span>
+              </h4>
+              <ul>
+                {g.facts.map((t) => (
+                  <li key={t.id} className={found.has(t.id) ? 'got' : ''} title={t.category.replace(/_/g, ' ')}>
+                    <span className="mk" aria-label={found.has(t.id) ? 'Found' : 'Not found'}>
+                      {found.has(t.id) ? <Icon name="check" /> : null}
+                    </span>
+                    <span>{t.truth}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           ))}
-        </dl>
+        </div>
       ) : null}
     </section>
   );
@@ -979,31 +1234,39 @@ function XpCard({ xp }: { xp: XpState }) {
     ['Station', b.station],
     ['Hints', b.hints],
   ];
+  const shown = parts.filter(([, v]) => v !== 0);
+  const top = Math.max(1, ...shown.map(([, v]) => Math.abs(v)));
   return (
     <section className="card xpcard">
-      <p className="label">
-        Progress · <a href="#/learn">see all</a>
-      </p>
-      <p className="bigstat">
-        +{b.total}
-        <small> XP</small>
-      </p>
+      <CardHead icon="award" title="Progress" right={<SeeAll />} />
+      <div className="xphero">
+        <p className="bigstat">
+          +{b.total}
+          <small> XP</small>
+        </p>
+        {lv.level > before.level ? (
+          <span className="tag teal">
+            Level up: {lv.level} · {lv.title}
+          </span>
+        ) : null}
+      </div>
       <ul className="xpparts">
-        {parts
-          .filter(([, v]) => v !== 0)
-          .map(([k, v]) => (
-            <li key={k}>
-              <span>{k}</span>
-              <span className="num">{v > 0 ? `+${v}` : v}</span>
-            </li>
-          ))}
+        {shown.map(([k, v]) => (
+          <li key={k} className={v < 0 ? 'neg' : ''}>
+            <span>{k}</span>
+            <span className="xbar" aria-hidden="true">
+              <i style={{ width: `${Math.round((Math.abs(v) / top) * 100)}%` }} />
+            </span>
+            <span className="num">{v > 0 ? `+${v}` : v}</span>
+          </li>
+        ))}
       </ul>
       <LevelBar xp={xp.after} />
-      {lv.level > before.level ? <p className="levelup">Level {lv.level}: {lv.title}</p> : null}
       {xp.badges.length ? (
-        <div className="tags" style={{ marginTop: 8 }}>
+        <div className="xpbadges">
           {xp.badges.map((id) => (
             <span key={id} className="badge new">
+              <Icon name="award" />
               {BADGES.find((x) => x.id === id)?.label ?? id}
             </span>
           ))}

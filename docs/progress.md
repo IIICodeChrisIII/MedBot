@@ -410,6 +410,20 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - Considered and dropped: a "thinking" Director Note cue when the student stops. Anam documents cues for an active
   persona turn and has no neutral tag to return to, so it could leave a calm patient looking curious.
 
+### Sun 29 Nov: report steps 2 and 3 decluttered (step 1 unchanged)
+- Every card on steps 2 and 3 now opens the same way: an icon tile, a title and one muted line; details wait
+  behind a click. New line icons in `components.tsx` (`Icon`), one per skill, note kind and fact group.
+- **Step 2**: the five coloured takeaway cards became one **Coach's notes** list ("Work on" first, then "Keep
+  doing", two lines each, "More" for the rest). The six skills are one compact list with a **score ring** (X/12),
+  question/empathy counts as small chips, a two-segment meter and Strong / Partly / Not yet per skill; a click
+  shows the quote and the tip. **Missed emotional moments** are shown one at a time as the exchange it was
+  (patient bubble, your reply, "Try instead"), with a 1/3 pager. Trust keeps its chart; thresholds tick or lock.
+- **Step 3**: the clinical note is no longer a monospace block: documented sections are rows (PC, HPC, ... with
+  readable names), every section that was never asked folds into one **Not asked** row of chips, and a coverage
+  bar says "2 of 8 sections documented" (`src/web/note-sections.ts`, tests in `tests/note-sections.test.ts`; FHIR
+  R4 view unchanged). The full case groups its facts (complaint, background, daily life, their view) and ticks the
+  ones the student found. XP parts got small bars. Cards keep their own height instead of stretching.
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 
