@@ -1,5 +1,7 @@
 # Pitch script — MedBot (Troy, Helmut, Christian)
 
+**Troy says everything up to the report; Christian does only the technical part at the end (Proof page and technical buffer lines).**
+
 **3:00 total.** Patients: **Daniel** (stoic) and **Lena** (worrier). Same illness: a sudden "thunderclap" headache
 after exertion, suspected bleed in the brain (subarachnoid haemorrhage). Cases: `cases/daniel.json`,
 `cases/lena.json`; the full six-question version is `docs/demo-thunderclap.md`.
@@ -24,9 +26,9 @@ Say it in their words: "same disease, different person", "only reveals what you 
 |---|---|---|---|
 | 0:00 – 0:10 | Troy | Intro | Patient picker |
 | 0:10 – 0:35 | Troy | Daniel live, 2 questions | Interview |
-| 0:35 – 1:10 | Helmut | Lena live, 3 questions | Interview |
-| 1:10 – 1:20 | Helmut | Diagnosis | Interview → end |
-| 1:20 – 1:50 | Helmut | The iceberg on Lena's report | Report, step 1 |
+| 0:35 – 1:10 | Troy | Lena live, 3 questions | Interview |
+| 1:10 – 1:20 | Troy | Diagnosis | Interview → end |
+| 1:20 – 1:50 | Troy | The iceberg on Lena's report | Report, step 1 |
 | 1:50 – 2:05 | Christian | Proof | Proof page |
 | 2:05 – 3:00 | all | **Buffer**: slow answers, a retry, one-line explanations | |
 
@@ -53,25 +55,25 @@ Daniel speaks first: *"I have a headache that won't go away. My husband insisted
 | "Hi Daniel, I'm Troy. What were you doing when the headache started?" | "I was at the gym, lifting weights. Deadlifts. I had just put the bar down." | Red flag: started on exertion |
 | "How quickly did it reach full strength: seconds or minutes?" | "All at once. From nothing to full strength in a few seconds. As if someone had hit me on the back of the head." | Red flag: sudden onset, both levels |
 
-### 0:35 – 1:10 · Helmut · Lena (worrier: frightened, full of questions)
+### 0:35 – 1:10 · Troy · Lena (worrier: frightened, full of questions)
 > "Next up is Lena: same illness, completely different personality."
 
 Lena speaks first: *"Sorry, my head is splitting and I'm really scared. Is it something bad?"*
 
-| Helmut says | Lena should answer | Contrast |
+| Troy says | Lena should answer | Contrast |
 |---|---|---|
-| "Hi Lena, I'm Helmut. What were you doing when the headache started?" | "We're moving flat today. I was carrying a heavy box of books up to the fourth floor." She may add, unasked: "Is it a stroke? I looked it up in the car." | She volunteers her fear; Daniel volunteered nothing |
+| "Hi Lena, I'm Troy. What were you doing when the headache started?" | "We're moving flat today. I was carrying a heavy box of books up to the fourth floor." She may add, unasked: "Is it a stroke? I looked it up in the car." | She volunteers her fear; Daniel volunteered nothing |
 | "How quickly did it reach full strength: seconds or minutes?" | "All at once. Out of nowhere. In seconds… like a bang inside my head." | Same fact, her own words |
 | "That sounds really frightening. Is this the worst headache you've ever had?" | "Ten out of ten. Honestly, ten. It's the worst headache of my life." | The quote the report shows at the top of the iceberg |
 
 If an answer comes out short: "Seconds, or longer?" / "And at the start, the worst ever?" (about 5 s each).
 
-### 1:10 – 1:20 · Helmut · Diagnosis
+### 1:10 – 1:20 · Troy · Diagnosis
 > "Time to guess what she has. My answer: brain bleeding."
 
 **End interview** → paste "brain bleeding" → continue to the report.
 
-### 1:20 – 1:50 · Helmut · The iceberg (report, step 1)
+### 1:20 – 1:50 · Troy · The iceberg (report, step 1)
 > "The review shows every fact I unlocked, layered like an iceberg. The deeper it goes, the more she trusted me.
 > And here's my score."
 
@@ -86,8 +88,8 @@ Point at the five charts: 0 invented facts, 0 contradictions, 0.9 % said more th
 
 ### 2:05 – 3:00 · Buffer
 Use it for slow answers. If time is left, add **one** (about 15 s each):
-- Helmut asks Lena: "Any stiffness in your neck?" before ending, and the fourth red flag surfaces live.
-- Helmut: "The clinical note is written only from what I asked, and exports as FHIR for a hospital system."
+- Troy asks Lena: "Any stiffness in your neck?" before ending, and the fourth red flag surfaces live.
+- Christian: "The clinical note is written only from what the student asked, and exports as FHIR for a hospital system."
 - Christian: "While you speak, our rules decide which facts you have earned, before the patient answers. The voice
   model only ever sees those."
 
