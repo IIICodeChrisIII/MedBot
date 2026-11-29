@@ -331,6 +331,19 @@ export async function createApi() {
   });
 
   /** Continue an old session where it stopped (optionally switching between text and voice). */
+  /** Switch a running interview between text and voice (video is voice with the face on, chosen in the browser). */
+  router.post('/sessions/:id/mode', async (req, res) => {
+    const s = await load(req.params.id);
+    if (!s) return void res.status(404).json({ error: 'unknown session' });
+    const mode = req.body?.mode;
+    if (mode !== 'voice' && mode !== 'text') return void res.status(400).json({ error: 'mode must be voice or text' });
+    if (mode === 'voice' && !apiKey) return void res.status(400).json({ error: 'Voice needs the API key.' });
+    if (mode === 'voice' && !s.data.provider.realtimeModel) s.data.provider.realtimeModel = defaultRealtime;
+    s.setMode(mode);
+    await persist(s);
+    res.json({ id: s.data.id, ...view(s) });
+  });
+
   router.post('/sessions/:id/resume', async (req, res) => {
     const s = await load(req.params.id);
     if (!s) return void res.status(404).json({ error: 'unknown session' });

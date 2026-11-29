@@ -91,6 +91,9 @@ export const api = {
     fetch(`/api/sessions/${id}/student`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, interruption }) }).then((r) =>
       j<SessionView & { patient: { text: string; latencyMs: number; source: string } }>(r),
     ),
+  /** Switch a running interview between text and voice; the conversation carries on. */
+  setMode: (id: string, mode: 'text' | 'voice') =>
+    fetch(`/api/sessions/${id}/mode`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }) }).then((r) => j<SessionView & { id: string }>(r)),
   resume: (id: string, mode?: 'text' | 'voice') =>
     fetch(`/api/sessions/${id}/resume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }) }).then((r) => j<SessionView & { id: string }>(r)),
   end: (id: string) => fetch(`/api/sessions/${id}/end`, { method: 'POST' }).then((r) => j<{ ok: boolean }>(r)),

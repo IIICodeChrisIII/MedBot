@@ -41,6 +41,8 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const [showLog, setShowLog] = useState(false);
   // The patient's face (voice mode, when the server has an Anam key)
   const [faceAvail, setFaceAvail] = useState(false);
+  const [voiceAvail, setVoiceAvail] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const [faceOn, setFaceOn] = useState(faceWanted);
   const [face, setFace] = useState<{ state: FaceState; detail?: string }>({ state: 'off' });
   const [clientNo, setClientNo] = useState(0);
@@ -99,7 +101,10 @@ export function Interview({ sessionId }: { sessionId: string }) {
   useEffect(() => {
     api
       .config()
-      .then((c) => setFaceAvail(!!c.avatar?.available))
+      .then((c) => {
+        setFaceAvail(!!c.avatar?.available);
+        setVoiceAvail(!!c.realtime?.available && c.provider?.kind !== 'mock');
+      })
       .catch(() => undefined);
   }, []);
   const patientCount = turns.filter((t) => t.role === 'patient').length;
@@ -386,6 +391,30 @@ export function Interview({ sessionId }: { sessionId: string }) {
         }
       />
 
+      {s.status === 'active' ? (
+        <MediumTabs
+          current={!isVoice ? 'text' : faceOn && faceAvail ? 'video' : 'voice'}
+          voiceAvail={voiceAvail}
+          faceAvail={faceAvail}
+          busy={switching}
+          onPick={async (m) => {
+            if (m === 'video') setFaceOn(true);
+            if (m === 'voice') setFaceOn(false);
+            const wantVoice = m !== 'text';
+            if (wantVoice === isVoice) return;
+            setSwitching(true);
+            try {
+              await api.setMode(sessionId, wantVoice ? 'voice' : 'text');
+            } catch (e) {
+              setErr((e as Error).message);
+            } finally {
+              setSwitching(false);
+            }
+          }}
+        />
+      ) : (
+        <span />
+      )}
       <div className={`convo ${showFace ? 'withface' : isVoice ? 'voiceonly' : ''}`}>
         {showFace ? (
           <FaceStage
@@ -805,5 +834,59 @@ function MicIcon() {
       <rect x="9" y="3" width="6" height="11" rx="3" />
       <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
     </svg>
+  );
+}
+
+type Medium = 'video' | 'voice' | 'text';
+const MEDIA: { id: Medium; label: string }[] = [
+  { id: 'video', label: 'Video' },
+  { id: 'voice', label: 'Voice' },
+  { id: 'text', label: 'Text' },
+];
+
+/**
+ * Switch medium mid-interview (Video · Voice · Text): a sliding pill, also swipeable. The conversation, the clock and
+ * the patient's state carry on; video is voice with the face on.
+ */
+function MediumTabs(p: { current: Medium; voiceAvail: boolean; faceAvail: boolean; busy: boolean; onPick: (m: Medium) => void }) {
+  const idx = MEDIA.findIndex((m) => m.id === p.current);
+  const ok = (m: Medium) => (m === 'text' ? true : m === 'voice' ? p.voiceAvail : p.voiceAvail && p.faceAvail);
+  const start = useRef<number | null>(null);
+  const step = (d: number) => {
+    for (let i = idx + d; i >= 0 && i < MEDIA.length; i += d) {
+      if (ok(MEDIA[i]!.id)) return p.onPick(MEDIA[i]!.id);
+    }
+  };
+  return (
+    <div className="mediumrow">
+      <div
+        className={`mtabs ${p.busy ? 'busy' : ''}`}
+        role="tablist"
+        aria-label="How you talk to the patient"
+        style={{ '--i': idx } as CSSProperties}
+        onPointerDown={(e) => (start.current = e.clientX)}
+        onPointerUp={(e) => {
+          if (start.current == null) return;
+          const dx = e.clientX - start.current;
+          start.current = null;
+          if (Math.abs(dx) > 30) step(dx > 0 ? 1 : -1);
+        }}
+      >
+        <span className="mthumb" aria-hidden="true" />
+        {MEDIA.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            role="tab"
+            aria-selected={p.current === m.id}
+            disabled={!ok(m.id) || p.busy}
+            title={ok(m.id) ? undefined : m.id === 'video' ? 'Video needs the face key on the server' : 'Voice needs the API key and online mode'}
+            onClick={() => p.current !== m.id && p.onPick(m.id)}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

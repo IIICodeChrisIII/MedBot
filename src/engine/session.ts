@@ -629,6 +629,13 @@ export class Session {
    * Reopen a saved or ended session. The clock is shifted so the interview continues from where it stopped
    * (the time away does not count, and timestamps stay in order).
    */
+  /** Switch between typing and talking mid-interview: the conversation, the clock and the state carry on. */
+  setMode(mode: Mode) {
+    if (this.data.mode === mode) return;
+    this.data.mode = mode;
+    this.emit();
+  }
+
   resume() {
     const lastT = this.data.turns.reduce((m, t) => Math.max(m, t.t), 0);
     this.data.startedAt = this.clock() - lastT - 1000;

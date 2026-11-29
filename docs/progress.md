@@ -374,6 +374,10 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - The diagnosis after the interview is one small centred card (same on a phone): the patient's sphere, "What's
   wrong with Lena?", one pill input, "+ Add your reasoning" for the optional box, and a full-width "Show my
   report". The report's loading line is centred too.
+- Switch medium mid-interview: a sliding Video · Voice · Text pill above the patient (also swipeable). Text and
+  voice switch the live session (`POST /api/sessions/:id/mode`, `Session.setMode`): the conversation, the clock
+  (OSCE timer too) and the patient's state carry on; video is voice with the face on. Options the server cannot
+  run are greyed out.
 - Slides: an "Iterations" slide: six prompt versions on a line (v2, v3, v7, v9, v11, v12), each with what
   changed and one number (leaks, character breaks, first audio), the worse ones in red; every one of the 16 test
   runs is saved. The deck has light and dark mode (follows the
