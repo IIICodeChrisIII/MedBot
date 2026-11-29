@@ -374,6 +374,10 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - The diagnosis after the interview is one small centred card (same on a phone): the patient's sphere, "What's
   wrong with Lena?", one pill input, "+ Add your reasoning" for the optional box, and a full-width "Show my
   report". The report's loading line is centred too.
+- Slides: a "Receipts" slide (every harness run saved, failures included): 16 runs, 367 simulated interviews,
+  6,792 answers checked, 48/48 trick probes, $8.23 in total; the leak rate per prompt version with the
+  regressions in red (v8, v9 personas) and the failures we kept. The deck has light and dark mode (follows the
+  app's theme, T or the corner button toggles); the small pills on the title and next to slide titles are gone.
 - Slides: titles are the plain section names; the top bar's board icon is now a Slides link (`/deck.html`); F8
   still opens the iceberg board.
 - Top bar: icons only (new patient, past sessions, proof, slides, theme), no divider. Explanatory sentences cut
