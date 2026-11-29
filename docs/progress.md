@@ -378,6 +378,8 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   6,792 answers checked, 48/48 trick probes, $8.23 in total; the leak rate per prompt version with the
   regressions in red (v8, v9 personas) and the failures we kept. The deck has light and dark mode (follows the
   app's theme, T or the corner button toggles); the small pills on the title and next to slide titles are gone.
+- Deck spheres are the app's living WebGL spheres (same shader as the picker; only the current slide's are drawn),
+  and every content slide wraps its boxes and centres them under the title instead of stretching them.
 - Slides: titles are the plain section names; the top bar's board icon is now a Slides link (`/deck.html`); F8
   still opens the iceberg board.
 - Top bar: icons only (new patient, past sessions, proof, slides, theme), no divider. Explanatory sentences cut

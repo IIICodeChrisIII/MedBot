@@ -294,6 +294,19 @@
       .themebtn .sun { display: none; }
       :root[data-theme='dark'] .themebtn .sun { display: block; }
       :root[data-theme='dark'] .themebtn .moon { display: none; }
+      .reveal .sphere-gl { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; z-index: 2; display: block; }
+
+      /* Content wraps its boxes; the group sits centred in the space under the title instead of stretching */
+      .reveal .slide-inner:not(.title) > .slide-head { margin-bottom: auto; }
+      .reveal .slide-inner:not(.title) > :last-child { margin-bottom: auto; }
+      .reveal .two, .reveal .phases, .reveal .stack, .reveal .bars, .reveal .rc-grid, .reveal .arch-wrap { flex: none; }
+      .reveal .two { align-items: start; }
+      .reveal .stack { padding: 6px 30px; }
+      .reveal .stack .row { flex: none; padding: 20px 0; }
+      .reveal .bars { padding: 28px 30px; gap: 30px; }
+      .reveal .phase ul { margin-top: 8px; }
+      .reveal .rc-bars { flex: none; height: 230px; }
+      .reveal .rc-grid { align-items: start; }
       @media (prefers-reduced-motion: reduce) { .reveal .sphere i { animation: none; } }
     </style>
   </head>
@@ -561,7 +574,7 @@
                 <h2>Face</h2>
               </div>
             </div>
-            <div class="panel" style="flex: 1; display: flex; align-items: center">
+            <div class="panel">
               <table class="deck-table">
                 <thead>
                   <tr><th>Option</th><th>Added delay</th><th>Why</th><th>Best for</th></tr>
@@ -677,6 +690,138 @@
         document.documentElement.dataset.theme = next;
         try { localStorage.setItem('frank.theme', next); } catch (e) {}
       }
+    </script>
+
+    <script>
+      // The patients' living spheres, the same WebGL shader as the app's picker (src/web/texture-orb.tsx): flowing
+      // marbled colour on a lit ball with film grain, in each sphere's four colours (--o1..--o4). Only the spheres on
+      // the current slide are drawn; without WebGL the CSS sphere underneath stays.
+      (function () {
+        var VERT = `
+attribute vec2 a;
+varying vec2 vUv;
+void main() { vUv = a; gl_Position = vec4(a, 0.0, 1.0); }
+`;
+        var FRAG = `
+precision highp float;
+varying vec2 vUv;
+uniform float uTime;
+uniform float uSeed;
+uniform float uPx;
+uniform vec3 uC1, uC2, uC3, uC4;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+  for (int i = 0; i < 3; i++) { v += a * noise(p); p = m * p; a *= 0.5; }
+  return v;
+}
+
+void main() {
+  vec2 uv = vUv;
+  float r = length(uv);
+  float edge = smoothstep(1.0, 1.0 - 2.5 * uPx, r);
+  if (edge <= 0.0) { gl_FragColor = vec4(0.0); return; }
+
+  // The texture wraps round a ball: stretch it towards the rim.
+  float z = sqrt(max(0.0, 1.0 - r * r));
+  vec2 p = uv / (0.6 + 0.4 * z) * 0.55 + vec2(uSeed * 7.31, uSeed * 3.17);
+  float t = uTime * 0.06;
+
+  vec2 q = vec2(fbm(p + vec2(0.0, t)), fbm(p + vec2(5.2, 1.3) - t));
+  vec2 w = vec2(fbm(p + 2.4 * q + vec2(1.7, 9.2) + 0.8 * t), fbm(p + 2.4 * q + vec2(8.3, 2.8) - 0.6 * t));
+  float f = fbm(p + 2.2 * w);
+
+  vec3 col = mix(uC2, uC1, smoothstep(0.3, 0.75, f));
+  col = mix(col, uC3, smoothstep(0.55, 1.0, length(q)) * 0.9);
+  col = mix(col, uC4, smoothstep(0.5, 0.8, w.x) * 0.8);
+  col = mix(col, uC1, smoothstep(0.45, 0.7, w.y * f * 1.4) * 0.45);
+
+  // Soft light from the upper left, a little shade towards the lower right rim.
+  vec3 n = vec3(uv.x, uv.y, z);
+  float light = dot(n, normalize(vec3(-0.45, 0.55, 0.7)));
+  col *= 0.86 + 0.2 * light;
+  col = mix(col, col * 0.82, smoothstep(0.75, 1.0, r) * 0.6);
+
+  // Film grain
+  col += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * 0.045;
+
+  gl_FragColor = vec4(col * edge, edge);
+}
+`;
+        function hex(c) {
+          c = (c || '#888888').trim();
+          var v = parseInt(c.slice(1), 16);
+          return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+        }
+        function compile(gl, type, src) {
+          var sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+          return sh;
+        }
+        var orbs = [];
+        document.querySelectorAll('.reveal .sphere').forEach(function (el, k) {
+          var canvas = document.createElement('canvas');
+          canvas.className = 'sphere-gl';
+          var gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+          if (!gl) return;
+          try {
+            var prog = gl.createProgram();
+            gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VERT));
+            gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FRAG));
+            gl.linkProgram(prog);
+            gl.useProgram(prog);
+          } catch (e) {
+            return;
+          }
+          el.appendChild(canvas);
+          var buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+          var loc = gl.getAttribLocation(prog, 'a');
+          gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+          var cs = getComputedStyle(el);
+          ['uC1', 'uC2', 'uC3', 'uC4'].forEach(function (u, i) {
+            gl.uniform3fv(gl.getUniformLocation(prog, u), hex(cs.getPropertyValue('--o' + (i + 1))));
+          });
+          var name = (el.className.match(/s-[a-z]+/) || ['s-x'])[0];
+          var seed = 0;
+          for (var i = 0; i < name.length; i++) seed = (seed * 31 + name.charCodeAt(i)) % 1000;
+          gl.uniform1f(gl.getUniformLocation(prog, 'uSeed'), (seed + k * 7) / 1000);
+          orbs.push({ el: el, canvas: canvas, gl: gl, uTime: gl.getUniformLocation(prog, 'uTime'), uPx: gl.getUniformLocation(prog, 'uPx'), t0: seed * 40 });
+        });
+        if (!orbs.length) return;
+        var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var drawnOnce = new Set();
+        function frame(now) {
+          var cur = window.Reveal && Reveal.getCurrentSlide ? Reveal.getCurrentSlide() : null;
+          orbs.forEach(function (o) {
+            if (cur && !cur.contains(o.el)) return;
+            if (still && drawnOnce.has(o)) return;
+            var w = Math.max(8, Math.round(o.el.getBoundingClientRect().width * Math.min(2, window.devicePixelRatio || 1)));
+            if (o.canvas.width !== w) {
+              o.canvas.width = w;
+              o.canvas.height = w;
+              o.gl.viewport(0, 0, w, w);
+              o.gl.uniform1f(o.uPx, 2 / w);
+            }
+            o.gl.uniform1f(o.uTime, (now + o.t0) / 1000);
+            o.gl.drawArrays(o.gl.TRIANGLE_STRIP, 0, 4);
+            drawnOnce.add(o);
+          });
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      })();
     </script>
   </body>
 </html>
