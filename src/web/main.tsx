@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/geist';
+import '@fontsource-variable/inter';
 import '@fontsource-variable/geist-mono';
 import './styles.css';
 import { api, go, openBoardWindow, useHashRoute, type Config } from './api';

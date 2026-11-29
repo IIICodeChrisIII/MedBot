@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { api, go, openBoardWindow, type Config, type Preset, type Station } from '../api';
 import { IconButton, TopBar } from '../components';
 import { GradientOrb } from '../gradient-orb';
+import { TextureOrb } from '../texture-orb';
 import { STATIONS, isStation } from '../../engine/station';
 import { GoalChip } from './Learn';
 import { prewarmVoice } from '../voice';
@@ -161,6 +162,7 @@ export function Picker() {
           </div>
 
           <Carousel
+            loaded={presets.length > 0}
             items={visiblePresets}
             sel={sel}
             onSelect={setSel}
@@ -170,15 +172,14 @@ export function Picker() {
           />
 
           <div className="stagebar">
-            <div className="pillgroup" role="group" aria-label="Format">
+            <div className="pillgroup format" role="group" aria-label="Format">
               {(Object.keys(STATIONS) as Station[]).map((k) => (
                 <button key={k} type="button" className="pill" aria-pressed={station === k} onClick={() => setStation(k)} title={STATIONS[k].description}>
                   {STATIONS[k].label}
                 </button>
               ))}
             </div>
-            <span className="pilldiv" aria-hidden="true" />
-            <div className="pillgroup" role="group" aria-label="How you talk to the patient">
+            <div className="pillgroup modes" role="group" aria-label="How you talk to the patient">
               {MODES.map((m) => {
                 const off = !!config && (m.id === 'video' ? !videoOk : m.id === 'voice' ? !voiceOk : false);
                 return (
@@ -196,7 +197,6 @@ export function Picker() {
                 );
               })}
             </div>
-            <span className="grow" />
             <button className="pill go" onClick={start} disabled={busy || visiblePresets.length === 0}>
               {busy ? 'Starting…' : 'Start interview'}
             </button>
@@ -226,18 +226,25 @@ export function Picker() {
   );
 }
 
-/** How far item i sits from the selected one (wrapping round when there are three or more). */
-function offsetOf(i: number, c: number, n: number): number {
-  if (n < 3) return i - c;
-  const half = Math.floor(n / 2);
-  return ((i - c + n + half) % n) - half;
+/** The caption under a sphere: the first two sentences of the blurb ("41, engineer. A headache that started at the gym."). */
+function caption(x: Preset): string {
+  const parts = x.blurb.match(/[^.!?]+[.!?]+/g) ?? [x.blurb];
+  return parts.slice(0, 2).join('').trim();
+}
+
+/** How far item i sits from the selected one (the row stops at both ends, like elevenlabs.io). */
+function offsetOf(i: number, c: number): number {
+  return i - c;
 }
 
 /** The patients as a row of spheres: the chosen one large in the middle, its neighbours smaller to each side. */
-function Carousel(p: { items: Preset[]; sel: string; onSelect: (id: string) => void; onStart: () => void; busy: boolean; debug: boolean }) {
+function Carousel(p: { loaded: boolean; items: Preset[]; sel: string; onSelect: (id: string) => void; onStart: () => void; busy: boolean; debug: boolean }) {
   const n = p.items.length;
   const c = Math.max(0, p.items.findIndex((x) => x.id === p.sel));
-  const step = (d: number) => n && p.onSelect(p.items[(c + d + n) % n]!.id);
+  const step = (d: number) => {
+    const next = c + d;
+    if (next >= 0 && next < n) p.onSelect(p.items[next]!.id);
+  };
   const drag = useRef<number | null>(null);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -253,7 +260,7 @@ function Carousel(p: { items: Preset[]; sel: string; onSelect: (id: string) => v
   });
   return (
     <div
-      className="carousel"
+      className={`carousel ${p.loaded ? 'ready' : ''}`}
       onPointerDown={(e) => (drag.current = e.clientX)}
       onPointerUp={(e) => {
         if (drag.current == null) return;
@@ -262,8 +269,9 @@ function Carousel(p: { items: Preset[]; sel: string; onSelect: (id: string) => v
         if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
       }}
     >
+      <div className="ctrack">
       {p.items.map((x, i) => {
-        const off = offsetOf(i, c, n);
+        const off = offsetOf(i, c);
         const pos = off === 0 ? 'center' : Math.abs(off) === 1 ? 'near' : Math.abs(off) === 2 ? 'far' : 'gone';
         return (
           <div key={x.id} className={`citem ${pos}`} style={{ '--off': off } as CSSProperties} aria-hidden={pos === 'gone' || pos === 'far'}>
@@ -276,11 +284,11 @@ function Carousel(p: { items: Preset[]; sel: string; onSelect: (id: string) => v
               tabIndex={pos === 'center' || pos === 'near' ? 0 : -1}
               title={off === 0 ? `“${x.openingLine}”` : undefined}
             >
-              <GradientOrb caseId={x.caseId} />
+              {pos === 'gone' ? <GradientOrb caseId={x.caseId} /> : <TextureOrb caseId={x.caseId} />}
               {off === 0 ? (
                 <span className="play" aria-hidden="true">
                   <svg viewBox="0 0 24 24">
-                    <path d="M8 5.5v13l10.5-6.5z" />
+                    <path d="M8.5 6.2v11.6a1 1 0 0 0 1.5.86l9.3-5.8a1 1 0 0 0 0-1.72L10 5.34a1 1 0 0 0-1.5.86z" />
                   </svg>
                 </span>
               ) : null}
@@ -288,19 +296,22 @@ function Carousel(p: { items: Preset[]; sel: string; onSelect: (id: string) => v
             <div className="ctext">
               <b>{x.name.split(' ')[0]}</b>
               <span>
-                {x.age} · {x.personaLabel.replace(/^The /, '').toLowerCase()} · {x.specialtyLabel}
-                {p.debug && !x.reviewed ? ' · not reviewed' : ''}
+                {caption(x)}
+                {p.debug && !x.reviewed ? ' (not reviewed)' : ''}
               </span>
             </div>
           </div>
         );
       })}
+      </div>
+      <span className="cedge left" aria-hidden="true" />
+      <span className="cedge right" aria-hidden="true" />
       {n > 1 ? (
         <>
-          <button type="button" className="carrow prev" onClick={() => step(-1)} aria-label="Previous patient">
+          <button type="button" className="carrow prev" onClick={() => step(-1)} disabled={c === 0} aria-label="Previous patient">
             <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg>
           </button>
-          <button type="button" className="carrow next" onClick={() => step(1)} aria-label="Next patient">
+          <button type="button" className="carrow next" onClick={() => step(1)} disabled={c === n - 1} aria-label="Next patient">
             <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
           </button>
         </>

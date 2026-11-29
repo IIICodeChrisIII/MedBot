@@ -346,6 +346,10 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   soft gradient spheres in their own colours (`src/web/gradient-orb.tsx`, CSS only), the chosen one large in the
   middle with a play button that starts the interview; arrows, ←/→ keys or a swipe move it. Format, mode and
   Start sit in a pill bar at the bottom. No hero text, no cards; the opening line is the play button's tooltip.
+- Picker details closer to elevenlabs.io: Inter, living spheres (`src/web/texture-orb.tsx`: a small WebGL shader
+  with flowing marbled colour, sphere light and film grain; the CSS sphere stands in without WebGL), two-line
+  captions from the blurb, the row stops at both ends, a soft blur at the panel's edges, and the bottom bar with
+  the format on the left, the mode in the middle and Start on the right.
 - Top bar: icons only (new patient, past sessions, proof, board, theme), no divider. Explanatory sentences cut
   on the diagnosis, note, proof, case creator and login screens. The drawn faces stay on the board and roleplay.
 
