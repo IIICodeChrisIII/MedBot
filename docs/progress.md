@@ -425,19 +425,20 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   gate (0.7–1.3 s); prep p50 **716 ms**, p90 967 ms; first audio p50 981 ms; 0 leaks, 0 contradictions, 0 invented,
   0 breaks ($0.61). Next lever for the misses: a faster gate.
 
-### Sun 29 Nov: report steps 2 and 3 decluttered (step 1 unchanged)
-- Every card on steps 2 and 3 now opens the same way: an icon tile, a title and one muted line; details wait
-  behind a click. New line icons in `components.tsx` (`Icon`), one per skill, note kind and fact group.
-- **Step 2**: the five coloured takeaway cards became one **Coach's notes** list ("Work on" first, then "Keep
-  doing", two lines each, "More" for the rest). The six skills are one compact list with a **score ring** (X/12),
-  question/empathy counts as small chips, a two-segment meter and Strong / Partly / Not yet per skill; a click
-  shows the quote and the tip. **Missed emotional moments** are shown one at a time as the exchange it was
-  (patient bubble, your reply, "Try instead"), with a 1/3 pager. Trust keeps its chart; thresholds tick or lock.
-- **Step 3**: the clinical note is no longer a monospace block: documented sections are rows (PC, HPC, ... with
-  readable names), every section that was never asked folds into one **Not asked** row of chips, and a coverage
-  bar says "2 of 8 sections documented" (`src/web/note-sections.ts`, tests in `tests/note-sections.test.ts`; FHIR
-  R4 view unchanged). The full case groups its facts (complaint, background, daily life, their view) and ticks the
-  ones the student found. XP parts got small bars. Cards keep their own height instead of stretching.
+### Sun 29 Nov: report steps 2 and 3, one idea each (step 1 unchanged)
+- Judges see these steps for a second, so each leads with one message and the rest waits behind a click. Icons are
+  plain line icons (new ones in `components.tsx`, `Icon`), coloured where the colour means something, never in a tile.
+- **Step 2 = "Marked like an OSCE station"**: a large Calgary-Cambridge Guide header with the score ring (X/12),
+  then the six skills as six tiles marked the way an OSCE mark sheet does (**Not done / Partly / Done**, from the
+  0-2 score). A tile opens the student's own words and the tip. Below: **a moment to replay** (patient bubble, your
+  reply, "Try instead", 1/3 pager) beside the trust chart (thresholds tick when reached). The tutor's other notes
+  sit behind "All tutor notes (N)".
+- **Step 3 = "Documented like a real admission · exports as FHIR R4"**: the note is no longer a monospace block:
+  documented sections are rows (PC, HPC, ... with readable names), sections never asked fold into one **Not asked**
+  row, and a bar says "2 of 8 sections documented" (`src/web/note-sections.ts`, tests in
+  `tests/note-sections.test.ts`; the FHIR R4 view is unchanged). Beside it: "What was really going on" (hidden
+  diagnosis; the case facts on request, grouped, with the found ones ticked) and a slim progress card (XP, level,
+  new badges; the XP breakdown is the tooltip).
 
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.

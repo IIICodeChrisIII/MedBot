@@ -18,8 +18,8 @@ type NoteData = { note: string; source: string; fhir?: unknown };
 
 const STEPS: { n: Step; title: string; sub: string }[] = [
   { n: 1, title: 'The Reveal', sub: 'Iceberg & safety flags' },
-  { n: 2, title: 'How you communicated', sub: 'Calgary-Cambridge & trust' },
-  { n: 3, title: 'Clinical note & next steps', sub: 'FHIR export, case truth & XP' },
+  { n: 2, title: 'How you communicated', sub: 'Calgary-Cambridge, marked like an OSCE' },
+  { n: 3, title: 'Clinical note & the real case', sub: 'The note a doctor writes, as FHIR' },
 ];
 
 const clampStep = (n: number) => Math.min(3, Math.max(1, n)) as Step;
@@ -656,25 +656,33 @@ const SKILL_ICON: Record<Rating['skill'], IconName> = {
   signposting: 'signpost',
   plain_language: 'type',
 };
-const SCORE_WORD = ['Not yet', 'Partly', 'Strong'] as const;
+/** OSCE mark-sheet wording: each item is not done, partly done or done. */
+const SCORE_WORD = ['Not done', 'Partly', 'Done'] as const;
 const SCORE_TONE = ['bad', 'mid', 'good'] as const;
 
 /**
- * Left: what to change (coach's notes) and trust over the interview. Right: the six Calgary-Cambridge skills as one
- * compact list, then the missed emotional moments, one at a time.
+ * One message first: the student was marked the way an OSCE examiner marks a consultation, on the
+ * Calgary-Cambridge Guide. Below it, the one moment worth replaying and trust over the interview; the tutor's
+ * other notes wait behind a click.
  */
 function CommunicationStep({ data, comm, notes }: { data: ReportResponse; comm: CommunicationReport | null; notes: Note[] }) {
   const rep = data.report;
   return (
-    <div className="stepgrid s2main">
-      <div className="s2col">
-        <CoachNotes notes={notes} />
+    <div className="s2v">
+      <Communication comm={comm} />
+      <div className="stepgrid s2main">
+        <MissedMoments comm={comm} name={data.snapshot.patientName.split(' ')[0]!} />
         <TrustSpark timeline={rep.trustTimeline} thresholds={data.snapshot.thresholds} />
       </div>
-      <div className="s2col">
-        <Communication comm={comm} counts={rep.counts} />
-        <MissedMoments comm={comm} name={data.snapshot.patientName.split(' ')[0]!} />
-      </div>
+      {notes.length ? (
+        <details className="morenotes">
+          <summary>
+            <Icon name="chevDown" />
+            All tutor notes ({notes.length})
+          </summary>
+          <CoachNotes notes={notes} />
+        </details>
+      ) : null}
     </div>
   );
 }
@@ -750,79 +758,71 @@ function CoachItem({ note }: { note: Note }) {
   );
 }
 
-function Communication({ comm, counts }: { comm: CommunicationReport | null; counts: R['counts'] }) {
+function Communication({ comm }: { comm: CommunicationReport | null }) {
+  const [sel, setSel] = useState<Rating['skill'] | null>(null);
   const total = comm ? comm.ratings.reduce((a, r) => a + r.score, 0) : null;
   const max = comm ? comm.ratings.length * 2 : 12;
-  const stats: [number, string, string][] = [
-    [counts.openQuestions, 'open', 'Open questions'],
-    [counts.closedQuestions, 'closed', 'Closed questions'],
-    [counts.empathy, 'empathic', 'Empathic statements'],
-  ];
-  if (counts.jargon) stats.push([counts.jargon, 'jargon', 'Medical jargon used']);
-  if (counts.interruptions) stats.push([counts.interruptions, 'interrupted', 'Times you interrupted']);
+  const open = comm?.ratings.find((r) => r.skill === sel);
   return (
-    <section className="card commcard">
-      <div className="commtop">
+    <section className="card ccard">
+      <div className="cchero">
         <ScoreRing value={total} max={max} />
-        <div className="commtitle">
-          <h3>How you communicated</h3>
-          <p>Calgary-Cambridge · tap a skill for the details</p>
-          <div className="statchips">
-            {stats.map(([n, label, title]) => (
-              <span key={label} className={`stat ${label === 'jargon' || label === 'interrupted' ? 'warn' : ''}`} title={title}>
-                <b className="num">{n}</b> {label}
-              </span>
-            ))}
-          </div>
+        <div className="cctitle">
+          <p className="kicker">
+            <Icon name="award" /> Marked like an OSCE station
+          </p>
+          <h2>Calgary-Cambridge Guide</h2>
+          <p>The communication framework medical schools teach and examine consultations with. Six of its skills, each marked the way an examiner would.</p>
         </div>
       </div>
       {!comm ? (
         <p className="muted">The tutor is reading your interview…</p>
       ) : (
-        <ul className="skilllist">
-          {comm.ratings.map((r) => (
-            <SkillRow key={r.skill} r={r} />
-          ))}
-        </ul>
+        <>
+          <div className="sktiles">
+            {comm.ratings.map((r) => (
+              <button
+                type="button"
+                key={r.skill}
+                className={`sktile ${SCORE_TONE[r.score]} ${sel === r.skill ? 'on' : ''}`}
+                aria-pressed={sel === r.skill}
+                onClick={() => setSel((s) => (s === r.skill ? null : r.skill))}
+                title={SKILL_LABELS[r.skill].what}
+              >
+                <span className="sico" aria-hidden="true">
+                  <Icon name={SKILL_ICON[r.skill]} />
+                </span>
+                <span className="sname">{SKILL_LABELS[r.skill].label}</span>
+                <span className="mark">
+                  <span className="smeter" aria-hidden="true">
+                    <i className={r.score >= 1 ? 'on' : ''} />
+                    <i className={r.score >= 2 ? 'on' : ''} />
+                  </span>
+                  {SCORE_WORD[r.score]}
+                </span>
+              </button>
+            ))}
+          </div>
+          {open ? (
+            <div className={`skdetail ${SCORE_TONE[open.score]}`}>
+              {open.evidence ? (
+                <p className="ev">
+                  <span>You said</span>“{open.evidence}”
+                </p>
+              ) : (
+                <p className="ev none">No example of {SKILL_LABELS[open.skill].label.toLowerCase()} in this interview.</p>
+              )}
+              <p className="tip">
+                <Icon name="bulb" />
+                <span>{open.tip}</span>
+              </p>
+            </div>
+          ) : (
+            <p className="skhint">Tap a skill for your own words and what to try next.</p>
+          )}
+        </>
       )}
     </section>
-  );
-}
-
-function SkillRow({ r }: { r: Rating }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <li className={`skillrow ${SCORE_TONE[r.score]} ${open ? 'open' : ''}`}>
-      <button type="button" className="skillbtn" onClick={() => setOpen((o) => !o)} aria-expanded={open} title={SKILL_LABELS[r.skill].what}>
-        <span className="sico" aria-hidden="true">
-          <Icon name={SKILL_ICON[r.skill]} />
-        </span>
-        <span className="sname">{SKILL_LABELS[r.skill].label}</span>
-        <span className="smeter" aria-label={`${r.score} of 2`}>
-          <i className={r.score >= 1 ? 'on' : ''} />
-          <i className={r.score >= 2 ? 'on' : ''} />
-        </span>
-        <span className="sword">{SCORE_WORD[r.score]}</span>
-        <span className="chev" aria-hidden="true">
-          <Icon name="chevDown" />
-        </span>
-      </button>
-      {open ? (
-        <div className="sdetail">
-          {r.evidence ? (
-            <p className="ev">
-              <span>You said</span>“{r.evidence}”
-            </p>
-          ) : (
-            <p className="ev none">No example of this in the interview.</p>
-          )}
-          <p className="tip">
-            <Icon name="bulb" />
-            <span>{r.tip}</span>
-          </p>
-        </div>
-      ) : null}
-    </li>
   );
 }
 
@@ -838,8 +838,8 @@ function MissedMoments({ comm, name }: { comm: CommunicationReport | null; name:
     <section className="card momentscard">
       <CardHead
         icon="heart"
-        title="Missed emotional moments"
-        sub={n ? `${n} time${n > 1 ? 's' : ''} ${name} hinted at a feeling` : undefined}
+        title="A moment to replay"
+        sub={n ? `${name} hinted at a feeling and the talk moved on${n > 1 ? ` (${n} times)` : ''}` : 'Every feeling was answered'}
         right={
           n > 1 ? (
             <span className="pager">
@@ -955,15 +955,10 @@ function NoteStep({ data, sessionId, note, xp }: { data: ReportResponse; session
   return (
     <div className="stepgrid s3">
       <NoteCard sessionId={sessionId} note={note} />
-      <TeacherView data={data} />
-      {xp ? (
-        <XpCard xp={xp} />
-      ) : (
-        <section className="card xpcard">
-          <CardHead icon="award" title="Progress" right={<SeeAll />} />
-          <p className="muted">No XP for an interview without questions.</p>
-        </section>
-      )}
+      <div className="s2col">
+        <TeacherView data={data} />
+        {xp ? <XpCard xp={xp} /> : null}
+      </div>
     </div>
   );
 }
@@ -986,11 +981,15 @@ function NoteCard({ sessionId, note }: { sessionId: string; note: NoteData | nul
   const gaps = parsed?.sections.filter((s) => notAsked(s.body)) ?? [];
   return (
     <section className="card notecard">
-      <CardHead
-        icon="file"
-        title="Clinical note"
-        sub={!note ? 'Writing the note…' : note.source === 'llm' ? 'Drafted by the tutor, only from what you found' : 'Built only from what you found'}
-        right={
+      <header className="notehero">
+        <div className="cctitle">
+          <p className="kicker">
+            <Icon name="file" /> Documented like a real admission · exports as FHIR R4
+          </p>
+          <h2>Your clinical note</h2>
+          <p>{note ? 'Written only from what you asked. What the patient kept back is not in it.' : 'Writing the note…'}</p>
+        </div>
+        {
           <span className="notetools">
             <span className="seg tiny" role="group" aria-label="Note format">
               <button type="button" aria-pressed={view === 'note'} onClick={() => setView('note')}>
@@ -1021,7 +1020,7 @@ function NoteCard({ sessionId, note }: { sessionId: string; note: NoteData | nul
             </a>
           </span>
         }
-      />
+      </header>
       {parsed && view === 'note' ? (
         <>
           <div className="coverage">
@@ -1094,7 +1093,7 @@ function TeacherView({ data }: { data: ReportResponse }) {
     .filter((g) => g.facts.length);
   return (
     <section className="card truthcard">
-      <CardHead icon="eye" title="The full case" sub="Hidden from you during the interview" />
+      <CardHead icon="eye" title="What was really going on" sub="Hidden from you during the interview" />
       <div className="hiddendx">
         <span className="hdl">Hidden diagnosis</span>
         <p>{data.hiddenDiagnosis}</p>
@@ -1234,33 +1233,14 @@ function XpCard({ xp }: { xp: XpState }) {
     ['Station', b.station],
     ['Hints', b.hints],
   ];
-  const shown = parts.filter(([, v]) => v !== 0);
-  const top = Math.max(1, ...shown.map(([, v]) => Math.abs(v)));
   return (
     <section className="card xpcard">
       <CardHead icon="award" title="Progress" right={<SeeAll />} />
-      <div className="xphero">
-        <p className="bigstat">
-          +{b.total}
-          <small> XP</small>
-        </p>
-        {lv.level > before.level ? (
-          <span className="tag teal">
-            Level up: {lv.level} · {lv.title}
-          </span>
-        ) : null}
-      </div>
-      <ul className="xpparts">
-        {shown.map(([k, v]) => (
-          <li key={k} className={v < 0 ? 'neg' : ''}>
-            <span>{k}</span>
-            <span className="xbar" aria-hidden="true">
-              <i style={{ width: `${Math.round((Math.abs(v) / top) * 100)}%` }} />
-            </span>
-            <span className="num">{v > 0 ? `+${v}` : v}</span>
-          </li>
-        ))}
-      </ul>
+      <p className="bigstat" title={parts.filter(([, v]) => v !== 0).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(' · ')}>
+        +{b.total}
+        <small> XP</small>
+        {lv.level > before.level ? <span className="tag teal">Level up</span> : null}
+      </p>
       <LevelBar xp={xp.after} />
       {xp.badges.length ? (
         <div className="xpbadges">
