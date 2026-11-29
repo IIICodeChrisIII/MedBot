@@ -249,7 +249,7 @@ interface Look {
 
 const LOOKS: Record<string, Look> = {
   daniel: { hair: 'crop', tone: 'dark', beard: 'trimmed' }, // 41, engineer: short dark hair, trimmed beard
-  lena: { hair: 'ponytail', tone: 'blond' }, // 34, teacher and mum: ponytail
+  lena: { hair: 'ponytail', tone: 'grey' }, // 34, teacher and mum: grey ponytail
   margot: { hair: 'bun', tone: 'grey', glasses: 'round', earrings: true }, // 74, retired teacher: grey bun, round glasses
   frank: { hair: 'toque', tone: 'grey', moustache: true }, // 61, baker: baker's hat, grey moustache
   sabine: { hair: 'bob', tone: 'brown', glasses: 'square' }, // 57, tax accountant: bob, square glasses
