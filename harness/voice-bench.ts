@@ -107,12 +107,19 @@ async function interview(caseId: string, rep: number): Promise<{ s: Session; ans
     let note: string | null = null;
     if (FLOW === 'prerecall') {
       if (SPEAK) {
+        // Like Deepgram in the browser: a partial transcript about once a second (2.6 words a second), each guessed with
+        // and without its last word, then about 220 ms for the final words after the student stops.
         const words = q.split(/\s+/);
         const speechMs = (words.length / 2.6) * 1000;
-        s.speculate(words.slice(0, Math.ceil(words.length / 2)).join(' '));
-        await new Promise((r) => setTimeout(r, speechMs * 0.5));
-        s.speculate(words.slice(0, -1).join(' '));
-        await new Promise((r) => setTimeout(r, speechMs * 0.5));
+        let at = 0;
+        for (let t = 1000; t < speechMs; t += 1000) {
+          await new Promise((r) => setTimeout(r, t - at));
+          at = t;
+          const part = words.slice(0, Math.floor((t / 1000) * 2.6));
+          s.speculate(part.join(' '));
+          if (part.length >= 4) s.speculate(part.slice(0, -1).join(' '));
+        }
+        await new Promise((r) => setTimeout(r, speechMs - at + 220));
       }
       const tp = Date.now();
       const prep = await s.prepareVoiceTurn(q, {});

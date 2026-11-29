@@ -61,6 +61,33 @@ describe('engine: pre-recall', () => {
     expect(prep.reused).toBe(false);
   });
 
+  it('reuses a guess that lacks up to four harmless last words (Deepgram sends a partial about once a second)', async () => {
+    const s = voice();
+    s.speculate('Do you smoke at');
+    await new Promise((r) => setTimeout(r, 0));
+    const prep = await s.prepareVoiceTurn('Do you smoke at all these days?', {});
+    expect(prep.reused).toBe(true);
+    expect(s.data.levels.smoking).toBe(1);
+  });
+
+  it('matches a guess whatever "um" and "uh" the final transcript adds', async () => {
+    const s = voice();
+    s.speculate('Um, do you take any medicines');
+    const prep = await s.prepareVoiceTurn('Do you, uh, take any medicines?', {});
+    expect(prep.reused).toBe(true);
+  });
+
+  it('does not reuse a guess that lacks more than four words, or whose missing words add a topic', async () => {
+    const long = voice();
+    long.speculate('Do you smoke at');
+    expect((await long.prepareVoiceTurn('Do you smoke at all, even just now and then?', {})).reused).toBe(false);
+    const topic = voice();
+    topic.speculate('Do you take any medicines');
+    const prep = await topic.prepareVoiceTurn('Do you take any medicines or drink alcohol?', {});
+    expect(prep.reused).toBe(false);
+    expect(prep.plan.decisions.some((d) => d.factId === 'drinking')).toBe(true);
+  });
+
   it('speculating changes nothing in the session', async () => {
     const s = voice();
     s.speculate('Do you take any medicines');
@@ -125,6 +152,17 @@ describe('voice client: pre-recall turn flow', () => {
     expect(create).toEqual([{ type: 'response.create', response: { tool_choice: 'none' } }]);
     expect(cues).toEqual(['warm']);
     expect(items()).toEqual([expect.objectContaining({ id: 'u1', role: 'student', text: 'Do you smoke?', final: true, serverIndex: 7 })]);
+  });
+
+  it('a partial that arrives just before release is guessed at once, also without its last (unstable) word', async () => {
+    const { c, posts, settle } = setup('Do you have any pain in your chest?');
+    c.pttDown();
+    c.onInterim('Do you have any pain in your chess');
+    c.pttUp();
+    await settle();
+    const prepare = posts.filter((p) => p.url.endsWith('/voice/prepare'));
+    expect(prepare.map((p) => p.body.final)).toEqual([false, true]);
+    expect(prepare[0]!.body).toMatchObject({ text: 'Do you have any pain in your chess', also: ['Do you have any pain in your'] });
   });
 
   it("an unsaved patient answer goes along with the next question, so the server keeps the order", async () => {

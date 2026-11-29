@@ -606,7 +606,9 @@ export async function createApi() {
     const b = req.body ?? {};
     const text = String(b.text ?? '').trim();
     if (!b.final) {
-      if (text && s.data.status === 'active') s.speculate(text);
+      // `also`: the same partial without its last word (the word Deepgram most often revises), in the same request.
+      const also = Array.isArray(b.also) ? b.also.slice(0, 2).map((x: unknown) => String(x ?? '').trim()) : [];
+      if (s.data.status === 'active') for (const t of [text, ...also]) if (t) s.speculate(t);
       return void res.json({ ok: true });
     }
     if (!text) return void res.status(400).json({ error: 'empty question' });

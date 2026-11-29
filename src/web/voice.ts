@@ -367,6 +367,8 @@ export class VoiceClient {
   /** The released question whose realtime conversation item has not been reported yet (linked on 'committed'). */
   private awaitingItem: PrTurn | null = null;
   private specTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The latest partial transcript not yet sent as a guess (sent 80 ms after it arrives, or at once on release). */
+  private specPending: string | null = null;
   private lastSpec = '';
   private noteId: string | null = null;
   private noteNo = 0;
@@ -1569,6 +1571,7 @@ export class VoiceClient {
   private beginQuestion(interruption: boolean) {
     this.prTurn = { interruption };
     this.lastSpec = '';
+    this.specPending = null;
     this.stt?.begin();
   }
 
@@ -1576,22 +1579,37 @@ export class VoiceClient {
   private onInterim(text: string) {
     if (!this.opts.prerecall || !this.prTurn) return;
     if (this.specTimer) clearTimeout(this.specTimer);
-    this.specTimer = setTimeout(() => {
-      this.specTimer = null;
-      const t = text.trim();
-      if (!this.prTurn || t === this.lastSpec || t.split(/\s+/).length < 2) return;
-      this.lastSpec = t;
-      api.post(`/api/sessions/${this.sessionId}/voice/prepare`, { text: t, final: false }).catch(() => undefined);
-    }, 80);
+    this.specPending = text;
+    this.specTimer = setTimeout(() => this.sendSpec(), 80);
+  }
+
+  /**
+   * Send the pending partial as a guess. Its last word is the one Deepgram most often revises ("chess" → "chest"), so
+   * the same words without it go along: whichever is a clean start of the final question can be used.
+   */
+  private sendSpec() {
+    if (this.specTimer) clearTimeout(this.specTimer);
+    this.specTimer = null;
+    const t = (this.specPending ?? '').trim();
+    this.specPending = null;
+    if (!this.prTurn || t === this.lastSpec) return;
+    const words = t.split(/\s+/);
+    if (words.length < 2) return;
+    this.lastSpec = t;
+    const also = words.length >= 4 ? [words.slice(0, -1).join(' ')] : [];
+    api.post(`/api/sessions/${this.sessionId}/voice/prepare`, { text: t, also, final: false }).catch(() => undefined);
   }
 
   /** The question is over: get its final transcript, then its answer. */
   private async answerQuestion(pr: PrTurn) {
+    // A partial that came in just before the student stopped: guess it now, while the final words are on their way.
+    if (this.specPending != null && this.prTurn === pr) this.sendSpec();
     if (this.prTurn === pr) this.prTurn = null;
     if (!pr.itemId) this.awaitingItem = pr;
     const timing = this.takeUtterance();
     if (this.specTimer) clearTimeout(this.specTimer);
     this.specTimer = null;
+    this.specPending = null;
     const t0 = performance.now();
     const text = this.stt ? (await this.stt.finish(700)).trim() : '';
     if (this.closed) return;

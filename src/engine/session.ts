@@ -146,6 +146,18 @@ export interface SessionOptions {
 
 const CORRECTION_TTL = 3;
 
+/** Voice pre-recall: how many words a guess made while the student talked may lack at the end (about a second). */
+const MAX_GUESS_TAIL = 4;
+/** Hesitation sounds Deepgram keeps; they never change what was asked, so guesses are matched without them. */
+const FILLERS = new Set(['um', 'umm', 'uh', 'uhm', 'erm', 'er', 'ah', 'hmm', 'mm', 'mhm']);
+/** A question's words for matching guesses: lower case, no punctuation, no fillers. */
+export function specWords(text: string): string[] {
+  return normalize(text)
+    .trim()
+    .split(' ')
+    .filter((w) => w && !FILLERS.has(w));
+}
+
 export function openingFor(c: Case, personaId: string): string {
   return c.openingByPersona[personaId] ?? c.openingLine;
 }
@@ -426,9 +438,9 @@ export class Session {
     });
   }
 
-  /** Same question (ignoring case, punctuation and spacing) at the same point of the interview. */
+  /** Same question (ignoring case, punctuation, spacing and "um"/"uh") at the same point of the interview. */
   private specKey(text: string): string {
-    return `${this.data.studentTurns}|${normalize(text).trim()}`;
+    return `${this.data.studentTurns}|${specWords(text).join(' ')}`;
   }
 
   /** Classify once per distinct text; the cost is counted when the call comes back. */
@@ -440,27 +452,29 @@ export class Session {
         this.addUsage(r.usage);
         return r;
       });
-      if (this.spec.size > 24) this.spec.clear();
-      e = { words: normalize(text).trim().split(' '), p };
+      if (this.spec.size > 40) this.spec.clear();
+      e = { words: specWords(text), p };
       this.spec.set(key, e);
     }
     return e.p;
   }
 
   /**
-   * A guess made while the student was talking that fits the whole question: the same words, or the same words minus
-   * at most two at the end that add no topic of the story ("Do you smoke" for "Do you smoke at all?"). Never when the
-   * missing words name a relative ("... your father?") or a topic the shorter text does not have.
+   * A guess made while the student was talking that fits the whole question: the same words (fillers aside), or the
+   * same words minus at most MAX_GUESS_TAIL at the end that add no topic of the story ("Do you smoke" for "Do you smoke
+   * at all these days?"). Deepgram sends a partial transcript about once a second, so the last one before the student
+   * stops usually lacks their last two or three words. Never when the missing words name a relative ("... your
+   * father?") or a topic the shorter text does not have.
    */
   private earlierGuess(text: string): Promise<Classified> | null {
     const exact = this.spec.get(this.specKey(text));
     if (exact) return exact.p;
-    const full = normalize(text).trim().split(' ');
+    const full = specWords(text);
     const prefix = `${this.data.studentTurns}|`;
     let best: { words: string[]; p: Promise<Classified> } | null = null;
     for (const [key, e] of this.spec) {
       const n = e.words.length;
-      if (!key.startsWith(prefix) || n < 3 || n >= full.length || full.length - n > 2) continue;
+      if (!key.startsWith(prefix) || n < 3 || n >= full.length || full.length - n > MAX_GUESS_TAIL) continue;
       if (!e.words.every((w, i) => w === full[i])) continue;
       if (!this.tailAddsNothing(e.words.join(' '), full.join(' '), full.slice(n).join(' '))) continue;
       if (!best || n > best.words.length) best = e;
@@ -480,7 +494,7 @@ export class Session {
    * often ready when they stop. Changes nothing in the session (no unlock, no trust).
    */
   speculate(text: string): void {
-    if (normalize(text).trim().split(' ').length < 2) return;
+    if (specWords(text).length < 2) return;
     void this.classifyCached(text).catch(() => undefined);
   }
 

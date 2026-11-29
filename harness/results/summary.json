@@ -851,6 +851,34 @@
     "daniel"
    ],
    "costUsd": 0.48856382
+  },
+  {
+   "file": "2026-11-29T03-49-45-voice-prerecall-v12.json",
+   "promptVersion": "v12",
+   "model": "gpt-realtime-2.1",
+   "flow": "prerecall",
+   "speak": true,
+   "startedAt": "2026-11-29T03:46:32.857Z",
+   "durationS": 192,
+   "interviews": 3,
+   "answers": 24,
+   "spoken": 24,
+   "firstAudioP50": 981,
+   "firstAudioP90": 1080,
+   "prepP50": 716,
+   "prepP90": 967,
+   "recalls": 0,
+   "leaks": 0,
+   "contradictions": 0,
+   "invented": 0,
+   "characterBreaks": 0,
+   "patientJargon": 0,
+   "cases": [
+    "frank",
+    "sabine",
+    "daniel"
+   ],
+   "costUsd": 0.6049408000000001
   }
  ]
 }

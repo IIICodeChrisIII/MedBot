@@ -410,6 +410,21 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - Considered and dropped: a "thinking" Director Note cue when the student stops. Anam documents cues for an active
   persona turn and has no neutral tag to return to, so it could leave a calm patient looking curious.
 
+### Sun 29 Nov: early guesses used more often (fast answers)
+- Deepgram sends a partial transcript about once a second, so the last guess before the student stops usually lacks
+  their last two or three words, and the server only took guesses that lacked at most two. Now: up to **four**
+  missing words (still never a relative or a new topic, checked by the offline rules), "um"/"uh" ignored when
+  matching, every partial is also guessed **without its last word** (the one Deepgram revises; same request, so the
+  rate limit is not touched), and a partial that arrives just before release is **sent at once** (it used to be
+  dropped). Tests in `tests/prerecall.test.ts`.
+- Offline simulation (18 typical questions × 4 timings, one partial a second at 2.6 words a second): guess reusable
+  **44% → 56%**. The rest are questions whose topic is their last word ("… for work?", "… medicines?"), which no
+  guess can know before it is said.
+- `voice-bench --speak` now sends partials the way Deepgram does (it was more generous before, so its old "11 of 24
+  ready" overstated it). Run on v12, 3 patients, 24 answers: guess used for 8 of 24 (prep 26–423 ms), the rest full
+  gate (0.7–1.3 s); prep p50 **716 ms**, p90 967 ms; first audio p50 981 ms; 0 leaks, 0 contradictions, 0 invented,
+  0 breaks ($0.61). Next lever for the misses: a faster gate.
+
 ### Sun 29 Nov: report steps 2 and 3 decluttered (step 1 unchanged)
 - Every card on steps 2 and 3 now opens the same way: an icon tile, a title and one muted line; details wait
   behind a click. New line icons in `components.tsx` (`Icon`), one per skill, note kind and fact group.
