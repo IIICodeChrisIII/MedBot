@@ -166,7 +166,7 @@ describe('voice client: pre-recall turn flow', () => {
 });
 
 describe('subtitles under the face', () => {
-  it('show the current sentence up to about where the voice is, the whole last sentence at the end, then clear', async () => {
+  it('show the line being spoken once the voice reaches it (never ahead), the last line at the end, then clear', async () => {
     vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ instructions: 'x', index: 1 }), { status: 200 }));
     const subs: (string | null)[] = [];
     const client = new VoiceClient('s1', { pushToTalk: true, eagerness: 'low', mic: 'headset' }, { status: () => undefined, items: () => undefined, latency: () => undefined, speaking: () => undefined, level: () => undefined, log: () => undefined, subtitle: (t) => subs.push(t) });
@@ -179,12 +179,10 @@ describe('subtitles under the face', () => {
     await ev({ type: 'response.output_audio_transcript.delta', item_id: 'a1', delta: said });
     await ev({ type: 'output_audio_buffer.started', response_id: 'r1' });
     await new Promise((r) => setTimeout(r, 400));
-    const early = subs.filter(Boolean).at(-1)!;
-    expect(said).toContain(early);
-    expect(early.split(' ').length).toBeLessThan(6);
-    expect(early.startsWith('Well.') && early.split(' ').length > 1).toBe(false);
+    // 0.4 s in: only the first word can have been heard, so only its line shows.
+    expect(subs.filter(Boolean)).toEqual(['Well.']);
     await ev({ type: 'output_audio_buffer.stopped', response_id: 'r1' });
-    expect(subs.at(-1)).toBe('Just a bit of pressure in the chest when I carry flour down to the cellar.');
+    expect(subs.at(-1)).toBe('chest when I carry flour down to the cellar.');
     await new Promise((r) => setTimeout(r, 1500));
     expect(subs.at(-1)).toBeNull();
     client.close();

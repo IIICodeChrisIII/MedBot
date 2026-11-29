@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { api, go, openBoardWindow, type Config, type Preset, type Station } from '../api';
+import { api, go, type Config, type Preset, type Station } from '../api';
 import { Face, IconButton, TopBar } from '../components';
 import { GradientOrb } from '../gradient-orb';
 import { TextureOrb } from '../texture-orb';
@@ -144,7 +144,7 @@ export function Picker() {
             <IconButton icon="plus" label="New patient" href="#/create" />
             <IconButton icon="history" label="Past sessions" href="#/sessions" />
             <IconButton icon="chart" label="Proof: stress-test results" href="#/proof" />
-            <IconButton icon="board" label="Open the iceberg board in its own window (F8)" onClick={openBoardWindow} className="hide-sm" />
+            <IconButton icon="slides" label="Slides" href="/deck.html" className="hide-sm" />
           </>
         }
       />

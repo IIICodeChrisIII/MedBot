@@ -180,7 +180,57 @@ interface Item extends LiveItem {
 }
 
 /** Fallback speaking rate before we have measured the voice (words per second at speed 1). */
-const DEFAULT_WPS = 2.9;
+const DEFAULT_WPS = 2.6;
+/** Captions wait this long behind the estimated voice, so a line never shows before its first word is heard. */
+const CAPTION_LAG_S = 0.3;
+/** Pause the voice makes after a word (seconds): a full stop and a comma take a breath. */
+export function pauseAfter(word: string): number {
+  if (/[.?!…]["”’)]?$/.test(word)) return 0.38;
+  if (/[,;:–—]["”’)]?$/.test(word)) return 0.16;
+  return 0;
+}
+/** Caption lines: short phrases of up to about 7 words (42 characters), broken at punctuation where possible. */
+export function captionLines(words: string[]): { from: number; to: number }[] {
+  const lines: { from: number; to: number }[] = [];
+  let from = 0;
+  let chars = 0;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]!;
+    chars += w.length + 1;
+    const n = i - from + 1;
+    const end = i === words.length - 1;
+    const sentence = /[.?!…]["”’)]?$/.test(w);
+    const comma = /[,;:–—]["”’)]?$/.test(w);
+    const next = words[i + 1];
+    if (end || sentence || (comma && n >= 3) || n >= 7 || (next && chars + next.length > 42)) {
+      lines.push({ from, to: i + 1 });
+      from = i + 1;
+      chars = 0;
+    }
+  }
+  // No orphans: a leftover of one or two words joins the line before it in the same sentence (up to 9 words).
+  for (let k = lines.length - 1; k > 0; k--) {
+    const cur = lines[k]!;
+    const prev = lines[k - 1]!;
+    const prevEndsSentence = /[.?!…]["”’)]?$/.test(words[prev.to - 1]!);
+    if (cur.to - cur.from <= 2 && !prevEndsSentence && cur.to - prev.from <= 9) {
+      prev.to = cur.to;
+      lines.splice(k, 1);
+    }
+  }
+  return lines;
+}
+/** How many words have started by `elapsed` seconds at `rate` words a second, with pauses after punctuation. */
+export function wordsStarted(words: string[], elapsed: number, rate: number): number {
+  let t = 0;
+  let n = 0;
+  for (const w of words) {
+    if (t > elapsed) break;
+    n += 1;
+    t += 1 / rate + pauseAfter(w);
+  }
+  return n;
+}
 /** A transcript that has not arrived after this long no longer holds up the items after it. */
 const STUCK_MS = 7000;
 /** A recall request that takes longer than this is given up: the patient answers vaguely rather than waiting aloud. */
@@ -950,13 +1000,12 @@ export class VoiceClient {
     if (start == null || !item?.text) return;
     const words = this.words(item.text);
     const rate = this.wps || DEFAULT_WPS * this.speed;
-    // The text runs ahead of the voice: show only what has (about) been said, plus the word being said.
-    const n = all ? words.length : Math.min(words.length, Math.max(1, Math.ceil(((performance.now() - start) / 1000) * rate) + 1));
-    const heard = words.slice(0, n);
-    // The current sentence, at most about two lines.
-    let from = heard.length - 1;
-    while (from > 0 && !/[.?!…]["”’)]?$/.test(heard[from - 1]!) && heard.length - from < 18) from -= 1;
-    this.cb.subtitle?.(heard.slice(from).join(' '));
+    // Like real captions: the line being spoken, shown once its first word has (about) been heard. The text runs
+    // ahead of the voice, so the timing comes from the voice's own pace, with a breath after each full stop.
+    const n = all ? words.length : wordsStarted(words, (performance.now() - start) / 1000 - CAPTION_LAG_S, rate);
+    if (n === 0) return;
+    const line = captionLines(words).find((l) => n - 1 >= l.from && n - 1 < l.to);
+    if (line) this.cb.subtitle?.(words.slice(line.from, line.to).join(' '));
   }
 
   /** The reply is over (or cut off): keep its last words up a moment, then clear. */
@@ -1137,9 +1186,12 @@ export class VoiceClient {
           const ws = this.ws ? this.wsReplies.get(this.playing.responseId) : undefined;
           const secs = ws ? ws.samples / 24000 : (performance.now() - this.playing.start) / 1000;
           const said = this.responseItems(this.playing.responseId).filter((i) => i.final && !i.interrupted);
-          const n = said.reduce((a, i) => a + this.words(i.text).length, 0);
-          if (secs > 1.5 && n >= 5) {
-            const rate = n / secs;
+          const saidWords = said.flatMap((i) => this.words(i.text));
+          const n = saidWords.length;
+          // The pace while speaking: the pauses after full stops and commas are not words.
+          const speaking = secs - saidWords.reduce((a, w) => a + pauseAfter(w), 0);
+          if (secs > 1.5 && n >= 5 && speaking > 0.8) {
+            const rate = Math.min(4, n / speaking);
             this.wps = this.wps ? this.wps * 0.6 + rate * 0.4 : rate;
           }
         }

@@ -414,6 +414,12 @@ const ICONS: Record<string, ReactNode> = {
     </>
   ),
   chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  slides: (
+    <>
+      <rect x="3" y="4" width="18" height="12" rx="2" />
+      <path d="M12 16v4M8 20h8M9.5 8.5l3 1.75-3 1.75z" />
+    </>
+  ),
   board: (
     <>
       <rect x="3" y="4" width="18" height="14" rx="2" />

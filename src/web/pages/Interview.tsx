@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { api, go, openBoardWindow, rememberSession, useSessionStream, fmtClock, type TurnView } from '../api';
+import { api, go, rememberSession, useSessionStream, fmtClock, type TurnView } from '../api';
 import { IconButton, TopBar, latencyClass } from '../components';
+import { useDebug } from '../debug';
 import { Orb, orbColors, orbSeed, type AgentState } from '../orb-lazy';
 import { TextureOrb } from '../texture-orb';
 import { VoiceClient, pttWanted, setPttWanted, prerecallWanted, setPrerecallWanted, fastFaceWanted, setFastFaceWanted, subtitlesWanted, setSubtitlesWanted, type LiveItem, type MicKind, type VoiceStatus } from '../voice';
@@ -54,6 +55,8 @@ export function Interview({ sessionId }: { sessionId: string }) {
   const stick = useRef(true);
   const inputRef = useRef<HTMLInputElement>(null);
   const talking = useRef(false);
+  // Team-only readouts (latency, pace, voice options, log) are shown in debug mode only.
+  const debug = useDebug();
   const levelRef = useRef(0);
   levelRef.current = level;
   const getMicLevel = useRef(() => levelRef.current).current;
@@ -332,7 +335,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
             <b>
               {s.patientName}, {s.patientAge}
             </b>
-            <span className="hide-sm">{s.personaLabel}</span>
+            {debug ? <span className="hide-sm">{s.personaLabel}</span> : null}
             {remaining !== null ? (
               <span className={`countdown num ${remaining < 60_000 ? 'low' : ''}`} title={`${STATIONS[s.station].label}: time left`}>
                 {fmtClock(Math.max(0, remaining))} left
@@ -349,6 +352,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
         }
         right={
           <>
+            {debug ? (
             <span className="hud hide-sm">
               <span className={latencyClass(last)}>
                 last <b className="num">{last != null ? `${last} ms` : '–'}</b>
@@ -362,7 +366,8 @@ export function Interview({ sessionId }: { sessionId: string }) {
                 </span>
               ) : null}
             </span>
-            <IconButton icon="board" label="Open the iceberg board in its own window (F8)" onClick={openBoardWindow} className="hide-sm" />
+            ) : null}
+            <IconButton icon="slides" label="Slides" href="/deck.html" className="hide-sm" />
             {s.status === 'active' ? (
               <button className="btn small danger" onClick={end}>
                 End interview
@@ -499,9 +504,11 @@ export function Interview({ sessionId }: { sessionId: string }) {
                 <span className={`status-dot ${vStatus === 'live' ? 'on' : vStatus === 'connecting' ? 'warn' : vStatus === 'error' ? 'err' : ''}`} />
                 <span className="label">{statusText}</span>
               </span>
-              <span className="meter" aria-hidden="true">
-                <span style={{ transform: `scaleX(${level.toFixed(3)})` }} />
-              </span>
+              {debug ? (
+                <span className="meter" aria-hidden="true">
+                  <span style={{ transform: `scaleX(${level.toFixed(3)})` }} />
+                </span>
+              ) : null}
             </div>
             <div className="seg" role="group" aria-label="Microphone mode">
               <button aria-pressed={ptt} onClick={() => setPtt(true)}>
@@ -513,7 +520,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
             </div>
           </div>
         ) : null}
-        {isVoice ? (
+        {isVoice && debug ? (
           <div className="voiceopts">
             <label title="Headset: mic close to the mouth. Laptop: built-in or desk mic (stronger noise filter).">
               mic
@@ -608,6 +615,8 @@ export function Interview({ sessionId }: { sessionId: string }) {
             </button>
           </div>
         ) : null}
+        {/* Video: the student talks to the face, so no text box (it comes back if the voice fails). */}
+        {showFace && vStatus !== 'error' && vStatus !== 'closed' ? null : (
         <form onSubmit={submit}>
           {STATIONS[s.station].hints && s.status === 'active' ? (
             <button type="button" className="btn ghost hintbtn" onClick={askHint} disabled={hintBusy} title="A Socratic nudge from the tutor (costs 5 XP)">
@@ -628,6 +637,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
             Ask
           </button>
         </form>
+        )}
         {err ? <div className="notice err">{err}</div> : null}
       </div>
     </div>
@@ -770,10 +780,6 @@ function FaceStage(p: {
           <span>{p.subtitle}</span>
         </div>
       ) : null}
-      <span className={`facetag ${p.talking ? 'talking' : ''}`}>
-        <b>{p.name}</b>
-        {p.talking ? <span className="eq" aria-label="talking"><i /><i /><i /></span> : null}
-      </span>
       {showExam ? (
         <div className="faceexam" role="status">
           <div className="fhead">

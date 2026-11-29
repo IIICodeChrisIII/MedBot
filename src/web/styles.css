@@ -1530,3 +1530,11 @@ body { font-feature-settings: 'cv11', 'ss01'; }
   .take { font-size: 15.5px; }
 }
 @media (max-width: 1180px) { .stepgrid.s3 { grid-template-rows: none; } }
+
+/* Interview, student view: the voice bar is one flat row (mic, status, the one Push-to-talk / Hands-free pill),
+   no pill inside a pill; captions sit low on the video like real captions */
+.voicebar { background: transparent; border: 0; box-shadow: none; border-radius: 0; padding: 0; gap: 14px; }
+.voicebar .vstatus .label { font-size: 15px; color: var(--muted); font-weight: 400; }
+.facesub { bottom: 28px; }
+.facesub span { font-size: clamp(18px, 2.2vw, 26px); font-weight: 500; padding: 6px 14px; border-radius: 8px; background: rgb(0 0 0 / 0.72); line-height: 1.5; }
+.interview.hasface .composer { max-width: 760px; }

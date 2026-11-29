@@ -364,7 +364,16 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - Slide deck (`/deck.html`) in the same brand: light, Inter + Geist Mono, warm rounded panels, pills and the
   patients' spheres (title slide, section markers). The system-design slide keeps its full content (diagram
   recoloured); every other slide is cut to headline numbers and short phrases.
-- Top bar: icons only (new patient, past sessions, proof, board, theme), no divider. Explanatory sentences cut
+- Interview, student view only shows what a student needs: name, age, clock, End interview. Latency, pace, the
+  persona label, the mic level and the voice options row (mic, waits, face, fast answers, fast face, subtitles,
+  log) are in debug mode only. Video mode has no text box (it comes back if the voice fails), no name tag on the
+  video, and the voice bar is one flat row (no pill inside a pill).
+- Captions are real captions: short lines (up to ~7 words, broken at punctuation, no orphans), each shown once
+  its first word is heard (pace includes the breaths after commas and full stops, 0.3 s safety lag), instead of
+  growing word by word one word ahead of the voice (`captionLines`, `wordsStarted` in `src/web/voice.ts`).
+- Slides: titles are the plain section names; the top bar's board icon is now a Slides link (`/deck.html`); F8
+  still opens the iceberg board.
+- Top bar: icons only (new patient, past sessions, proof, slides, theme), no divider. Explanatory sentences cut
   on the diagnosis, note, proof, case creator and login screens. The drawn faces stay on the board and roleplay.
 
 ## Stress-test results (Proof page)
