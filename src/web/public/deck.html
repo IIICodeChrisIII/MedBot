@@ -3,774 +3,189 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MedBot — Architecture, Models &amp; Latency Roadmap</title>
+    <title>MedBot · Architecture, models &amp; latency</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/black.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/white.css" />
     <style>
+      /* MedBot brand, same as the app: ElevenLabs-style neutrals, Inter + Geist Mono, warm rounded panels, pills and
+         the patients' gradient spheres. Blue = what the patient tells / live audio, amber = partial / gate,
+         red = red flags / the face, green = done. */
       :root {
-        --bg: #0c1316;
-        --bg-panel: #131e23;
-        --bg-panel-2: #19272d;
-        --ink: #e8f0f2;
-        --muted: #93a6ad;
-        --line: #243840;
-        --line-strong: #37535e;
-        --teal: #3cc2d1;
-        --teal-soft: rgba(60, 194, 209, 0.14);
-        --amber: #e8a838;
-        --amber-soft: rgba(232, 168, 56, 0.15);
-        --red: #e05a5a;
-        --red-soft: rgba(224, 90, 90, 0.16);
-        --green: #45c997;
-        --green-soft: rgba(69, 201, 151, 0.15);
-        --f-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
-        --f-body: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-        --f-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-
+        --bg: #ffffff;
+        --panel: #f6f5f3;
+        --card: #ffffff;
+        --ink: #0a0a0a;
+        --muted: #737373;
+        --faint: #a3a3a3;
+        --line: #e7e5e4;
+        --line-strong: #d6d3d1;
+        --teal: #2563eb;
+        --teal-soft: #eff6ff;
+        --amber: #d97706;
+        --amber-soft: #fffbeb;
+        --red: #dc2626;
+        --red-soft: #fef2f2;
+        --green: #16a34a;
+        --green-soft: #f0fdf4;
+        --f-body: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --f-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.05);
         --r-background-color: var(--bg);
         --r-main-font: var(--f-body);
         --r-main-font-size: 22px;
         --r-main-color: var(--ink);
-        --r-heading-font: var(--f-display);
+        --r-heading-font: var(--f-body);
         --r-heading-color: var(--ink);
         --r-heading-text-transform: none;
-        --r-heading-letter-spacing: -0.02em;
-        --r-link-color: var(--teal);
-        --r-link-color-hover: #6ad7e3;
-      }
-
-      html,
-      body,
-      .reveal-viewport {
-        background-color: var(--bg);
-        background-image:
-          linear-gradient(rgba(60, 194, 209, 0.055) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(60, 194, 209, 0.055) 1px, transparent 1px),
-          linear-gradient(rgba(60, 194, 209, 0.025) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(60, 194, 209, 0.025) 1px, transparent 1px);
-        background-size: 48px 48px, 48px 48px, 12px 12px, 12px 12px;
-        color: var(--ink);
-        font-family: var(--f-body);
-      }
-
-      .reveal {
-        font-family: var(--f-body);
-        color: var(--ink);
-      }
-
-      .reveal .slides {
-        text-align: left;
-      }
-
-      .reveal .slides section {
-        height: 100%;
-        padding: 0;
-        box-sizing: border-box;
-      }
-
-      .reveal .slide-inner {
-        height: 100%;
-        box-sizing: border-box;
-        padding: 30px 46px 36px;
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-start;
-        gap: 18px;
-      }
-
-      .reveal .slide-inner.centered {
-        justify-content: center;
-        gap: 22px;
-      }
-
-      .reveal h1,
-      .reveal h2,
-      .reveal h3 {
-        font-family: var(--f-display);
-        margin: 0;
-        text-transform: none;
-        letter-spacing: -0.02em;
-        line-height: 1.08;
-      }
-
-      .reveal h1 {
-        font-size: 66px;
-        font-weight: 800;
-      }
-
-      .reveal h2 {
-        font-size: 36px;
-        font-weight: 800;
-      }
-
-      .reveal h3 {
-        font-size: 21px;
-        font-weight: 700;
-      }
-
-      .reveal p {
-        margin: 0;
-        line-height: 1.42;
-      }
-
-      .reveal code {
-        font-family: var(--f-mono);
-        font-size: 0.84em;
-        padding: 2px 6px;
-        border-radius: 5px;
-        background: var(--bg-panel-2);
-        border: 1px solid var(--line);
-        color: var(--teal);
-      }
-
-      .reveal .controls {
-        color: var(--teal);
-      }
-
-      .reveal .progress {
-        height: 4px;
-        background: rgba(60, 194, 209, 0.14);
-        color: var(--teal);
-      }
-
-      .reveal .slide-number {
-        font-family: var(--f-mono);
-        font-size: 13px;
-        background: rgba(19, 30, 35, 0.88);
-        color: var(--muted);
-        border: 1px solid var(--line);
-        border-radius: 6px;
-        padding: 5px 9px;
-        right: 18px;
-        bottom: 14px;
-      }
-
-      /* Shared slide chrome */
-      .reveal .slide-head {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 16px;
-        padding-bottom: 12px;
-        border-bottom: 1.5px solid var(--line-strong);
-      }
-
-      .reveal .kicker {
-        font-family: var(--f-mono);
-        font-size: 13px;
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--red);
-        margin-bottom: 5px;
-      }
-
-      .reveal .head-badge {
-        font-family: var(--f-mono);
-        font-size: 13px;
-        font-weight: 600;
-        padding: 6px 11px;
-        border-radius: 999px;
-        background: var(--bg-panel);
-        border: 1px solid var(--line-strong);
-        color: var(--muted);
-        white-space: nowrap;
-      }
-
-      .reveal .pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-family: var(--f-mono);
-        font-size: 12.5px;
-        font-weight: 600;
-        padding: 4px 10px;
-        border-radius: 999px;
-        letter-spacing: 0.03em;
-        white-space: nowrap;
-      }
-
-      .reveal .pill.teal {
-        background: var(--teal-soft);
-        color: var(--teal);
-        border: 1px solid rgba(60, 194, 209, 0.35);
-      }
-
-      .reveal .pill.amber {
-        background: var(--amber-soft);
-        color: var(--amber);
-        border: 1px solid rgba(232, 168, 56, 0.38);
-      }
-
-      .reveal .pill.red {
-        background: var(--red-soft);
-        color: var(--red);
-        border: 1px solid rgba(224, 90, 90, 0.4);
-      }
-
-      .reveal .pill.green {
-        background: var(--green-soft);
-        color: var(--green);
-        border: 1px solid rgba(69, 201, 151, 0.38);
-      }
-
-      .reveal .callout {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        padding: 13px 18px;
-        border-radius: 10px;
-        background: var(--bg-panel);
-        border: 1px solid var(--line);
-        border-left: 4px solid var(--teal);
-        font-size: 16.5px;
-        line-height: 1.4;
-      }
-
-      .reveal .callout.amber {
-        border-left-color: var(--amber);
-      }
-
-      .reveal .callout strong {
-        color: var(--ink);
-      }
-
-      /* Slide 1: Title */
-      .reveal .brand-row {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-
-      .reveal .title-sub {
-        font-family: var(--f-display);
-        font-size: 30px;
-        font-weight: 600;
-        color: var(--teal);
-        margin-top: 6px;
-      }
-
-      .reveal .title-lead {
-        font-size: 20px;
-        color: var(--muted);
-        max-width: 72ch;
-      }
-
-      .reveal .kpi-grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 14px;
-        margin-top: 8px;
-      }
-
-      .reveal .kpi {
-        background: var(--bg-panel);
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        padding: 16px 18px;
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-      }
-
-      .reveal .kpi .val {
-        font-family: var(--f-display);
-        font-size: 29px;
-        font-weight: 800;
-        line-height: 1.05;
-      }
-
-      .reveal .kpi .val.teal {
-        color: var(--teal);
-      }
-
-      .reveal .kpi .val.amber {
-        color: var(--amber);
-      }
-
-      .reveal .kpi .val.red {
-        color: var(--red);
-      }
-
-      .reveal .kpi .val.green {
-        color: var(--green);
-      }
-
-      .reveal .kpi .lbl {
-        font-family: var(--f-mono);
-        font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--muted);
-      }
-
-      .reveal .kpi .desc {
-        font-size: 14px;
-        color: var(--muted);
-        line-height: 1.32;
-      }
-
-      .reveal .title-foot {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-top: 10px;
-        padding-top: 14px;
-        border-top: 1px solid var(--line);
-        font-family: var(--f-mono);
-        font-size: 13px;
-        color: var(--muted);
-      }
-
-      /* Slide 2: Architecture SVG */
-      .reveal .arch-wrap {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        gap: 12px;
-      }
-
-      .reveal .arch-svg {
-        width: 100%;
-        height: auto;
-        max-height: 430px;
-        display: block;
-      }
-
-      .reveal .legend-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 16px;
-        padding: 10px 16px;
-        background: var(--bg-panel);
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        font-size: 14.5px;
-        color: var(--muted);
-      }
-
-      .reveal .legend-items {
-        display: flex;
-        gap: 20px;
-        flex-wrap: wrap;
-      }
-
-      .reveal .legend-item {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-      }
-
-      .reveal .dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        display: inline-block;
-      }
-
-      /* Slide 3 & 6: Tables */
-      .reveal table.deck-table {
-        width: 100%;
-        margin: 0;
-        border-collapse: separate;
-        border-spacing: 0;
-        background: var(--bg-panel);
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        overflow: hidden;
-        font-size: 16px;
-      }
-
-      .reveal table.deck-table th {
-        font-family: var(--f-mono);
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--muted);
-        background: var(--bg-panel-2);
-        padding: 11px 15px;
-        border-bottom: 1px solid var(--line-strong);
-        text-align: left;
-      }
-
-      .reveal table.deck-table td {
-        padding: 12px 15px;
-        border-bottom: 1px solid var(--line);
-        vertical-align: top;
-        line-height: 1.38;
-      }
-
-      .reveal table.deck-table tbody tr:last-child td {
-        border-bottom: 0;
-      }
-
-      .reveal table.deck-table td.layer {
-        font-weight: 700;
-        color: var(--ink);
-        white-space: nowrap;
-        width: 225px;
-      }
-
-      .reveal table.deck-table td.models {
-        width: 335px;
-      }
-
-      .reveal .subline {
-        display: block;
-        font-size: 13.5px;
-        font-weight: 400;
-        color: var(--muted);
-        margin-top: 3px;
-      }
-
-      /* Slide 4: Stacked Latency Bars */
-      .reveal .bars-box {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-      }
-
-      .reveal .bar-row {
-        display: flex;
-        flex-direction: column;
-        gap: 7px;
-      }
-
-      .reveal .bar-meta {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        font-size: 16px;
-      }
-
-      .reveal .bar-meta .total {
-        font-family: var(--f-mono);
-        font-weight: 600;
-      }
-
-      .reveal .track {
-        width: 100%;
-        height: 46px;
-        background: #0a1013;
-        border: 1px solid var(--line);
-        border-radius: 9px;
-        overflow: hidden;
-        display: flex;
-        align-items: stretch;
-      }
-
-      .reveal .track.slim {
-        height: 36px;
-      }
-
-      .reveal .seg-bar {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0 8px;
-        font-family: var(--f-mono);
-        font-size: 13px;
-        font-weight: 600;
-        color: #0b1114;
-        white-space: nowrap;
-        overflow: hidden;
-        border-right: 2px solid var(--bg);
-      }
-
-      .reveal .seg-bar:last-child {
-        border-right: 0;
-      }
-
-      .reveal .seg-ptt {
-        background: var(--amber);
-      }
-
-      .reveal .seg-rt {
-        background: var(--teal);
-      }
-
-      .reveal .seg-hop {
-        background: #779ba8;
-      }
-
-      .reveal .seg-anam {
-        background: var(--red);
-        color: #fff;
-      }
-
-      .reveal .seg-headroom {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        padding-left: 14px;
-        font-family: var(--f-mono);
-        font-size: 13px;
-        color: var(--muted);
-      }
-
-      .reveal .stage-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
-      }
-
-      .reveal .stage-card {
-        background: var(--bg-panel);
-        border: 1px solid var(--line);
-        border-top: 3px solid var(--teal);
-        border-radius: 10px;
-        padding: 14px 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-
-      .reveal .stage-card.amber {
-        border-top-color: var(--amber);
-      }
-
-      .reveal .stage-card.red {
-        border-top-color: var(--red);
-      }
-
-      .reveal .stage-card .top {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 8px;
-      }
-
-      .reveal .stage-card .ms {
-        font-family: var(--f-mono);
-        font-size: 16px;
-        font-weight: 600;
-      }
-
-      .reveal .stage-card p {
-        font-size: 14.5px;
-        color: var(--muted);
-        line-height: 1.38;
-      }
-
-      /* Slide 5: 2-Column Audio Improvements */
-      .reveal .two-col {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 20px;
-        flex: 1;
-      }
-
-      .reveal .col-card {
-        background: var(--bg-panel);
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        padding: 18px 20px;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-      }
-
-      .reveal .col-card.teal {
-        border-top: 3px solid var(--teal);
-      }
-
-      .reveal .col-card.amber {
-        border-top: 3px solid var(--amber);
-      }
-
-      .reveal .col-head {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 10px;
-      }
-
-      .reveal ul.clean-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 11px;
-      }
-
-      .reveal ul.clean-list li {
-        display: grid;
-        grid-template-columns: 16px 1fr;
-        gap: 10px;
-        align-items: start;
-        font-size: 15.5px;
-        line-height: 1.36;
-      }
-
-      .reveal ul.clean-list li::before {
-        content: '▸';
-        color: var(--teal);
-        font-weight: 700;
-        line-height: 1.35;
-      }
-
-      .reveal .col-card.amber ul.clean-list li::before {
-        color: var(--amber);
-      }
-
-      .reveal ul.clean-list .note {
-        display: block;
-        font-size: 13.8px;
-        color: var(--muted);
-        margin-top: 2px;
-      }
-
-      .reveal .stack-box {
-        background: var(--bg-panel-2);
-        border: 1px solid var(--line);
-        border-radius: 9px;
-        padding: 13px 15px;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-
-      .reveal .stack-box .shead {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
-      }
-
-      .reveal .stack-box p {
-        font-size: 14.5px;
-        color: var(--muted);
-        line-height: 1.38;
-      }
-
-      /* Slide 7: 3-Column Roadmap */
-      .reveal .phase-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 18px;
-        flex: 1;
-      }
-
-      .reveal .phase {
-        background: var(--bg-panel);
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        padding: 18px 20px;
-        display: flex;
-        flex-direction: column;
-        gap: 13px;
-      }
-
-      .reveal .phase.p1 {
-        border-top: 4px solid var(--amber);
-      }
-
-      .reveal .phase.p2 {
-        border-top: 4px solid var(--teal);
-      }
-
-      .reveal .phase.p3 {
-        border-top: 4px solid var(--green);
-      }
-
-      .reveal .phase .step {
-        font-family: var(--f-mono);
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: var(--muted);
-      }
-
-      .reveal .phase .target {
-        background: var(--bg-panel-2);
-        border: 1px solid var(--line);
-        border-radius: 9px;
-        padding: 10px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-
-      .reveal .phase .target b {
-        font-family: var(--f-display);
-        font-size: 24px;
-        line-height: 1.1;
-      }
-
-      .reveal .phase.p1 .target b {
-        color: var(--amber);
-      }
-
-      .reveal .phase.p2 .target b {
-        color: var(--teal);
-      }
-
-      .reveal .phase.p3 .target b {
-        color: var(--green);
-      }
-
-      .reveal .phase .target span {
-        font-family: var(--f-mono);
-        font-size: 12.5px;
-        color: var(--muted);
-      }
-
-      .reveal .phase ul {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 9px;
-        flex: 1;
-      }
-
-      .reveal .phase li {
-        display: grid;
-        grid-template-columns: 14px 1fr;
-        gap: 9px;
-        font-size: 15px;
-        line-height: 1.38;
-        color: var(--ink);
-      }
-
-      .reveal .phase li::before {
-        content: '→';
-        font-family: var(--f-mono);
-        color: var(--muted);
-      }
-
-      .reveal .phase.p1 li::before {
-        color: var(--amber);
-      }
-
-      .reveal .phase.p2 li::before {
-        color: var(--teal);
-      }
-
-      .reveal .phase.p3 li::before {
-        color: var(--green);
-      }
-
-      .reveal .phase .outcome {
-        padding-top: 11px;
-        border-top: 1px solid var(--line);
-        font-size: 13.8px;
-        color: var(--muted);
-        line-height: 1.36;
-      }
+        --r-heading-letter-spacing: -0.03em;
+        --r-heading-font-weight: 600;
+        --r-link-color: var(--ink);
+        --r-link-color-hover: var(--muted);
+      }
+      html, body, .reveal-viewport { background: var(--bg); color: var(--ink); font-family: var(--f-body); }
+      .reveal { font-family: var(--f-body); color: var(--ink); -webkit-font-smoothing: antialiased; font-feature-settings: 'cv11', 'ss01'; }
+      .reveal .slides { text-align: left; }
+      .reveal .slides section { height: 100%; padding: 0; box-sizing: border-box; }
+      .reveal .slide-inner { height: 100%; box-sizing: border-box; padding: 34px 48px 40px; display: flex; flex-direction: column; gap: 22px; }
+      .reveal h1, .reveal h2, .reveal h3 { font-family: var(--f-body); margin: 0; text-transform: none; line-height: 1.05; font-weight: 600; }
+      .reveal h1 { font-size: 92px; letter-spacing: -0.045em; }
+      .reveal h2 { font-size: 40px; letter-spacing: -0.035em; }
+      .reveal h3 { font-size: 20px; letter-spacing: -0.015em; }
+      .reveal p { margin: 0; line-height: 1.45; }
+      .reveal code { font-family: var(--f-mono); font-size: 0.82em; padding: 2px 7px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); }
+      .reveal .controls { color: var(--ink); }
+      .reveal .progress { height: 3px; background: var(--line); color: var(--ink); }
+      .reveal .slide-number { font-family: var(--f-mono); font-size: 12px; background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; right: 18px; bottom: 14px; }
+
+      /* Slide head: kicker, title, a pill on the right; no rule underneath */
+      .reveal .slide-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+      .reveal .kicker { font-size: 15px; font-weight: 500; color: var(--muted); margin-bottom: 8px; letter-spacing: -0.005em; }
+      .reveal .head-badge { font-size: 14px; font-weight: 500; padding: 8px 16px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-xs); color: var(--ink); white-space: nowrap; }
+
+      /* Pills (as in the app's bottom bar) */
+      .reveal .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 500; padding: 5px 12px; border-radius: 999px; white-space: nowrap; background: var(--card); border: 1px solid var(--line); color: var(--ink); }
+      .reveal .pill .dot { width: 8px; height: 8px; }
+      .reveal .pill.dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+      .reveal .pill.teal { background: var(--teal-soft); border-color: #bfdbfe; color: var(--teal); }
+      .reveal .pill.amber { background: var(--amber-soft); border-color: #fde68a; color: var(--amber); }
+      .reveal .pill.red { background: var(--red-soft); border-color: #fecaca; color: var(--red); }
+      .reveal .pill.green { background: var(--green-soft); border-color: #bbf7d0; color: var(--green); }
+      .reveal .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+      /* Panels: warm grey, rounded, like the picker */
+      .reveal .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 22px 26px; }
+      .reveal .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow-xs); }
+
+      /* Gradient spheres, one palette per patient */
+      .reveal .sphere { position: relative; display: block; aspect-ratio: 1; border-radius: 50%; overflow: hidden; isolation: isolate; background: var(--o2); container-type: inline-size; }
+      .reveal .sphere i { position: absolute; border-radius: 50%; filter: blur(9cqw); animation: 22s ease-in-out infinite alternate; }
+      .reveal .sphere i:nth-child(1) { width: 110%; height: 95%; left: -38%; top: 26%; background: var(--o1); animation-name: d1; }
+      .reveal .sphere i:nth-child(2) { width: 85%; height: 85%; right: -26%; top: -22%; background: var(--o3); animation-name: d2; animation-duration: 26s; }
+      .reveal .sphere i:nth-child(3) { width: 70%; height: 70%; left: 40%; bottom: -24%; background: var(--o1); opacity: 0.7; animation-name: d3; animation-duration: 19s; }
+      .reveal .sphere i:nth-child(4) { width: 55%; height: 50%; left: 6%; top: 2%; background: var(--o4); opacity: 0.6; filter: blur(11cqw); animation-name: d4; animation-duration: 17s; }
+      .reveal .sphere::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 46%, transparent 58%, rgb(0 0 0 / 0.1) 100%); }
+      @keyframes d1 { to { transform: translate(22%, 18%) rotate(40deg); } }
+      @keyframes d2 { to { transform: translate(-26%, 22%) scale(1.15); } }
+      @keyframes d3 { to { transform: translate(14%, -28%); } }
+      @keyframes d4 { to { transform: translate(-30%, 34%) scale(0.8); } }
+      .reveal .s-daniel { --o1: #2f4f86; --o2: #6f93cf; --o3: #a9c3ec; --o4: #eef3fb; }
+      .reveal .s-lena { --o1: #8b5cf6; --o2: #f0a6dc; --o3: #8fc5f5; --o4: #fbe3f3; }
+      .reveal .s-margot { --o1: #f4b48a; --o2: #fbd7b4; --o3: #cfe6d8; --o4: #fff8ec; }
+      .reveal .s-frank { --o1: #b8360f; --o2: #f2662b; --o3: #ffab73; --o4: #ffe2c8; }
+      .reveal .s-sabine { --o1: #8fae9f; --o2: #b9d1c4; --o3: #e3ebe6; --o4: #ffffff; }
+      .reveal .s-blue { --o1: #1d4ed8; --o2: #60a5fa; --o3: #bfdbfe; --o4: #eff6ff; }
+      .reveal .s-amber { --o1: #c2410c; --o2: #f59e0b; --o3: #fcd34d; --o4: #fffbeb; }
+      .reveal .s-green { --o1: #15803d; --o2: #4ade80; --o3: #bbf7d0; --o4: #f0fdf4; }
+
+      /* Slide 1 */
+      .reveal .title { justify-content: center; gap: 34px; }
+      .reveal .title-top { display: flex; align-items: center; justify-content: space-between; }
+      .reveal .title-sub { font-size: 30px; font-weight: 400; color: var(--muted); letter-spacing: -0.02em; margin-top: 12px; }
+      .reveal .patients { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; padding: 26px 34px 22px; }
+      .reveal .patients figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; flex: 1; }
+      .reveal .patients .sphere { width: 100%; max-width: 150px; }
+      .reveal .patients figure.big .sphere { max-width: 190px; }
+      .reveal .patients figcaption { font-size: 17px; color: var(--ink); }
+      .reveal .patients figcaption span { display: block; font-size: 13.5px; color: var(--muted); text-align: center; margin-top: 2px; }
+      .reveal .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+      .reveal .kpi { display: flex; flex-direction: column; gap: 6px; padding: 0 22px; border-left: 1px solid var(--line); }
+      .reveal .kpi:first-child { border-left: 0; padding-left: 0; }
+      .reveal .kpi b { font-size: 40px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+      .reveal .kpi span { font-size: 15px; color: var(--muted); }
+
+      /* Slide 2: diagram (unchanged content) */
+      .reveal .arch-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+      .reveal .arch-svg { width: 100%; height: auto; max-height: 440px; display: block; }
+      .reveal .legend-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; font-size: 14.5px; color: var(--muted); }
+      .reveal .legend-items { display: flex; gap: 22px; flex-wrap: wrap; }
+      .reveal .legend-item { display: inline-flex; align-items: center; gap: 8px; }
+      .reveal .legend-item .dot { box-shadow: none; }
+
+      /* Slide 3: stack rows */
+      .reveal .stack { display: flex; flex-direction: column; padding: 6px 30px; flex: 1; }
+      .reveal .stack .row { flex: 1; display: grid; grid-template-columns: 230px 1fr 1fr; align-items: center; gap: 24px; border-top: 1px solid var(--line); font-size: 21px; }
+      .reveal .stack .row .pill { font-size: 15px; padding: 7px 14px; justify-self: start; }
+      .reveal .stack .row:first-child { border-top: 0; }
+      .reveal .stack .row .use { color: var(--muted); }
+
+      /* Slide 4: latency bars */
+      .reveal .bars { display: flex; flex-direction: column; justify-content: center; gap: 34px; padding: 30px 32px; flex: 1; }
+      .reveal .stage { padding: 22px 24px; }
+      .reveal .bar-meta { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; margin-bottom: 10px; }
+      .reveal .bar-meta b { font-weight: 500; }
+      .reveal .bar-meta .total { font-family: var(--f-mono); font-size: 22px; font-weight: 500; }
+      .reveal .track { width: 100%; height: 48px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; display: flex; padding: 4px; gap: 4px; box-sizing: border-box; }
+      .reveal .seg-bar { display: flex; align-items: center; justify-content: center; padding: 0 10px; font-family: var(--f-mono); font-size: 13px; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; border-radius: 999px; }
+      .reveal .seg-ptt { background: var(--amber); }
+      .reveal .seg-rt { background: var(--teal); }
+      .reveal .seg-hop { background: #a8a29e; }
+      .reveal .seg-anam { background: var(--red); }
+      .reveal .seg-headroom { flex: 1; display: flex; align-items: center; padding-left: 14px; font-size: 14px; color: var(--muted); }
+      .reveal .stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+      .reveal .stage { display: flex; flex-direction: column; gap: 8px; }
+      .reveal .stage .ms { font-family: var(--f-mono); font-size: 26px; font-weight: 500; letter-spacing: -0.02em; }
+      .reveal .stage p { font-size: 16px; color: var(--muted); }
+      .reveal .takeaway { display: flex; align-items: center; gap: 14px; font-size: 19px; }
+
+      /* Slide 5 */
+      .reveal .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; flex: 1; }
+      .reveal .two .panel { display: flex; flex-direction: column; gap: 16px; }
+      .reveal .colhead { display: flex; align-items: center; gap: 12px; }
+      .reveal .colhead .sphere { width: 30px; }
+      .reveal .wins { display: flex; flex-direction: column; gap: 0; }
+      .reveal .wins .w { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); font-size: 18px; }
+      .reveal .wins .w:first-child { border-top: 0; }
+      .reveal .wins .w span { font-family: var(--f-mono); font-size: 17px; color: var(--teal); }
+      .reveal .opt { display: flex; flex-direction: column; gap: 8px; }
+      .reveal .opt .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+      .reveal .opt p { font-size: 16.5px; color: var(--muted); }
+
+      /* Slide 6: options table */
+      .reveal table.deck-table { width: 100%; margin: 0; border-collapse: collapse; font-size: 18px; }
+      .reveal table.deck-table th { font-size: 14px; font-weight: 500; color: var(--muted); text-transform: none; letter-spacing: 0; padding: 0 16px 12px; text-align: left; border-bottom: 1px solid var(--line-strong); }
+      .reveal table.deck-table td { padding: 16px; border-bottom: 1px solid var(--line); vertical-align: middle; line-height: 1.35; }
+      .reveal table.deck-table tbody tr:last-child td { border-bottom: 0; }
+      .reveal table.deck-table td.name { font-weight: 500; white-space: nowrap; }
+      .reveal table.deck-table td.muted { color: var(--muted); }
+      .reveal table.deck-table tr.ours td { background: var(--card); }
+      .reveal table.deck-table tr.ours td:first-child { border-radius: 14px 0 0 14px; }
+      .reveal table.deck-table tr.ours td:last-child { border-radius: 0 14px 14px 0; }
+
+      /* Slide 7: phases */
+      .reveal .phases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; flex: 1; }
+      .reveal .phase { display: flex; flex-direction: column; gap: 14px; }
+      .reveal .phase .ph { display: flex; align-items: center; gap: 12px; }
+      .reveal .phase .ph .sphere { width: 44px; flex: none; }
+      .reveal .phase .ph small { display: block; font-size: 13.5px; color: var(--muted); margin-bottom: 2px; }
+      .reveal .phase .target b { display: block; font-size: 44px; font-weight: 600; letter-spacing: -0.045em; line-height: 1; }
+      .reveal .phase .target span { font-size: 15px; color: var(--muted); }
+      .reveal .phase ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; margin-top: auto; }
+      .reveal .phase li { padding: 12px 0; border-top: 1px solid var(--line); font-size: 17px; line-height: 1.35; }
+      @media (prefers-reduced-motion: reduce) { .reveal .sphere i { animation: none; } }
     </style>
   </head>
   <body>
@@ -778,56 +193,27 @@
       <div class="slides">
         <!-- SLIDE 1: TITLE -->
         <section>
-          <div class="slide-inner centered">
-            <div class="brand-row">
-              <svg width="34" height="22" viewBox="0 0 34 22" fill="none" aria-hidden="true">
-                <path
-                  d="M1 12H8L11.5 3L16 19L20.5 8L23.5 12H33"
-                  stroke="#e05a5a"
-                  stroke-width="2.6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-              <span class="kicker" style="margin: 0">Virtual Interview Patient · HackaTUM 2026 · Avelios Challenge</span>
+          <div class="slide-inner title">
+            <div class="title-top">
+              <span class="pill">Virtual interview patient · HackaTUM 2026 · Avelios</span>
+              <span class="pill dark">frank-virtual-patient.vercel.app</span>
             </div>
-
             <div>
               <h1>MedBot</h1>
-              <p class="title-sub">Architecture, Models &amp; Latency Roadmap</p>
+              <p class="title-sub">Architecture, models &amp; latency</p>
             </div>
-
-            <p class="title-lead">
-              A voice-first virtual patient with live lip-synced embodiment, deterministic selective disclosure, and
-              real-time feedback — engineered for natural clinical interviews at any hour.
-            </p>
-
-            <div class="kpi-grid">
-              <div class="kpi">
-                <span class="lbl">Fast Answers (measured)</span>
-                <span class="val teal">0.91 s</span>
-                <span class="desc">Median first audio on full <code>gpt-realtime-2.1</code>, 0 recall calls (was 1.79 s)</span>
-              </div>
-              <div class="kpi">
-                <span class="lbl">After You Stop Talking</span>
-                <span class="val amber">1.53 s</span>
-                <span class="desc">Median incl. the gate time left (p90 1.83 s; was 1.79 / 2.23 s). Face adds 1.0–1.6 s today</span>
-              </div>
-              <div class="kpi">
-                <span class="lbl">Medical Safety</span>
-                <span class="val green">0.0% leaks</span>
-                <span class="desc">100 text runs · 48/48 trick probes · 96 voice answers on v12, 0 leaks</span>
-              </div>
-              <div class="kpi">
-                <span class="lbl">Next</span>
-                <span class="val amber">Fast face</span>
-                <span class="desc">Voice straight into the face over a WebSocket (built; to be measured with the face)</span>
-              </div>
+            <div class="panel patients">
+              <figure><span class="sphere s-daniel"><i></i><i></i><i></i><i></i></span><figcaption>Daniel<span>stoic</span></figcaption></figure>
+              <figure><span class="sphere s-lena"><i></i><i></i><i></i><i></i></span><figcaption>Lena<span>worrier</span></figcaption></figure>
+              <figure class="big"><span class="sphere s-margot"><i></i><i></i><i></i><i></i></span><figcaption>Margot<span>storyteller</span></figcaption></figure>
+              <figure><span class="sphere s-frank"><i></i><i></i><i></i><i></i></span><figcaption>Frank<span>downplayer</span></figcaption></figure>
+              <figure><span class="sphere s-sabine"><i></i><i></i><i></i><i></i></span><figcaption>Sabine<span>worrier</span></figcaption></figure>
             </div>
-
-            <div class="title-foot">
-              <span>Live demo: frank-virtual-patient.vercel.app</span>
-              <span>Navigate with ← → keys · Press F for fullscreen</span>
+            <div class="kpis">
+              <div class="kpi"><b>0.91 s</b><span>first audio, median</span></div>
+              <div class="kpi"><b>1.53 s</b><span>after you stop talking</span></div>
+              <div class="kpi"><b style="color: var(--green)">0 leaks</b><span>100 runs · 48/48 trick probes</span></div>
+              <div class="kpi"><b>Fast face</b><span>next: voice straight into the face</span></div>
             </div>
           </div>
         </section>
@@ -847,117 +233,117 @@
               <svg class="arch-svg" viewBox="0 0 1160 416" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MedBot system architecture diagram">
                 <defs>
                   <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#3cc2d1" />
+                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563eb" />
                   </marker>
                   <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#e8a838" />
+                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#d97706" />
                   </marker>
                   <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#e05a5a" />
+                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#dc2626" />
                   </marker>
                   <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#45c997" />
+                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#16a34a" />
                   </marker>
                 </defs>
 
                 <!-- TOP ROW: VOICE + ENGINE PIPELINE -->
                 <!-- 1. Student Mic -->
-                <rect x="8" y="20" width="218" height="148" rx="12" fill="#131e23" stroke="#3cc2d1" stroke-width="1.8" />
-                <text x="24" y="46" fill="#3cc2d1" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">BROWSER INPUT</text>
-                <text x="24" y="72" fill="#e8f0f2" font-family="Bricolage Grotesque, sans-serif" font-size="20" font-weight="700">Student Mic</text>
-                <text x="24" y="98" fill="#93a6ad" font-family="IBM Plex Sans, sans-serif" font-size="13.5">Push-to-talk default</text>
-                <text x="24" y="118" fill="#93a6ad" font-family="IBM Plex Sans, sans-serif" font-size="13.5">(80 ms release tail)</text>
-                <text x="24" y="142" fill="#93a6ad" font-family="IBM Plex Mono, monospace" font-size="12">WebRTC · near_field NR</text>
+                <rect x="8" y="20" width="218" height="148" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="1.8" />
+                <text x="24" y="46" fill="#2563eb" font-family="'Geist Mono', monospace" font-size="11.5" font-weight="600">BROWSER INPUT</text>
+                <text x="24" y="72" fill="#0a0a0a" font-family="Inter, sans-serif" font-size="20" font-weight="600">Student Mic</text>
+                <text x="24" y="98" fill="#737373" font-family="Inter, sans-serif" font-size="13.5">Push-to-talk default</text>
+                <text x="24" y="118" fill="#737373" font-family="Inter, sans-serif" font-size="13.5">(80 ms release tail)</text>
+                <text x="24" y="142" fill="#737373" font-family="'Geist Mono', monospace" font-size="12">WebRTC · near_field NR</text>
 
                 <!-- Arrow 1 -> 2 -->
-                <line x1="226" y1="94" x2="278" y2="94" stroke="#3cc2d1" stroke-width="2.2" marker-end="url(#arr-teal)" />
-                <text x="252" y="82" text-anchor="middle" fill="#3cc2d1" font-family="IBM Plex Mono, monospace" font-size="11">WebRTC</text>
+                <line x1="226" y1="94" x2="278" y2="94" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arr-teal)" />
+                <text x="252" y="82" text-anchor="middle" fill="#2563eb" font-family="'Geist Mono', monospace" font-size="11">WebRTC</text>
 
                 <!-- 2. OpenAI Realtime -->
-                <rect x="284" y="20" width="270" height="148" rx="12" fill="#13252b" stroke="#3cc2d1" stroke-width="2.2" />
-                <text x="300" y="46" fill="#3cc2d1" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">SPEECH-TO-SPEECH</text>
-                <text x="300" y="72" fill="#e8f0f2" font-family="Bricolage Grotesque, sans-serif" font-size="20" font-weight="700">OpenAI Realtime</text>
-                <text x="300" y="96" fill="#3cc2d1" font-family="IBM Plex Mono, monospace" font-size="13">gpt-realtime-2.1 / mini</text>
-                <text x="300" y="120" fill="#93a6ad" font-family="IBM Plex Sans, sans-serif" font-size="13.5">gpt-transcribe + case keywords</text>
-                <text x="300" y="142" fill="#93a6ad" font-family="IBM Plex Sans, sans-serif" font-size="13.5">1 voice per patient · barge-in</text>
+                <rect x="284" y="20" width="270" height="148" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2" />
+                <text x="300" y="46" fill="#2563eb" font-family="'Geist Mono', monospace" font-size="11.5" font-weight="600">SPEECH-TO-SPEECH</text>
+                <text x="300" y="72" fill="#0a0a0a" font-family="Inter, sans-serif" font-size="20" font-weight="600">OpenAI Realtime</text>
+                <text x="300" y="96" fill="#2563eb" font-family="'Geist Mono', monospace" font-size="13">gpt-realtime-2.1 / mini</text>
+                <text x="300" y="120" fill="#737373" font-family="Inter, sans-serif" font-size="13.5">gpt-transcribe + case keywords</text>
+                <text x="300" y="142" fill="#737373" font-family="Inter, sans-serif" font-size="13.5">1 voice per patient · barge-in</text>
 
                 <!-- Bidirectional Arrow 2 <-> 3 -->
-                <line x1="554" y1="76" x2="626" y2="76" stroke="#e8a838" stroke-width="2.2" marker-end="url(#arr-amber)" />
-                <text x="590" y="66" text-anchor="middle" fill="#e8a838" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">recall()</text>
-                <line x1="626" y1="112" x2="554" y2="112" stroke="#e8a838" stroke-width="2.2" marker-end="url(#arr-amber)" />
-                <text x="590" y="130" text-anchor="middle" fill="#93a6ad" font-family="IBM Plex Mono, monospace" font-size="11">allowed facts</text>
+                <line x1="554" y1="76" x2="626" y2="76" stroke="#d97706" stroke-width="2.2" marker-end="url(#arr-amber)" />
+                <text x="590" y="66" text-anchor="middle" fill="#d97706" font-family="'Geist Mono', monospace" font-size="11.5" font-weight="600">recall()</text>
+                <line x1="626" y1="112" x2="554" y2="112" stroke="#d97706" stroke-width="2.2" marker-end="url(#arr-amber)" />
+                <text x="590" y="130" text-anchor="middle" fill="#737373" font-family="'Geist Mono', monospace" font-size="11">allowed facts</text>
 
                 <!-- 3. MedBot Engine -->
-                <rect x="632" y="20" width="272" height="148" rx="12" fill="#1c1c16" stroke="#e8a838" stroke-width="2.2" />
-                <text x="648" y="46" fill="#e8a838" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">SERVER-SIDE ENGINE</text>
-                <text x="648" y="72" fill="#e8f0f2" font-family="Bricolage Grotesque, sans-serif" font-size="20" font-weight="700">MedBot Engine</text>
-                <text x="648" y="98" fill="#d7e1e5" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Case Vault &amp; Disclosure Gate</text>
-                <text x="648" y="119" fill="#d7e1e5" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Trust, Emotion &amp; Pace Rules</text>
-                <text x="648" y="140" fill="#d7e1e5" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Fact Ledger (0 contradictions)</text>
+                <rect x="632" y="20" width="272" height="148" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2.2" />
+                <text x="648" y="46" fill="#d97706" font-family="'Geist Mono', monospace" font-size="11.5" font-weight="600">SERVER-SIDE ENGINE</text>
+                <text x="648" y="72" fill="#0a0a0a" font-family="Inter, sans-serif" font-size="20" font-weight="600">MedBot Engine</text>
+                <text x="648" y="98" fill="#404040" font-family="Inter, sans-serif" font-size="13.5">• Case Vault &amp; Disclosure Gate</text>
+                <text x="648" y="119" fill="#404040" font-family="Inter, sans-serif" font-size="13.5">• Trust, Emotion &amp; Pace Rules</text>
+                <text x="648" y="140" fill="#404040" font-family="Inter, sans-serif" font-size="13.5">• Fact Ledger (0 contradictions)</text>
 
                 <!-- Arrow 3 -> 4 -->
-                <line x1="904" y1="94" x2="950" y2="94" stroke="#3cc2d1" stroke-width="2.2" marker-end="url(#arr-teal)" />
-                <text x="927" y="82" text-anchor="middle" fill="#3cc2d1" font-family="IBM Plex Mono, monospace" font-size="11">SSE</text>
+                <line x1="904" y1="94" x2="950" y2="94" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arr-teal)" />
+                <text x="927" y="82" text-anchor="middle" fill="#2563eb" font-family="'Geist Mono', monospace" font-size="11">SSE</text>
 
                 <!-- 4. Board & Report -->
-                <rect x="956" y="20" width="196" height="148" rx="12" fill="#131e23" stroke="#37535e" stroke-width="1.8" />
-                <text x="972" y="46" fill="#93a6ad" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">LIVE &amp; POST-SESSION</text>
-                <text x="972" y="72" fill="#e8f0f2" font-family="Bricolage Grotesque, sans-serif" font-size="19" font-weight="700">Board &amp; Report</text>
-                <text x="972" y="98" fill="#93a6ad" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Live Iceberg Board</text>
-                <text x="972" y="119" fill="#93a6ad" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Calgary-Cambridge</text>
-                <text x="972" y="140" fill="#93a6ad" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Clinical Note (FHIR)</text>
+                <rect x="956" y="20" width="196" height="148" rx="12" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.8" />
+                <text x="972" y="46" fill="#737373" font-family="'Geist Mono', monospace" font-size="11.5" font-weight="600">LIVE &amp; POST-SESSION</text>
+                <text x="972" y="72" fill="#0a0a0a" font-family="Inter, sans-serif" font-size="19" font-weight="600">Board &amp; Report</text>
+                <text x="972" y="98" fill="#737373" font-family="Inter, sans-serif" font-size="13.5">• Live Iceberg Board</text>
+                <text x="972" y="119" fill="#737373" font-family="Inter, sans-serif" font-size="13.5">• Calgary-Cambridge</text>
+                <text x="972" y="140" fill="#737373" font-family="Inter, sans-serif" font-size="13.5">• Clinical Note (FHIR)</text>
 
                 <!-- VERTICAL CONNECTORS -->
                 <!-- OpenAI -> AudioWorklet Tap -->
-                <line x1="419" y1="168" x2="419" y2="246" stroke="#e05a5a" stroke-width="2.2" marker-end="url(#arr-red)" />
-                <text x="431" y="205" fill="#e05a5a" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">remote WebRTC audio</text>
-                <text x="431" y="222" fill="#93a6ad" font-family="IBM Plex Sans, sans-serif" font-size="12">(direct speaker muted)</text>
+                <line x1="419" y1="168" x2="419" y2="246" stroke="#dc2626" stroke-width="2.2" marker-end="url(#arr-red)" />
+                <text x="431" y="205" fill="#dc2626" font-family="'Geist Mono', monospace" font-size="11.5" font-weight="600">remote WebRTC audio</text>
+                <text x="431" y="222" fill="#737373" font-family="Inter, sans-serif" font-size="12">(direct speaker muted)</text>
 
                 <!-- Engine -> Anam mood cues -->
-                <line x1="768" y1="168" x2="768" y2="246" stroke="#e8a838" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arr-amber)" />
-                <text x="780" y="205" fill="#e8a838" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">Director Notes</text>
-                <text x="780" y="222" fill="#93a6ad" font-family="IBM Plex Sans, sans-serif" font-size="12">warm · concerned · distressed</text>
+                <line x1="768" y1="168" x2="768" y2="246" stroke="#d97706" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arr-amber)" />
+                <text x="780" y="205" fill="#d97706" font-family="'Geist Mono', monospace" font-size="11.5" font-weight="600">Director Notes</text>
+                <text x="780" y="222" fill="#737373" font-family="Inter, sans-serif" font-size="12">warm · concerned · distressed</text>
 
                 <!-- BOTTOM ROW: AVATAR BRANCH -->
                 <!-- Safety callout box -->
-                <rect x="8" y="252" width="218" height="148" rx="12" fill="#10181c" stroke="#243840" stroke-width="1.5" stroke-dasharray="5 4" />
-                <text x="24" y="278" fill="#45c997" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">SAFETY BOUNDARIES</text>
-                <text x="24" y="304" fill="#d7e1e5" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Locked facts stay in vault</text>
-                <text x="24" y="325" fill="#d7e1e5" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Anam never hears student</text>
-                <text x="24" y="346" fill="#d7e1e5" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Direct voice fallback &gt;3.5 s</text>
-                <text x="24" y="367" fill="#d7e1e5" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Behaviour only (EU AI Act)</text>
+                <rect x="8" y="252" width="218" height="148" rx="12" fill="#fafaf9" stroke="#e7e5e4" stroke-width="1.5" stroke-dasharray="5 4" />
+                <text x="24" y="278" fill="#16a34a" font-family="'Geist Mono', monospace" font-size="11.5" font-weight="600">SAFETY BOUNDARIES</text>
+                <text x="24" y="304" fill="#404040" font-family="Inter, sans-serif" font-size="13.5">• Locked facts stay in vault</text>
+                <text x="24" y="325" fill="#404040" font-family="Inter, sans-serif" font-size="13.5">• Anam never hears student</text>
+                <text x="24" y="346" fill="#404040" font-family="Inter, sans-serif" font-size="13.5">• Direct voice fallback &gt;3.5 s</text>
+                <text x="24" y="367" fill="#404040" font-family="Inter, sans-serif" font-size="13.5">• Behaviour only (EU AI Act)</text>
 
                 <!-- 5. Browser AudioWorklet Tap -->
-                <rect x="284" y="252" width="270" height="148" rx="12" fill="#1c1518" stroke="#e05a5a" stroke-width="1.8" />
-                <text x="300" y="278" fill="#e05a5a" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">BROWSER AUDIO BRIDGE</text>
-                <text x="300" y="304" fill="#e8f0f2" font-family="Bricolage Grotesque, sans-serif" font-size="20" font-weight="700">AudioWorklet Tap</text>
-                <text x="300" y="329" fill="#e8f0f2" font-family="IBM Plex Mono, monospace" font-size="12.5">24 kHz PCM · 40 ms chunks</text>
-                <text x="300" y="352" fill="#93a6ad" font-family="IBM Plex Sans, sans-serif" font-size="13.5">medbot-tap resamples stream</text>
-                <text x="300" y="373" fill="#93a6ad" font-family="IBM Plex Sans, sans-serif" font-size="13.5">src/web/face.ts + pcm.ts</text>
+                <rect x="284" y="252" width="270" height="148" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8" />
+                <text x="300" y="278" fill="#dc2626" font-family="'Geist Mono', monospace" font-size="11.5" font-weight="600">BROWSER AUDIO BRIDGE</text>
+                <text x="300" y="304" fill="#0a0a0a" font-family="Inter, sans-serif" font-size="20" font-weight="600">AudioWorklet Tap</text>
+                <text x="300" y="329" fill="#0a0a0a" font-family="'Geist Mono', monospace" font-size="12.5">24 kHz PCM · 40 ms chunks</text>
+                <text x="300" y="352" fill="#737373" font-family="Inter, sans-serif" font-size="13.5">medbot-tap resamples stream</text>
+                <text x="300" y="373" fill="#737373" font-family="Inter, sans-serif" font-size="13.5">src/web/face.ts + pcm.ts</text>
 
                 <!-- Arrow 5 -> 6 -->
-                <line x1="554" y1="326" x2="626" y2="326" stroke="#e05a5a" stroke-width="2.2" marker-end="url(#arr-red)" />
-                <text x="590" y="314" text-anchor="middle" fill="#e05a5a" font-family="IBM Plex Mono, monospace" font-size="11">PCM stream</text>
+                <line x1="554" y1="326" x2="626" y2="326" stroke="#dc2626" stroke-width="2.2" marker-end="url(#arr-red)" />
+                <text x="590" y="314" text-anchor="middle" fill="#dc2626" font-family="'Geist Mono', monospace" font-size="11">PCM stream</text>
 
                 <!-- 6. Anam Cara 4 -->
-                <rect x="632" y="252" width="272" height="148" rx="12" fill="#211518" stroke="#e05a5a" stroke-width="2.2" />
-                <text x="648" y="278" fill="#e05a5a" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">AVATAR RENDERING</text>
-                <text x="648" y="304" fill="#e8f0f2" font-family="Bricolage Grotesque, sans-serif" font-size="20" font-weight="700">Anam Cara 4</text>
-                <text x="648" y="328" fill="#d7e1e5" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Audio passthrough mode</text>
-                <text x="648" y="349" fill="#d7e1e5" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Persona style + mood cues</text>
-                <text x="648" y="370" fill="#d7e1e5" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Returns synced voice + lips</text>
+                <rect x="632" y="252" width="272" height="148" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.2" />
+                <text x="648" y="278" fill="#dc2626" font-family="'Geist Mono', monospace" font-size="11.5" font-weight="600">AVATAR RENDERING</text>
+                <text x="648" y="304" fill="#0a0a0a" font-family="Inter, sans-serif" font-size="20" font-weight="600">Anam Cara 4</text>
+                <text x="648" y="328" fill="#404040" font-family="Inter, sans-serif" font-size="13.5">• Audio passthrough mode</text>
+                <text x="648" y="349" fill="#404040" font-family="Inter, sans-serif" font-size="13.5">• Persona style + mood cues</text>
+                <text x="648" y="370" fill="#404040" font-family="Inter, sans-serif" font-size="13.5">• Returns synced voice + lips</text>
 
                 <!-- Arrow 6 -> 7 -->
-                <line x1="904" y1="326" x2="950" y2="326" stroke="#45c997" stroke-width="2.2" marker-end="url(#arr-green)" />
-                <text x="927" y="314" text-anchor="middle" fill="#45c997" font-family="IBM Plex Mono, monospace" font-size="11">A/V</text>
+                <line x1="904" y1="326" x2="950" y2="326" stroke="#16a34a" stroke-width="2.2" marker-end="url(#arr-green)" />
+                <text x="927" y="314" text-anchor="middle" fill="#16a34a" font-family="'Geist Mono', monospace" font-size="11">A/V</text>
 
                 <!-- 7. Full-Screen Avatar -->
-                <rect x="956" y="252" width="196" height="148" rx="12" fill="#132523" stroke="#45c997" stroke-width="2" />
-                <text x="972" y="278" fill="#45c997" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">STUDENT VIEW</text>
-                <text x="972" y="304" fill="#e8f0f2" font-family="Bricolage Grotesque, sans-serif" font-size="19" font-weight="700">Lip-Synced Face</text>
-                <text x="972" y="330" fill="#d7e1e5" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Full-stage video</text>
-                <text x="972" y="351" fill="#d7e1e5" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Synced barge-in</text>
-                <text x="972" y="372" fill="#d7e1e5" font-family="IBM Plex Sans, sans-serif" font-size="13.5">• Exam overlay cards</text>
+                <rect x="956" y="252" width="196" height="148" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2" />
+                <text x="972" y="278" fill="#16a34a" font-family="'Geist Mono', monospace" font-size="11.5" font-weight="600">STUDENT VIEW</text>
+                <text x="972" y="304" fill="#0a0a0a" font-family="Inter, sans-serif" font-size="19" font-weight="600">Lip-Synced Face</text>
+                <text x="972" y="330" fill="#404040" font-family="Inter, sans-serif" font-size="13.5">• Full-stage video</text>
+                <text x="972" y="351" fill="#404040" font-family="Inter, sans-serif" font-size="13.5">• Synced barge-in</text>
+                <text x="972" y="372" fill="#404040" font-family="Inter, sans-serif" font-size="13.5">• Exam overlay cards</text>
               </svg>
 
               <div class="legend-row">
@@ -972,362 +358,164 @@
           </div>
         </section>
 
-        <!-- SLIDE 3: MODELS & STACK USED TODAY -->
+        <!-- SLIDE 3: MODELS & STACK -->
         <section>
           <div class="slide-inner">
             <div class="slide-head">
               <div>
-                <div class="kicker">02 / Models &amp; Stack</div>
-                <h2>What Runs in Production Today</h2>
+                <div class="kicker">02 · Models &amp; stack</div>
+                <h2>What runs today</h2>
               </div>
-              <span class="head-badge">Verified in Codebase</span>
+              <span class="head-badge">Verified in the code</span>
             </div>
-
-            <table class="deck-table">
-              <thead>
-                <tr>
-                  <th>Layer</th>
-                  <th>Models &amp; Runtime</th>
-                  <th>How MedBot Uses It</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td class="layer"><span class="pill teal">Speech-to-Speech</span></td>
-                  <td class="models">
-                    <code>gpt-realtime-2.1</code> <span style="color: var(--muted); font-size: 14px">(demo)</span><br />
-                    <code>gpt-realtime-2.1-mini</code> <span style="color: var(--muted); font-size: 14px">(rehearsal)</span>
-                  </td>
-                  <td>
-                    Fast answers: the text-mode gate decides before each answer and the model gets a note (no <code>recall()</code> pass; recall stays as backup). One voice per patient:
-                    <code>echo</code> (Daniel), <code>coral</code> (Lena), <code>sage</code> (Margot), <code>ash</code> (Frank), <code>marin</code> (Sabine).
-                  </td>
-                </tr>
-                <tr>
-                  <td class="layer"><span class="pill teal">STT Captions</span></td>
-                  <td class="models">
-                    <code>gpt-transcribe</code> + Deepgram <code>nova-3</code>
-                    <span class="subline">Live words while the student talks</span>
-                  </td>
-                  <td>
-                    Prompted with patient/family names, clinical &amp; jargon keywords, plus rolling keywords from the last answer; paired with client-side echo filtering.
-                  </td>
-                </tr>
-                <tr>
-                  <td class="layer"><span class="pill amber">Text &amp; Coaching</span></td>
-                  <td class="models">
-                    <code>gpt-6-luna</code> <span style="color: var(--muted); font-size: 14px">(effort <code>none</code>, gate on priority: 0.77 s)</span>
-                    <span class="subline">+ deterministic offline mock</span>
-                  </td>
-                  <td>
-                    Disclosure gate, text patient, fact ledger, Calgary-Cambridge communication coach, FHIR clinical note, Teacher Case Creator, and stress-test judge.
-                  </td>
-                </tr>
-                <tr>
-                  <td class="layer"><span class="pill red">Live Avatar</span></td>
-                  <td class="models">
-                    <strong>Anam Cara 4</strong>
-                    <span class="subline"><code>@anam-ai/js-sdk</code> · audio passthrough</span>
-                  </td>
-                  <td>
-                    24 kHz PCM passthrough from browser <code>AudioWorklet</code> + persona Director Notes and live mood cues (<code>warm</code>, <code>concerned</code>, <code>distressed</code>, <code>angry</code>).
-                  </td>
-                </tr>
-                <tr>
-                  <td class="layer"><span class="pill green">App &amp; Hosting</span></td>
-                  <td class="models">
-                    <strong>React 19 + Vite</strong> · <strong>Express 5</strong>
-                    <span class="subline">Vercel (<code>api/index.js</code>) + Upstash Redis</span>
-                  </td>
-                  <td>
-                    SSE live iceberg board locally (polling on stateless Vercel), PWA shell, daily spend cap, and rate limits for shared demo keys.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="panel stack">
+              <div class="row"><span class="pill teal">Speech to speech</span><span><code>gpt-realtime-2.1</code></span><span class="use">One voice per patient</span></div>
+              <div class="row"><span class="pill teal">Live captions</span><span><code>gpt-transcribe</code> · Deepgram <code>nova-3</code></span><span class="use">Words while you talk</span></div>
+              <div class="row"><span class="pill amber">Text &amp; coaching</span><span><code>gpt-6-luna</code></span><span class="use">Gate, coach, note, case creator</span></div>
+              <div class="row"><span class="pill red">Live face</span><span>Anam Cara 4</span><span class="use">Audio passthrough, mood cues</span></div>
+              <div class="row"><span class="pill green">App</span><span>React 19 · Express 5 · Vercel</span><span class="use">Spend cap, rate limits</span></div>
+            </div>
           </div>
         </section>
 
-        <!-- SLIDE 4: WHY AVATAR LATENCY IS ~2.8-3.5s TODAY -->
+        <!-- SLIDE 4: LATENCY -->
         <section>
           <div class="slide-inner">
             <div class="slide-head">
               <div>
-                <div class="kicker">03 / Latency Anatomy</div>
-                <h2>Where the Time Goes: Before → Now</h2>
+                <div class="kicker">03 · Latency</div>
+                <h2>Where the time goes</h2>
               </div>
-              <span class="head-badge">Measured End-to-End</span>
+              <span class="head-badge">Measured end to end</span>
             </div>
-
-            <div class="bars-box">
-              <div class="bar-row">
-                <div class="bar-meta">
-                  <span><strong>Live Avatar Path Before</strong> <span style="color: var(--muted)">(<code>gpt-realtime-2.1</code> full + Vercel + Anam Cara 4)</span></span>
-                  <span class="total" style="color: var(--red)">~2.8 – 3.5 s</span>
-                </div>
-                <div class="track" role="img" aria-label="Stacked latency bar: 80 ms PTT, 1.5 to 1.8 s Realtime plus recall, 200 to 400 ms serverless hop, 1.0 to 1.6 s Anam avatar">
+            <div class="panel bars">
+              <div>
+                <div class="bar-meta"><b>Before · voice + face</b><span class="total" style="color: var(--red)">2.8–3.5 s</span></div>
+                <div class="track" role="img" aria-label="Before: 80 ms push-to-talk, 1.5 to 1.8 s realtime plus recall, 0.3 s hop, 1.0 to 1.6 s face">
                   <div class="seg-bar seg-ptt" style="width: 6%">80 ms</div>
-                  <div class="seg-bar seg-rt" style="width: 47%">Realtime + recall() · 1.5–1.8 s</div>
-                  <div class="seg-bar seg-hop" style="width: 10%">~0.3 s</div>
-                  <div class="seg-bar seg-anam" style="width: 37%">Anam passthrough + lookahead · 1.0–1.6 s</div>
+                  <div class="seg-bar seg-rt" style="width: 46%">Realtime + recall · 1.5–1.8 s</div>
+                  <div class="seg-bar seg-hop" style="width: 10%">0.3 s</div>
+                  <div class="seg-bar seg-anam" style="width: 36%">Face · 1.0–1.6 s</div>
                 </div>
               </div>
-
-              <div class="bar-row">
-                <div class="bar-meta">
-                  <span><strong>Fast Answers, Measured</strong> <span style="color: var(--muted)">(full <code>gpt-realtime-2.1</code>, voice, 24 answers)</span></span>
-                  <span class="total" style="color: var(--teal)">1.53 s median</span>
-                </div>
-                <div class="track slim" role="img" aria-label="Fast answers: 80 ms push-to-talk tail, gate time left 0 to 0.8 seconds, one model pass 0.95 seconds">
+              <div>
+                <div class="bar-meta"><b>Now · fast answers</b><span class="total" style="color: var(--teal)">1.53 s</span></div>
+                <div class="track" role="img" aria-label="Now: 80 ms push-to-talk, gate 0 to 0.8 s, one model pass 0.95 s">
                   <div class="seg-bar seg-ptt" style="width: 6%">80 ms</div>
-                  <div class="seg-bar seg-hop" style="width: 16%">gate left 0–0.8 s</div>
+                  <div class="seg-bar seg-hop" style="width: 16%">gate 0–0.8 s</div>
                   <div class="seg-bar seg-rt" style="width: 26%">one pass · 0.95 s</div>
-                  <div class="seg-headroom">← no recall pass; the gate mostly runs while you talk</div>
+                  <div class="seg-headroom">no recall pass</div>
                 </div>
               </div>
             </div>
-
-            <div class="stage-grid">
-              <div class="stage-card amber">
-                <div class="top">
-                  <h3>1. PTT Release Tail</h3>
-                  <span class="ms" style="color: var(--amber)">80 ms</span>
-                </div>
-                <p>
-                  <code>pttUp()</code> in <code>src/web/voice.ts</code> holds the mic open 80 ms after release (trimmed from 250 ms) so the final WebRTC packet isn't clipped.
-                </p>
-              </div>
-
-              <div class="stage-card">
-                <div class="top">
-                  <h3>2. Realtime + <code>recall()</code></h3>
-                  <span class="ms" style="color: var(--teal)">1.5–1.8 s</span>
-                </div>
-                <p>
-                  Full model: <strong>1.79 s</strong> with a <code>recall()</code> pass, <strong>0.95 s</strong> without it (fast answers). Vercel + Redis add 200–400 ms; run the demo locally.
-                </p>
-              </div>
-
-              <div class="stage-card red">
-                <div class="top">
-                  <h3>3. Anam Audio → Video</h3>
-                  <span class="ms" style="color: var(--red)">1.0–1.6 s</span>
-                </div>
-                <p>
-                  Browser taps OpenAI audio (40 ms PCM chunks), uploads it to Anam, Anam buffers <strong>~500 ms</strong> lookahead for lip-sync, then streams WebRTC video back.
-                </p>
-              </div>
-            </div>
-
-            <div class="callout">
-              <span class="pill teal">TAKEAWAY</span>
-              <span>
-                <strong>The recall pass is gone (fast answers).</strong> What is left: the gate when the student stops early, and the face's look-ahead, which the WebSocket path feeds faster than real time.
-              </span>
+            <div class="stages">
+              <div class="card stage"><h3>Push-to-talk tail</h3><span class="ms" style="color: var(--amber)">80 ms</span><p>was 250 ms</p></div>
+              <div class="card stage"><h3>Model</h3><span class="ms" style="color: var(--teal)">0.95 s</span><p>was 1.79 s with recall</p></div>
+              <div class="card stage"><h3>Face</h3><span class="ms" style="color: var(--red)">1.0–1.6 s</span><p>~0.5 s lip-sync look-ahead</p></div>
             </div>
           </div>
         </section>
 
-        <!-- SLIDE 5: IMPROVING AUDIO QUALITY & SPEED -->
+        <!-- SLIDE 5: AUDIO -->
         <section>
           <div class="slide-inner">
             <div class="slide-head">
               <div>
-                <div class="kicker">04 / Audio Optimization</div>
-                <h2>Improving Audio Quality &amp; Speed</h2>
+                <div class="kicker">04 · Voice</div>
+                <h2>Faster voice, same quality</h2>
               </div>
-              <span class="head-badge">Target: &lt;0.8 s Voice TTFA</span>
+              <span class="head-badge">Target &lt; 0.8 s</span>
             </div>
-
-            <div class="two-col">
-              <div class="col-card teal">
-                <div class="col-head">
-                  <h3>Done (same models, no quality loss)</h3>
-                  <span class="pill teal">first audio 1.79 → 0.91 s</span>
+            <div class="two">
+              <div class="panel">
+                <div class="colhead"><span class="sphere s-green"><i></i><i></i><i></i><i></i></span><h3>Done</h3></div>
+                <div class="wins">
+                  <div class="w">Fast answers, no recall pass<span>1.79 → 0.91 s</span></div>
+                  <div class="w">Gate on priority processing<span>1.39 → 0.77 s</span></div>
+                  <div class="w">Push-to-talk tail<span>250 → 80 ms</span></div>
+                  <div class="w">Local API, no cold hops<span>−200 ms</span></div>
+                  <div class="w">Fast face + subtitles<span>built</span></div>
                 </div>
-                <ul class="clean-list">
-                  <li>
-                    <div>
-                      <strong>Fast answers (pre-recall)</strong>
-                      <span class="note">Live transcript (Deepgram) → text-mode gate while the student talks → note for the answer; <strong>0 recall passes</strong>, 0 leaks in the bench</span>
-                    </div>
-                  </li>
-                  <li>
-                    <div>
-                      <strong>Gate on OpenAI priority processing</strong>
-                      <span class="note">Same model and prompt: <strong>1.39 → 0.77 s</strong> median</span>
-                    </div>
-                  </li>
-                  <li>
-                    <div>
-                      <strong>PTT tail trimmed <code>250 → 80 ms</code> (done)</strong>
-                      <span class="note"><strong>−170 ms</strong> saved per turn in <code>src/web/voice.ts</code> while keeping final WebRTC packets intact</span>
-                    </div>
-                  </li>
-                  <li>
-                    <div>
-                      <strong>Fast face + subtitles</strong>
-                      <span class="note">Voice over a WebSocket straight into the face (to be measured with the face); subtitles under the face</span>
-                    </div>
-                  </li>
-                  <li>
-                    <div>
-                      <strong>Local / edge-warmed API for <code>/recall</code></strong>
-                      <span class="note"><strong>−200 ms</strong> by avoiding serverless cold hops &amp; Redis round-trips</span>
-                    </div>
-                  </li>
-
-                </ul>
               </div>
-
-              <div class="col-card amber">
-                <div class="col-head">
-                  <h3>Next-Gen Voice Stacks</h3>
-                  <span class="pill amber">Faster + Richer Voices</span>
+              <div class="panel">
+                <div class="colhead"><span class="sphere s-amber"><i></i><i></i><i></i><i></i></span><h3>Next</h3></div>
+                <div class="card opt">
+                  <div class="top"><h3>Gemini 3.8 Live</h3><span class="pill amber">0.79 s</span></div>
+                  <p>Faster, but breaks role (disclaimers in 4/48). We stay on OpenAI.</p>
                 </div>
-
-                <div class="stack-box">
-                  <div class="shead">
-                    <strong>Gemini 3.8 Live (measured)</strong>
-                    <span class="pill amber">0.79 s, but breaks role</span>
-                  </div>
-                  <p>
-                    Fast answers: 0.79 s first audio (OpenAI 0.91 s); with recall 1.37 s (OpenAI 1.79 s). But medical disclaimers in 4 of 48 answers ("not medical advice"): we stay on OpenAI.
-                  </p>
-                </div>
-
-                <div class="stack-box">
-                  <div class="shead">
-                    <strong>Modular Ultra-Fast Pipeline</strong>
-                    <span class="pill amber">TTS 120–185 ms (independent)</span>
-                  </div>
-                  <p>
-                    <strong>STT:</strong> Deepgram Nova-3 (low-latency streaming transcripts)<br />
-                    <strong>LLM:</strong> Groq / Cerebras / GPT-4.1-mini (fast gated generation)<br />
-                    <strong>TTS:</strong> <strong>ElevenLabs Flash v2.5</strong> or <strong>Cartesia Sonic 2</strong> — richer age, accent &amp; warmth (ideal for 74-year-old Margot vs 34-year-old Lena).
-                  </p>
-                </div>
-
-                <div class="callout amber" style="margin-top: auto; padding: 11px 14px; font-size: 15px">
-                  <span>Decoupling STT + Gate + TTS eliminates the blocking tool call and lets each patient sound authentically their age.</span>
+                <div class="card opt">
+                  <div class="top"><h3>Modular STT → LLM → TTS</h3><span class="pill teal">TTS 120–185 ms</span></div>
+                  <p>ElevenLabs Flash or Cartesia: voices that sound their age.</p>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- SLIDE 6: IMPROVING AVATAR QUALITY & SPEED -->
+        <!-- SLIDE 6: AVATAR -->
         <section>
           <div class="slide-inner">
             <div class="slide-head">
               <div>
-                <div class="kicker">05 / Avatar Optimization</div>
-                <h2>Improving Avatar Quality &amp; Speed</h2>
+                <div class="kicker">05 · Face</div>
+                <h2>Better, faster faces</h2>
               </div>
-              <span class="head-badge">5 Concrete Architectures</span>
+              <span class="head-badge">5 options</span>
             </div>
-
-            <table class="deck-table">
-              <thead>
-                <tr>
-                  <th>Option</th>
-                  <th>Added Delay</th>
-                  <th>Key Mechanism &amp; Quality Gain</th>
-                  <th>Best Fit</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td class="layer"><strong>Anam Cara 4 + fast face</strong><span class="subline">today: 1.0–1.6 s measured</span></td>
-                  <td><span class="pill teal">built, to measure</span></td>
-                  <td>Realtime PCM over a WebSocket, faster than real time, straight into Anam (no browser re-recording); next: server-side via LiveKit.</td>
-                  <td>Keeps Cara 4, Director Notes and mood cues</td>
-                </tr>
-                <tr>
-                  <td class="layer"><strong>Tavus CVI</strong><span class="subline">Phoenix-3 / Sparrow-0</span></td>
-                  <td><span class="pill amber">not published</span></td>
-                  <td>Strong micro-expressions; our own audio only via Echo mode (Daily app messages); Tavus calls its full pipeline the fast path. $0.31–0.37/min.</td>
-                  <td>High-empathy live demos &amp; breaking bad news</td>
-                </tr>
-                <tr>
-                  <td class="layer"><strong>HeyGen LiveAvatar</strong><span class="subline">WebRTC streaming</span></td>
-                  <td><span class="pill amber">not published</span></td>
-                  <td>LITE mode takes our 24 kHz PCM; poses only, no emotion control documented. ~1 credit/min.</td>
-                  <td>Highest visual fidelity presentations</td>
-                </tr>
-                <tr>
-                  <td class="layer"><strong>Simli / Ditto / LivePortrait</strong><span class="subline">EU GPU / On-Prem</span></td>
-                  <td><span class="pill green">&lt;300 ms (vendor)</span></td>
-                  <td>Audio-driven face generated from a single portrait photo; self-hostable inside EU or hospital GPU infrastructure.</td>
-                  <td>Hospital on-prem &amp; strict GDPR environments</td>
-                </tr>
-                <tr>
-                  <td class="layer"><strong>WebGPU 3D Blendshapes</strong><span class="subline">Audio2Face / TalkingHead</span></td>
-                  <td><span class="pill green">&lt;50 ms</span></td>
-                  <td>Runs locally in the student's browser from audio stream — <strong>$0/min</strong>, zero concurrency or monthly minute caps.</td>
-                  <td>Unlimited 11 pm student practice at scale</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="panel" style="flex: 1; display: flex; align-items: center">
+              <table class="deck-table">
+                <thead>
+                  <tr><th>Option</th><th>Added delay</th><th>Why</th><th>Best for</th></tr>
+                </thead>
+                <tbody>
+                  <tr class="ours"><td class="name">Anam Cara 4 + fast face</td><td><span class="pill teal">today 1.0–1.6 s</span></td><td>Voice over WebSocket into the face</td><td class="muted">Keeps mood cues</td></tr>
+                  <tr><td class="name">Tavus CVI</td><td><span class="pill amber">not published</span></td><td>Best micro-expressions</td><td class="muted">Breaking bad news</td></tr>
+                  <tr><td class="name">HeyGen LiveAvatar</td><td><span class="pill amber">not published</span></td><td>Takes our audio, no emotion control</td><td class="muted">Visual fidelity</td></tr>
+                  <tr><td class="name">Simli / Ditto / LivePortrait</td><td><span class="pill green">&lt; 300 ms</span></td><td>One photo, self-hosted</td><td class="muted">On-prem, GDPR</td></tr>
+                  <tr><td class="name">WebGPU blendshapes</td><td><span class="pill green">&lt; 50 ms</span></td><td>Runs in the browser, $0/min</td><td class="muted">Unlimited practice</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
 
-        <!-- SLIDE 7: RECOMMENDED UPGRADE PATH -->
+        <!-- SLIDE 7: ROADMAP -->
         <section>
           <div class="slide-inner">
             <div class="slide-head">
               <div>
-                <div class="kicker">06 / Recommended Upgrade Path</div>
-                <h2>From Hackathon Demo to Hospital Scale</h2>
+                <div class="kicker">06 · Roadmap</div>
+                <h2>From demo to hospital</h2>
               </div>
-              <span class="head-badge">3-Phase Execution</span>
+              <span class="head-badge">3 phases</span>
             </div>
-
-            <div class="phase-grid">
-              <div class="phase p1">
-                <span class="step">Phase 1 · Done</span>
-                <h3>Now (HackaTUM Demo)</h3>
-                <div class="target">
-                  <b>0.91 s first audio</b>
-                  <span>1.53 s median after you stop · voice</span>
-                </div>
+            <div class="phases">
+              <div class="panel phase">
+                <div class="ph"><span class="sphere s-green"><i></i><i></i><i></i><i></i></span><div><small>Phase 1 · done</small><h3>HackaTUM demo</h3></div></div>
+                <div class="target"><b>0.91 s</b><span>first audio</span></div>
                 <ul>
-                  <li>Fast answers: the gate decides while the student talks, no recall pass</li>
-                  <li>Gate on priority processing (0.77 s), PTT tail 80 ms</li>
-                  <li>Fast face (WebSocket audio into Anam) and subtitles under the face</li>
-                  <li>Serve locally during the demo to skip Vercel + Redis</li>
+                  <li>Gate decides while you talk</li>
+                  <li>Priority gate, 80 ms tail</li>
+                  <li>Fast face + subtitles</li>
                 </ul>
-                <div class="outcome">Same full models, same text-mode gate: 0 leaks across 96 voice answers on v12.</div>
               </div>
-
-              <div class="phase p2">
-                <span class="step">Phase 2 · Engineering Sprint</span>
-                <h3>Next Sprint</h3>
-                <div class="target">
-                  <b>~0.8–1.2 s</b>
-                  <span>end-to-end with live avatar</span>
-                </div>
+              <div class="panel phase">
+                <div class="ph"><span class="sphere s-blue"><i></i><i></i><i></i><i></i></span><div><small>Phase 2 · next sprint</small><h3>Engineering</h3></div></div>
+                <div class="target"><b>0.8–1.2 s</b><span>with the live face</span></div>
                 <ul>
-                  <li>Server-side voice worker: Realtime → Anam via LiveKit, session in memory</li>
-                  <li>Measure fast face; revisit <strong>Gemini 3.8 Live</strong> (faster, but medical disclaimers break the role)</li>
-                  <li>Try <strong>ElevenLabs Flash v2.5 / Cartesia</strong> voices for age-accurate patients (Margot, 74)</li>
+                  <li>Server-side voice into the face</li>
+                  <li>Measure the fast face</li>
+                  <li>Voices that sound their age</li>
                 </ul>
-                <div class="outcome">Cuts avatar delay in half and unlocks natural conversational cadence across diverse patient personas.</div>
               </div>
-
-              <div class="phase p3">
-                <span class="step">Phase 3 · Clinical Rollout</span>
-                <h3>Hospital Scale (Avelios)</h3>
-                <div class="target">
-                  <b>&lt;500 ms</b>
-                  <span>$0/min · unlimited practice</span>
-                </div>
+              <div class="panel phase">
+                <div class="ph"><span class="sphere s-amber"><i></i><i></i><i></i><i></i></span><div><small>Phase 3 · rollout</small><h3>Hospital scale</h3></div></div>
+                <div class="target"><b>&lt; 500 ms</b><span>$0/min, unlimited practice</span></div>
                 <ul>
-                  <li>Deploy EU on-prem GPU talking head (Ditto / LivePortrait) or client-side WebGPU 3D avatar</li>
-                  <li>Eliminate per-minute avatar limits for 11 pm student practice</li>
-                  <li>Full <strong>GDPR</strong> data residency &amp; <strong>EU AI Act Art. 5(1)(f)</strong> compliance (behaviour only)</li>
+                  <li>On-prem or in-browser face</li>
+                  <li>No minute caps</li>
+                  <li>GDPR + EU AI Act</li>
                 </ul>
-                <div class="outcome">Scales across medical schools and hospital specialties with predictable cost and clinical governance.</div>
               </div>
             </div>
           </div>

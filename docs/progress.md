@@ -361,6 +361,9 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - The report fills the window: step 1's iceberg grows into the free height (bigger chips and peak on tall
   screens) with the side column stretched to match; step 2's skill tiles share the card's height; step 3's note
   takes the spare height. On a 1440 x 820 laptop step 1 fits one screen exactly; narrow windows still scroll.
+- Slide deck (`/deck.html`) in the same brand: light, Inter + Geist Mono, warm rounded panels, pills and the
+  patients' spheres (title slide, section markers). The system-design slide keeps its full content (diagram
+  recoloured); every other slide is cut to headline numbers and short phrases.
 - Top bar: icons only (new patient, past sessions, proof, board, theme), no divider. Explanatory sentences cut
   on the diagnosis, note, proof, case creator and login screens. The drawn faces stay on the board and roleplay.
 
