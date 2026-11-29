@@ -1,14 +1,44 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useSessionStream, fmtClock } from '../api';
 import { Iceberg, MoodFace, Speech, TopBar, TrustMeter, snapshotRows, depthLabels, latencyClass } from '../components';
+import { EngineTrace } from '../trace-panel';
+
+const TRACE_KEY = 'medbot.trace';
+function traceStored(): boolean {
+  try {
+    return localStorage.getItem(TRACE_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
 
 /** Teacher / judges view: the iceberg fills in live while the student talks. */
 export function Board({ sessionId }: { sessionId: string }) {
   const { view, idle, connected } = useSessionStream(sessionId);
   const [, tick] = useState(0);
+  // Engine trace column (on by default): the button in the top bar or E toggles it.
+  const [trace, setTrace] = useState(traceStored);
+  const toggleTrace = () =>
+    setTrace((v) => {
+      try {
+        localStorage.setItem(TRACE_KEY, v ? '0' : '1');
+      } catch {
+        /* private mode */
+      }
+      return !v;
+    });
   useEffect(() => {
     const t = setInterval(() => tick((x) => x + 1), 1000);
-    return () => clearInterval(t);
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))) return;
+      if (e.key === 'e' || e.key === 'E') toggleTrace();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('keydown', onKey);
+    };
   }, []);
 
   if (!view) {
@@ -49,6 +79,9 @@ export function Board({ sessionId }: { sessionId: string }) {
               {s.counts.revealed}/{s.counts.total} found
             </span>
             <span className="num">${s.costUsd.toFixed(3)}</span>
+            <button type="button" className={`btn small${trace ? ' teal' : ''}`} onClick={toggleTrace} title="Show what the engine decided for each question (E)" aria-pressed={trace}>
+              Engine
+            </button>
             {s.status === 'ended' ? (
               <a className="btn small teal" href={`#/report/${s.sessionId}`}>
                 Report
@@ -57,7 +90,7 @@ export function Board({ sessionId }: { sessionId: string }) {
           </>
         }
       />
-      <div className="main">
+      <div className={`main${trace ? ' with-trace' : ''}`}>
         <Iceberg rows={snapshotRows(s)} fixedTip labels={depthLabels(s.patientSex)} tip={<Speech you={s.tip.student} said={s.tip.patient} />} />
         <aside className="side">
           <div className="card">
@@ -70,7 +103,7 @@ export function Board({ sessionId }: { sessionId: string }) {
               <span className="state">{s.emotionLabel}</span>
             </div>
           </div>
-          {s.lastDeltas.length > 0 ? (
+          {!trace && s.lastDeltas.length > 0 ? (
             <div className="card">
               <p className="label" style={{ margin: '0 0 6px' }}>
                 Last question
@@ -115,6 +148,7 @@ export function Board({ sessionId }: { sessionId: string }) {
             {s.provider.realtimeModel ? ` · ${s.provider.realtimeModel}` : ''} · prompts {s.promptVersion}
           </p>
         </aside>
+        {trace ? <EngineTrace s={s} /> : null}
       </div>
     </div>
   );

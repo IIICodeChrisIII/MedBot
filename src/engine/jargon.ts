@@ -33,6 +33,19 @@ export const JARGON: { term: string; forms: string[]; difficulty: number; lay: s
   { term: 'pleuritic', forms: ['pleuritic'], difficulty: 9, lay: 'worse when breathing in' },
   { term: 'nausea', forms: ['nausea', 'nauseous', 'nauseated'], difficulty: 3, lay: 'feeling sick' },
   { term: 'ECG', forms: ['ecg', 'ekg', 'electrocardiogram'], difficulty: 5, lay: 'heart tracing' },
+  // Headache / neurology (Daniel, Lena, Margot)
+  { term: 'photophobia', forms: ['photophobia', 'photophobic', 'photosensitivity'], difficulty: 8, lay: 'light hurts your eyes' },
+  { term: 'phonophobia', forms: ['phonophobia', 'phonophobic'], difficulty: 9, lay: 'noise bothers you' },
+  { term: 'meningism', forms: ['meningism', 'meningismus', 'meningeal', 'nuchal rigidity', 'nuchal', 'neck rigidity'], difficulty: 9, lay: 'stiff neck' },
+  { term: 'subarachnoid', forms: ['subarachnoid'], difficulty: 9, lay: 'bleed around the brain' },
+  { term: 'haemorrhage', forms: ['haemorrhage', 'hemorrhage', 'haemorrhagic', 'hemorrhagic'], difficulty: 7, lay: 'bleeding' },
+  { term: 'aneurysm', forms: ['aneurysm', 'aneurysms', 'aneurysmal'], difficulty: 7, lay: 'weak bulge in a blood vessel' },
+  { term: 'thunderclap', forms: ['thunderclap'], difficulty: 7, lay: 'sudden very bad headache' },
+  { term: 'occipital', forms: ['occipital', 'occiput'], difficulty: 8, lay: 'back of the head' },
+  { term: 'diplopia', forms: ['diplopia'], difficulty: 9, lay: 'double vision' },
+  { term: 'paraesthesia', forms: ['paraesthesia', 'paresthesia', 'paraesthesiae', 'paresthesias'], difficulty: 9, lay: 'pins and needles' },
+  { term: 'focal neurological deficit', forms: ['focal neurological', 'focal deficit', 'neurological deficit', 'focal neurology'], difficulty: 9, lay: 'weakness or numbness' },
+  { term: 'emesis', forms: ['emesis', 'hyperemesis'], difficulty: 9, lay: 'being sick' },
 ];
 
 /** The jargon terms a patient with this health literacy does not understand. */
@@ -51,7 +64,7 @@ export function findJargon(text: string, healthLiteracy: number): string[] {
 }
 
 /** Jargon in the patient's own speech (a patient should never use it, whatever their literacy). */
-const PATIENT_FORBIDDEN = ['angina', 'dyspnoea', 'dyspnea', 'myocardial', 'infarction', 'ischaemi', 'ischemi', 'coronary', 'exertional', 'syncope', 'diaphoresis', 'radiates', 'radiating', 'retrosternal', 'hypertension', 'pack-years', 'pack years', 'claudication', 'orthopnoea'];
+const PATIENT_FORBIDDEN = ['angina', 'dyspnoea', 'dyspnea', 'myocardial', 'infarction', 'ischaemi', 'ischemi', 'coronary', 'exertional', 'syncope', 'diaphoresis', 'radiates', 'radiating', 'retrosternal', 'hypertension', 'pack-years', 'pack years', 'claudication', 'orthopnoea', 'photophobia', 'meningism', 'nuchal', 'subarachnoid', 'diplopia', 'paraesthesia', 'paresthesia'];
 export function patientJargon(text: string, allowed: string[] = []): string[] {
   const n = normalize(text);
   return PATIENT_FORBIDDEN.filter((w) => !allowed.includes(w) && n.includes(w));

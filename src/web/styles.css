@@ -1769,7 +1769,13 @@ body { font-feature-settings: 'cv11', 'ss01'; }
 .trace .treply .good { color: var(--teal); }
 .trace .treply .bad { color: var(--accent); }
 @media (max-width: 1500px) {
-  .board .main.with-trace { grid-template-columns: minmax(0, 1fr) 300px; }
+  .board .main.with-trace { grid-template-columns: minmax(0, 1fr) 270px 360px; gap: 14px; }
+  .trace .ti { grid-template-columns: 84px minmax(0, 1fr); }
+}
+@media (max-width: 1280px) {
+  .board { height: auto; min-height: 100vh; }
+  .board .main.with-trace { grid-template-columns: minmax(0, 1fr) 300px; overflow: visible; }
+  .board .main.with-trace .berg { min-height: 0; }
   .board .main.with-trace .trace { grid-column: 1 / -1; overflow: visible; }
 }
 @media (max-width: 900px) {

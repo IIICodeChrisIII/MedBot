@@ -440,6 +440,25 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   diagnosis; the case facts on request, grouped, with the found ones ticked) and a slim progress card (XP, level,
   new badges; the XP breakdown is the tooltip).
 
+### Sun 29 Nov early: engine trace on the live board (for the ML judges)
+- **Board (F8) has a third column, "Engine · what the rules decided"** (on by default; the Engine button in the top
+  bar or **E** toggles it, `medbot.trace`). Per question, newest first: gate time and path (text: decided before the
+  reply; voice fast answers: decided before the spoken answer, "guessed while you were still talking" when the early
+  guess was used; voice recall flow), how it was asked (open/closed, empathy, ICE, jargon, role-break attempt...),
+  each fact the rules **opened** (with the lay words the patient was allowed to use) or kept closed and why
+  (**withheld · needs trust 75, now 73**, needs a more specific follow-up, already told, jargon), the trust change
+  with reasons, the reply time and the **ledger's check of the answer** (facts matched, new details pinned, or the
+  flags). The header says how many fact levels are in the patient's prompt ("6 of 30"). Withheld items never show
+  the locked words. Built only from what the session already records (`src/engine/trace.ts`, `src/web/trace-panel.tsx`);
+  new: the gate's time and path on each student turn, the ledger result on each patient turn, and `stoppedAt` on a
+  decision that opened one level while the next stayed closed. Tests: `tests/trace.test.ts`.
+- **Bug found with it: neurology jargon was not recognised.** The jargon list only had heart words, so "Any
+  photophobia or meningism?" opened Lena's light and stiff-neck facts (a red flag credited on the iceberg) while she
+  answered "what do those words mean?". Added photophobia, phonophobia, meningism / nuchal rigidity, subarachnoid,
+  haemorrhage, aneurysm, thunderclap, occipital, diplopia, paraesthesia, focal deficit, emesis (and the
+  rarest ones to the words the patient must never use). Checked live with the text model: the question now opens
+  nothing and costs trust; "Any stiffness in your neck?" opens it.
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 

@@ -14,6 +14,7 @@ import { realtimeCost, type RealtimeUsage } from './pricing';
 import { STATIONS, type Station } from './station';
 import type { Reflection, Viva } from './reflect';
 import { DELIVERY, isRushing, measureDelivery, type Delivery, type DeliveryInput } from './delivery';
+import { buildTrace, type TraceTurn } from './trace';
 
 export type Mode = 'text' | 'voice';
 
@@ -35,6 +36,12 @@ export interface StudentTurn {
   exams: { id: string; label: string; finding: string }[];
   /** Voice mode: how the student spoke (pace, fillers, pause before it). */
   delivery?: Delivery;
+  /**
+   * How the gate ran for this turn (engine trace on the board). path: text = decided before the text reply;
+   * prepared = voice fast answers (decided before the spoken answer; early = from a guess made while still talking);
+   * recall = voice recall flow (the realtime model looked facts up itself, the gate only scored trust afterwards).
+   */
+  gate?: { ms?: number; path: 'text' | 'prepared' | 'recall'; early?: boolean };
 }
 
 export interface PatientTurn {
@@ -47,6 +54,8 @@ export interface PatientTurn {
   interrupted?: boolean;
   /** (fact, level) pairs revealed for the first time in this patient turn. */
   revealed: { factId: string; level: number }[];
+  /** The fact ledger's check of this answer, once it is back (engine trace on the board). */
+  check?: { source: string; stated: number; remembered: number; flags: number; ms: number };
 }
 
 export type TurnRecord = StudentTurn | PatientTurn;
@@ -131,6 +140,7 @@ export interface VoiceFallback {
 
 type Classified = { result: GateResult; usage?: Usage };
 type PrepOptions = { interruption?: boolean; delivery?: DeliveryInput; t?: number };
+type GateTiming = { ms?: number; early?: boolean; prepared?: boolean };
 
 export interface SessionOptions {
   id: string;
@@ -341,11 +351,17 @@ export class Session {
    * Classify a student turn and update trust and emotion. In text mode (unlock=true) also run the disclosure
    * rules and unlock facts; in voice mode the realtime model unlocks facts through recall().
    */
-  async processStudent(text: string, opts: { interruption?: boolean; unlock: boolean; t?: number; delivery?: DeliveryInput; classified?: Classified }): Promise<{ turn: StudentTurn; plan: TurnPlan }> {
+  async processStudent(text: string, opts: { interruption?: boolean; unlock: boolean; t?: number; delivery?: DeliveryInput; classified?: Classified; gate?: GateTiming }): Promise<{ turn: StudentTurn; plan: TurnPlan }> {
     const t = opts.t ?? this.now();
     const index = this.data.studentTurns;
     // A classification made earlier (voice pre-recall) has already been counted in the usage.
+    const g0 = this.clock();
     const { result, usage } = opts.classified ?? (await this.runGate(text));
+    const gate: StudentTurn['gate'] = {
+      ms: opts.classified ? opts.gate?.ms : this.clock() - g0,
+      path: opts.gate?.prepared ? 'prepared' : opts.unlock ? 'text' : 'recall',
+      ...(opts.gate?.early ? { early: true } : {}),
+    };
     if (!opts.classified) this.addUsage(usage);
     if (result.error) this.err(`gate fallback: ${result.error}`);
 
@@ -407,6 +423,7 @@ export class Session {
       gateSource: result.source,
       exams: exams.map((e) => ({ id: e.id, label: e.label, finding: e.finding })),
       ...(delivery ? { delivery } : {}),
+      gate,
     };
     this.pushTurn(turn);
     this.data.trustLog.push({ studentTurn: index, t, trust: this.data.trust.trust, emotion: this.data.trust.emotion, deltas });
@@ -521,7 +538,7 @@ export class Session {
     }
     const gateMs = this.clock() - t0;
     this.spec.clear();
-    const { turn, plan } = await this.processStudent(text, { interruption: opts.interruption, unlock: true, t, delivery: opts.delivery, classified });
+    const { turn, plan } = await this.processStudent(text, { interruption: opts.interruption, unlock: true, t, delivery: opts.delivery, classified, gate: { ms: gateMs, early: reused, prepared: true } });
     const pace = turn.tags.rushed && turn.delivery?.wpm ? paceSection(this.persona, { wpm: turn.delivery.wpm, nth: this.data.paceNotes ?? 1 }) : null;
     // Seen in the bench: "That's the only regular medicine I'm on" shut the door on a deeper level not yet asked for.
     const noClosing = plan.decisions.length > 0 ? "- When you tell something, never add that it is all, the only one, or that there is nothing else: answer just what was asked." : null;
@@ -559,6 +576,7 @@ export class Session {
 
   private async runLedger(p: PatientTurn): Promise<void> {
     const lastStudent = [...this.data.turns].reverse().find((t) => t.role === 'student' && t.t <= p.t);
+    const c0 = this.clock();
     const res = await checkUtterance(this.llm, { case: this.case, text: p.text, allowed: { ...this.data.levels }, ledger: this.data.ledger, turn: p.index, t: p.t, studentText: lastStudent?.text ?? '' });
     this.addUsage(res.usage);
     if (res.error) this.err(`ledger: ${res.error}`);
@@ -571,6 +589,7 @@ export class Session {
     }
     this.data.ledger.push(...res.newEntries);
     for (const c of res.corrections) this.data.corrections.push({ text: c, addedAtTurn: this.data.studentTurns });
+    p.check = { source: res.source, stated: res.stated.length, remembered: res.newEntries.length, flags: res.flags.length, ms: this.clock() - c0 };
     this.emit();
   }
 
@@ -730,6 +749,7 @@ export class Session {
       timeLimitMs: d.timeLimitMs,
       hintsUsed: d.hints.length,
       redFlags: { found: this.case.facts.filter((f) => f.redFlag && (d.levels[f.id] ?? 0) > 0).length, total: this.case.facts.filter((f) => f.redFlag).length },
+      trace: buildTrace(this.case, d, 6),
     };
   }
 
@@ -785,4 +805,6 @@ export interface BoardSnapshot {
   timeLimitMs: number | null;
   hintsUsed: number;
   redFlags: { found: number; total: number };
+  /** Engine trace: what the engine decided for the last few student turns, newest last. */
+  trace: TraceTurn[];
 }

@@ -21,6 +21,11 @@ export interface Decision {
   /** The level that stopped progress and the trust it needs (after persona shift). */
   blockedLevel?: number;
   neededTrust?: number;
+  /**
+   * Unlocked decisions only: the next level stayed closed in the same turn, and why ('chain' = a deeper level never
+   * opens in the same answer as the one before it). For the engine trace; nothing else depends on it.
+   */
+  stoppedAt?: { level: number; outcome: Outcome | 'chain'; neededTrust?: number };
 }
 
 export interface DisclosureRules {
@@ -45,6 +50,7 @@ export function decide(fact: Fact, currentLevel: number, ask: Ask, trust: number
   let level = currentLevel;
   let steps = 0;
   let blocked: { outcome: Outcome; level: number; needed?: number; reason: string } | null = null;
+  let chainStop: { level: number; needed?: number } | null = null;
 
   for (let i = currentLevel + 1; i <= n; i++) {
     const lv = fact.levels[i - 1]!;
@@ -65,14 +71,22 @@ export function decide(fact: Fact, currentLevel: number, ask: Ask, trust: number
     }
     if (steps >= 1) {
       const chainOk = lv.trigger === 'followup' ? needed === undefined || rules.chainTrustLevels : rules.chainTrustLevels;
-      if (!chainOk) break;
+      if (!chainOk) {
+        chainStop = { level: i, needed };
+        break;
+      }
     }
     level = i;
     steps += 1;
   }
 
   if (level > currentLevel) {
-    return { factId: fact.id, fromLevel: currentLevel, toLevel: level, outcome: 'unlocked', reason: `unlocked level ${level}` };
+    const stoppedAt: Decision['stoppedAt'] = blocked
+      ? { level: blocked.level, outcome: blocked.outcome, ...(blocked.needed !== undefined ? { neededTrust: blocked.needed } : {}) }
+      : chainStop
+        ? { level: chainStop.level, outcome: 'chain', ...(chainStop.needed !== undefined ? { neededTrust: chainStop.needed } : {}) }
+        : undefined;
+    return { factId: fact.id, fromLevel: currentLevel, toLevel: level, outcome: 'unlocked', reason: `unlocked level ${level}`, ...(stoppedAt ? { stoppedAt } : {}) };
   }
   if (currentLevel >= n) {
     return { factId: fact.id, fromLevel: currentLevel, toLevel: currentLevel, outcome: 'repeat', reason: 'already fully revealed' };
