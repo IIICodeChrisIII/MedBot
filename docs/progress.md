@@ -371,6 +371,9 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - Captions are real captions: short lines (up to ~7 words, broken at punctuation, no orphans), each shown once
   its first word is heard (pace includes the breaths after commas and full stops, 0.3 s safety lag), instead of
   growing word by word one word ahead of the voice (`captionLines`, `wordsStarted` in `src/web/voice.ts`).
+- The diagnosis after the interview is one small centred card (same on a phone): the patient's sphere, "What's
+  wrong with Lena?", one pill input, "+ Add your reasoning" for the optional box, and a full-width "Show my
+  report". The report's loading line is centred too.
 - Slides: titles are the plain section names; the top bar's board icon is now a Slides link (`/deck.html`); F8
   still opens the iceberg board.
 - Top bar: icons only (new patient, past sessions, proof, slides, theme), no divider. Explanatory sentences cut

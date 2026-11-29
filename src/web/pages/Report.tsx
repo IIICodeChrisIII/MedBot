@@ -6,6 +6,7 @@ import { SKILL_LABELS } from '../../engine/coach';
 import { BADGES, levelInfo, recordSession, totalXp, type SessionRecord } from '../../engine/learner';
 import { loadProfile, saveProfile } from '../learner-store';
 import { STATIONS } from '../../engine/station';
+import { TextureOrb } from '../texture-orb';
 
 type Step = 1 | 2 | 3;
 type Filter = 'focus' | 'all';
@@ -96,12 +97,21 @@ export function Report({ sessionId }: { sessionId: string }) {
   }, [step]);
 
   if (err) return <div className="page"><TopBar /><div className="notice err">{err}</div></div>;
-  if (!data || stage === 'loading') return <div className="page"><TopBar /><p className="muted">Draining the water…</p></div>;
+  if (!data || stage === 'loading')
+    return (
+      <div className="page dxpage">
+        <TopBar />
+        <main className="dxwrap">
+          <p className="dxloading">Draining the water…</p>
+        </main>
+      </div>
+    );
   if (stage === 'diagnose')
     return (
       <Diagnose
         sessionId={sessionId}
         name={data.snapshot.patientName.split(' ')[0]!}
+        caseId={data.snapshot.caseId}
         previous={data.reflection}
         onDone={async () => {
           setData(await api.report(sessionId));
@@ -887,46 +897,67 @@ function needsDiagnosis(d: ReportResponse): boolean {
 }
 
 /** After "End interview", before the water drains: what do you think is wrong? Graded, counts towards the score. */
-function Diagnose({ sessionId, name, previous, onDone }: { sessionId: string; name: string; previous: Reflection | null; onDone: () => Promise<void> }) {
+function Diagnose({ sessionId, name, caseId, previous, onDone }: { sessionId: string; name: string; caseId: string; previous: Reflection | null; onDone: () => Promise<void> }) {
   const [dx, setDx] = useState(previous?.differential ?? '');
   const [why, setWhy] = useState(previous?.reasoning ?? '');
+  const [showWhy, setShowWhy] = useState(!!previous?.reasoning);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   return (
-    <div className="page">
-      <TopBar left={<b>Your diagnosis</b>} />
-      <form
-        className="reflect"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!dx.trim() || busy) return;
-          setBusy(true);
-          setErr(null);
-          try {
-            await api.diagnose(sessionId, dx.trim(), why.trim());
-            await onDone();
-          } catch (e2) {
-            setErr((e2 as Error).message);
-            setBusy(false);
-          }
-        }}
-      >
-        <h2>What do you think is wrong with {name}?</h2>
-        <label className="q" htmlFor="dx">
-          Your diagnosis
-        </label>
-        <input id="dx" type="text" autoFocus autoComplete="off" maxLength={300} value={dx} onChange={(e) => setDx(e.target.value)} placeholder="Your working diagnosis" />
-        <label className="q" htmlFor="why">
-          What points to it? <span className="muted">(optional)</span>
-        </label>
-        <textarea id="why" rows={4} maxLength={1500} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Findings, urgency" />
-        <div>
-          <button className="btn primary big" type="submit" disabled={!dx.trim() || busy}>
-            {busy ? 'Grading your diagnosis…' : 'Show my report'}
+    <div className="page dxpage">
+      <TopBar />
+      <main className="dxwrap">
+        <form
+          className="dxform"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!dx.trim() || busy) return;
+            setBusy(true);
+            setErr(null);
+            try {
+              await api.diagnose(sessionId, dx.trim(), why.trim());
+              await onDone();
+            } catch (e2) {
+              setErr((e2 as Error).message);
+              setBusy(false);
+            }
+          }}
+        >
+          <TextureOrb caseId={caseId} className="dxorb" />
+          <h1>What’s wrong with {name}?</h1>
+          <input
+            id="dx"
+            type="text"
+            autoFocus
+            autoComplete="off"
+            maxLength={300}
+            value={dx}
+            onChange={(e) => setDx(e.target.value)}
+            placeholder="Your diagnosis"
+            aria-label="Your diagnosis"
+          />
+          {showWhy ? (
+            <textarea
+              id="why"
+              rows={3}
+              maxLength={1500}
+              value={why}
+              onChange={(e) => setWhy(e.target.value)}
+              placeholder="What points to it? Findings, urgency"
+              aria-label="What points to it (optional)"
+              autoFocus={!previous?.reasoning}
+            />
+          ) : (
+            <button type="button" className="dxmore" onClick={() => setShowWhy(true)}>
+              + Add your reasoning
+            </button>
+          )}
+          <button className="dxgo" type="submit" disabled={!dx.trim() || busy}>
+            {busy ? 'Grading…' : 'Show my report'}
           </button>
-        </div>
-        {err ? <div className="notice err">{err}</div> : null}
-      </form>
+          {err ? <div className="notice err">{err}</div> : null}
+        </form>
+      </main>
     </div>
   );
 }

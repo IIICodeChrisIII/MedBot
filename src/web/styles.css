@@ -1538,3 +1538,29 @@ body { font-feature-settings: 'cv11', 'ss01'; }
 .facesub { bottom: 28px; }
 .facesub span { font-size: clamp(18px, 2.2vw, 26px); font-weight: 500; padding: 6px 14px; border-radius: 8px; background: rgb(0 0 0 / 0.72); line-height: 1.5; }
 .interview.hasface .composer { max-width: 760px; }
+
+/* ---------- diagnosis after the interview: one small centred card, the same on a phone ---------- */
+.dxpage { min-height: 100vh; min-height: 100dvh; }
+.dxwrap { flex: 1; display: grid; place-items: center; padding: 0 0 8vh; }
+.dxform { width: min(100%, 440px); display: flex; flex-direction: column; align-items: stretch; gap: 12px; text-align: center; }
+.dxform .dxorb { width: 72px; height: 72px; align-self: center; margin-bottom: 10px; }
+.dxform h1 { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em; margin: 0 0 14px; }
+.dxform input[type='text'], .dxform textarea {
+  width: 100%; font: 400 16px/1.4 var(--f-body); padding: 0 20px; height: 52px; border-radius: 999px !important;
+  background: var(--card) !important; box-shadow: var(--shadow-sm); text-align: left;
+}
+.dxform textarea { height: auto; min-height: 96px; padding: 14px 20px; border-radius: 22px !important; resize: none; }
+.dxform input[type='text']:focus, .dxform textarea:focus { border-color: var(--line-strong) !important; box-shadow: var(--shadow-sm), 0 0 0 4px color-mix(in oklab, var(--ring) 22%, transparent) !important; }
+.dxmore { align-self: center; border: 0; background: none; color: var(--muted); font: 400 14px/1 var(--f-body); padding: 8px 12px; border-radius: 999px; cursor: pointer; }
+.dxmore:hover { color: var(--ink); background: var(--hover); }
+.dxgo { height: 52px; border: 0; border-radius: 999px; background: var(--primary); color: var(--primary-fg); font: 500 16px/1 var(--f-body); cursor: pointer; margin-top: 6px; transition: opacity 0.15s; }
+.dxgo:hover:not([disabled]) { background: color-mix(in oklab, var(--primary) 88%, transparent); }
+.dxgo[disabled] { opacity: 0.3; cursor: default; }
+@media (max-width: 760px) {
+  .dxwrap { place-items: start center; padding-top: 12vh; }
+  .dxform h1 { font-size: 24px; }
+}
+.dxloading { margin: 0; font-size: 15px; color: var(--muted);
+  background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 35%, var(--ink) 50%, var(--muted) 65%, var(--muted) 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 2s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .dxloading { animation: none; color: var(--muted); } }
