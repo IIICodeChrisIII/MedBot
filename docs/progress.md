@@ -350,6 +350,9 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   with flowing marbled colour, sphere light and film grain; the CSS sphere stands in without WebGL), two-line
   captions from the blurb, the row stops at both ends, a soft blur at the panel's edges, and the bottom bar with
   the format on the left, the mode in the middle and Start on the right.
+- Interview chat is flat (ElevenLabs UI Message "flat"): the patient's words sit on the page, the student's
+  questions are soft grey pills, the input, Ask and Hint are rounded pills, no visible scrollbar (a fade at the
+  top instead). In text mode the patient's living sphere from the picker sits next to the name.
 - Top bar: icons only (new patient, past sessions, proof, board, theme), no divider. Explanatory sentences cut
   on the diagnosis, note, proof, case creator and login screens. The drawn faces stay on the board and roleplay.
 

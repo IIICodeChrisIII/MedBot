@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import { api, go, openBoardWindow, rememberSession, useSessionStream, fmtClock, type TurnView } from '../api';
 import { IconButton, TopBar, latencyClass } from '../components';
 import { Orb, orbColors, orbSeed, type AgentState } from '../orb-lazy';
+import { TextureOrb } from '../texture-orb';
 import { VoiceClient, pttWanted, setPttWanted, prerecallWanted, setPrerecallWanted, fastFaceWanted, setFastFaceWanted, subtitlesWanted, setSubtitlesWanted, type LiveItem, type MicKind, type VoiceStatus } from '../voice';
 import '../subtitles.css';
 import { faceWanted, setFaceWanted, type FaceState } from '../face';
@@ -404,11 +405,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
               </div>
             ) : (
               <div className="patientcard">
-                <div className="orbwell" style={{ width: 56, height: 56 }}>
-                  <div className="orbdisc">
-                    <Orb colors={colors} seed={seed} agentState={agent} />
-                  </div>
-                </div>
+                <TextureOrb caseId={s.caseId} className={`mini ${agent ?? 'idle'}`} />
                 <div className="who">
                   <b>{s.patientName}</b>
                   <span className="muted sub">{agent === 'talking' || agent === 'thinking' ? stateText : ' '}</span>

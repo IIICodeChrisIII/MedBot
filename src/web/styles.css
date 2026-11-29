@@ -1382,3 +1382,53 @@ body { font-feature-settings: 'cv11', 'ss01'; }
   .cedge { display: none; }
   .stagebar .modes, .stagebar .pill.go { margin-left: 0; }
 }
+
+/* ---------- interview chat, flat (ElevenLabs UI Message "flat"): the patient's words on the page, the student's
+   questions in soft pills, the composer as rounded pills ---------- */
+.transcript { gap: 6px; padding: 12px 4px 24px; max-width: 760px; }
+.bubble .who { display: none; }
+.bubble { margin: 10px 0; }
+.bubble.patient {
+  align-self: flex-start; max-width: 100%; padding: 0; background: transparent; box-shadow: none !important;
+  font-size: 17px; line-height: 1.65; color: var(--ink); letter-spacing: -0.005em;
+}
+.bubble.patient.partial { color: var(--muted); }
+.bubble.student {
+  align-self: flex-end; max-width: 78%; padding: 10px 18px; border-radius: 22px;
+  background: var(--card-2); color: var(--ink); font-size: 16px; line-height: 1.5;
+}
+.bubble.student.partial { color: var(--muted); }
+.bubble.failed { opacity: 0.55; }
+.examcard { align-self: flex-start; max-width: 100%; border-radius: 16px; }
+
+.patientcard { max-width: 760px; padding-top: 8px; }
+.patientcard .who b { font-size: 16px; }
+
+.composer { max-width: 760px; }
+.composer form { gap: 8px; align-items: center; }
+.composer input[type='text'] {
+  height: 52px; padding: 0 22px; font-size: 16px; border-radius: 999px !important;
+  background: var(--paper) !important; box-shadow: var(--shadow-sm);
+}
+.composer .btn.primary { height: 52px; padding: 0 24px; border-radius: 999px; font-size: 15px; }
+.composer .btn.primary[disabled] { opacity: 0.35; }
+.composer .hintbtn { height: 52px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow-xs); font-size: 15px; }
+.composer .hintbtn:hover:not([disabled]) { background: var(--hover); }
+.hintcard { border-radius: 18px; }
+.voicebar { border-radius: 999px; padding: 6px 8px 6px 6px; }
+.voicebar .seg { border-radius: 999px; }
+.voicebar .seg button { border-radius: 999px; }
+.voicebar .mic { width: 44px; height: 44px; }
+.voiceopts { justify-content: center; }
+.torb.mini { width: 48px; height: 48px; flex: none; transition: transform 0.4s ease; }
+.torb.mini.talking { animation: orbtalk 1.1s ease-in-out infinite; }
+.torb.mini.thinking { animation: orbbreath 1.8s ease-in-out infinite; }
+@keyframes orbtalk { 0%, 100% { transform: scale(0.96); } 50% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .torb.mini { animation: none !important; } }
+/* Transcript scrolls without a visible scrollbar; a soft fade at the top edge instead */
+.transcript { scrollbar-width: none; -ms-overflow-style: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px); mask-image: linear-gradient(to bottom, transparent 0, #000 28px); }
+.transcript::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* Pill input: a light focus ring instead of the heavy dark one */
+.composer input[type='text']:focus, .composer input[type='text']:focus-visible {
+  border-color: var(--line-strong) !important; box-shadow: var(--shadow-sm), 0 0 0 4px color-mix(in oklab, var(--ring) 22%, transparent) !important;
+}
