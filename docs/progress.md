@@ -358,6 +358,9 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   reads the avatars with the server key, starts no session, uses no minutes, and caches the links until they
   expire; without a key, or without a photo, the drawn face stands in). On a face or photo the play button sits
   as a badge at the lower right.
+- The report fills the window: step 1's iceberg grows into the free height (bigger chips and peak on tall
+  screens) with the side column stretched to match; step 2's skill tiles share the card's height; step 3's note
+  takes the spare height. On a 1440 x 820 laptop step 1 fits one screen exactly; narrow windows still scroll.
 - Top bar: icons only (new patient, past sessions, proof, board, theme), no divider. Explanatory sentences cut
   on the diagnosis, note, proof, case creator and login screens. The drawn faces stay on the board and roleplay.
 

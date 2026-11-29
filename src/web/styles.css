@@ -1468,3 +1468,65 @@ body { font-feature-settings: 'cv11', 'ss01'; }
 .stagebar .pillgroup { flex-wrap: nowrap; }
 @media (max-width: 1100px) { .pill { padding: 0 12px; font-size: 15px; height: 42px; } .pillgroup { gap: 2px; } }
 @media (max-width: 760px) { .stagebar .pillgroup { flex-wrap: wrap; } }
+
+/* ---------- report fills the window: the page is at least one screen tall and the current step stretches into it
+   (step 1: the iceberg grows, the side column matches it; steps 2 and 3: the columns stretch to equal height) ---------- */
+.reportpage { min-height: 100vh; min-height: 100dvh; padding-bottom: 24px; gap: 16px; }
+.report2 { flex: 1; min-height: 0; max-width: 1680px; gap: 16px; }
+.report2 > .stepgrid, .report2 > .s2 { flex: 1; min-height: 0; }
+.stepgrid.s1 { align-items: stretch; gap: 20px; }
+.bergcard { min-height: 480px; padding: 18px 20px !important; gap: 8px; }
+.bergcard > .berg { flex: 1; }
+.s1side { gap: 16px; }
+.s1side > .safety { flex: 1 1 auto; }
+.s2 { display: flex; flex-direction: column; gap: 16px; }
+.s2 > .stepgrid.s2main { flex: 1; align-items: stretch; }
+.s2side > .card:last-child { flex: 1 1 auto; }
+.stepgrid.s3 { align-items: stretch; }
+.stepgrid.s3 .xpcard { align-self: stretch; }
+.notecard pre.note { max-height: none; flex: 1; min-height: 240px; }
+
+/* On tall screens the iceberg reads bigger instead of leaving empty bands */
+@media (min-height: 860px) and (min-width: 1181px) {
+  .berg.compact .berg-sky .peak { height: 72px; margin-top: -14px; }
+  .berg.compact .band { padding-block: 14px 16px; gap: 10px; }
+  .berg.compact .chips { gap: 9px 10px; }
+  .berg.compact .chip { font-size: 15px; padding: 6px 13px; }
+  .berg.compact .cap { font-size: 12.5px; }
+  .tipquote .bub { font-size: 16.5px; padding: 8px 18px; }
+  .bergcard .legend { font-size: 12.5px; padding-top: 10px; }
+}
+@media (min-height: 1040px) and (min-width: 1181px) {
+  .berg.compact .chip { font-size: 16px; padding: 7px 14px; }
+  .tipquote .bub { font-size: 18px; }
+}
+@media (max-width: 1180px) {
+  .bergcard { min-height: 0; }
+  .s1side > .safety { flex: none; }
+}
+@media (min-height: 860px) and (min-width: 1181px) {
+  .tiles.mini .tile { padding: 14px 18px; gap: 4px; }
+  .tiles.mini .tile .v { font-size: 38px; }
+  .tiles.mini .tile .v small { font-size: 18px; }
+  .tiles.mini .tile .sub { font-size: 14px; }
+  .dxcard { font-size: 16px; gap: 8px; }
+  .dxcard .dx { font-size: 20px; }
+  .safety { font-size: 16px; }
+  .safety .safetop { padding: 12px 18px; }
+  .safety li button { padding: 14px 18px; gap: 12px; }
+  .safety .why { padding: 12px 18px 16px 46px; font-size: 15.5px; gap: 6px; }
+  .safety .checked { padding: 12px 18px; font-size: 14.5px; }
+}
+/* Step 2: the skill tiles share the card's height; step 3: the note takes the spare height */
+.s2main > .commcard { display: flex; flex-direction: column; }
+.s2main > .commcard > .skills { flex: 1; grid-auto-rows: 1fr; align-content: stretch; }
+.commcard .skill { align-content: center; }
+.stepgrid.s3 { grid-template-rows: minmax(0, 1fr) auto; }
+.stepgrid.s3 .truthcard { align-self: end; }
+.notecard { min-height: 0; }
+@media (min-height: 860px) and (min-width: 1181px) {
+  .commcard .skill { font-size: 15.5px; padding: 14px 16px; }
+  .commcard .skill .tip { font-size: 14.5px; }
+  .take { font-size: 15.5px; }
+}
+@media (max-width: 1180px) { .stepgrid.s3 { grid-template-rows: none; } }
