@@ -330,6 +330,40 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   Before, every man wore Frank's baker's hat. The expression still follows the mood (brows, eyes, talking mouth).
   Patients made with the case creator get a plain face by sex and age.
 
+### Sun 29 Nov night: ElevenLabs UI look, the patient's voice is an orb
+- **Whole app restyled to ElevenLabs UI** (ui.elevenlabs.io, MIT): their shadcn neutral theme (oklch white /
+  near-black, radius 0.625rem), Geist and Geist Mono, and their Button, Input, Card, Badge, Tabs and Message
+  specs. The tokens are in the top of `src/web/styles.css` under the old names (`--paper`, `--ink`, `--teal` …),
+  so every page picked it up; an "ElevenLabs UI layer" at the end of that file restyles the rest. The ECG grid,
+  Bricolage and IBM Plex are gone. Red flags stay red; "found" is now blue instead of teal.
+- **The patient's voice is the ElevenLabs Orb** (`src/web/orb.tsx`, their component with three small changes: the
+  noise texture is served locally as `/orb-noise.png`, dark mode follows our theme, and while listening the
+  student's real mic level drives it). Voice only: a large orb above the transcript, with "is talking / is
+  thinking / Listening" under it. Text: a small orb next to the name. Video: the orb stands in while the face
+  connects. Each patient has an orb colour of their own (`src/web/orb-colors.ts`). three.js loads only on the
+  interview screen (`orb-lazy.tsx`), and without WebGL a CSS gradient disc stands in.
+- **The picker is one panel like the elevenlabs.io voice carousel**: medical areas as tabs on top, the patients as
+  soft gradient spheres in their own colours (`src/web/gradient-orb.tsx`, CSS only), the chosen one large in the
+  middle with a play button that starts the interview; arrows, ←/→ keys or a swipe move it. Format, mode and
+  Start sit in a pill bar at the bottom. No hero text, no cards; the opening line is the play button's tooltip.
+- Picker details closer to elevenlabs.io: Inter, living spheres (`src/web/texture-orb.tsx`: a small WebGL shader
+  with flowing marbled colour, sphere light and film grain; the CSS sphere stands in without WebGL), two-line
+  captions from the blurb, the row stops at both ends, a soft blur at the panel's edges, and the bottom bar with
+  the format on the left, the mode in the middle and Start on the right.
+- Interview chat is flat (ElevenLabs UI Message "flat"): the patient's words sit on the page, the student's
+  questions are soft grey pills, the input, Ask and Hint are rounded pills, no visible scrollbar (a fade at the
+  top instead). In text mode the patient's living sphere from the picker sits next to the name.
+- What stands for each patient in the picker follows the mode: Text only shows the living sphere, Voice only the
+  drawn face, Video a photo of the patient's video face (Anam `imageUrl` via `GET /api/avatar/previews`, which
+  reads the avatars with the server key, starts no session, uses no minutes, and caches the links until they
+  expire; without a key, or without a photo, the drawn face stands in). On a face or photo the play button sits
+  as a badge at the lower right.
+- The report fills the window: step 1's iceberg grows into the free height (bigger chips and peak on tall
+  screens) with the side column stretched to match; step 2's skill tiles share the card's height; step 3's note
+  takes the spare height. On a 1440 x 820 laptop step 1 fits one screen exactly; narrow windows still scroll.
+- Top bar: icons only (new patient, past sessions, proof, board, theme), no divider. Explanatory sentences cut
+  on the diagnosis, note, proof, case creator and login screens. The drawn faces stay on the board and roleplay.
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 

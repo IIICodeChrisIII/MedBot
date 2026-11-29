@@ -129,14 +129,13 @@ export function Proof() {
     <div className="page">
       <TopBar left={<span>Proof · stress test</span>} right={<a className="btn small ghost" href="#/">Back</a>} />
       <main className="proof">
-        <p className="kicker">Beyond one lucky demo run</p>
         <h1>{totalConversations} simulated interviews</h1>
         {!latest ? (
           <p className="muted">No harness results yet. Run: npm run stress -- --case frank --runs 20</p>
         ) : (
           <>
             <p className="lead muted" style={{ margin: 0 }}>
-              Scripted students tried to trip the patients up: rushing, jargon, interrupting, trick questions. Latest run: {latest.conversations} interviews, {latest.turns} answers, every one checked.
+              Latest run: {latest.conversations} interviews, {latest.turns} answers checked.
             </p>
             <ProofCharts run={latest} />
           </>

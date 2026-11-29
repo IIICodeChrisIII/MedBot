@@ -402,6 +402,54 @@ export function Face({ persona, sex, caseId, age }: { persona: string; sex?: str
   return <PatientFace look={lookFor({ caseId, sex, age })} mood={mood} waves={persona === 'storyteller'} />;
 }
 
+
+/* ---------------------------------------------------------------- icons (top bar) */
+
+const ICONS: Record<string, ReactNode> = {
+  plus: <path d="M12 5v14M5 12h14" />,
+  history: (
+    <>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5M12 7v5l3 2" />
+    </>
+  ),
+  chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  board: (
+    <>
+      <rect x="3" y="4" width="18" height="14" rx="2" />
+      <path d="M8 21h8M12 18v3" />
+    </>
+  ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8Z" />,
+};
+
+export function Icon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+/** A round icon button for the top bar; the label is its tooltip and its name for screen readers. */
+export function IconButton({ icon, label, href, onClick, className = '' }: { icon: keyof typeof ICONS; label: string; href?: string; onClick?: () => void; className?: string }) {
+  return href ? (
+    <a className={`iconbtn ${className}`} href={href} title={label} aria-label={label}>
+      <Icon name={icon} />
+    </a>
+  ) : (
+    <button type="button" className={`iconbtn ${className}`} onClick={onClick} title={label} aria-label={label}>
+      <Icon name={icon} />
+    </button>
+  );
+}
+
 /** A face whose expression follows the patient's mood (board, interview, roleplay). */
 export function MoodFace({ mood, sex, talking, size = 92, caseId, age, name }: { mood: string; sex?: string; talking?: boolean; size?: number; caseId?: string; age?: number; name?: string }) {
   return <PatientFace look={lookFor({ caseId, sex, age, name })} mood={mood} talking={talking} className="mood" size={size} label={`Patient looks ${mood}`} />;
@@ -441,22 +489,8 @@ export function TopBar({ left, right }: { left?: ReactNode; right?: ReactNode })
 /** Light paper / dark ECG switch (same as F10). The label names the theme it switches to. */
 export function ThemeToggle() {
   const theme = useTheme();
-  const next = theme === 'dark' ? 'Light' : 'Dark';
-  return (
-    <button type="button" className="btn small ghost themetoggle" onClick={() => toggleTheme()} title="Switch theme (F10)" aria-label={`Switch to ${next.toLowerCase()} theme (F10)`}>
-      {theme === 'dark' ? (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="4.2" />
-          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
-        </svg>
-      ) : (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8Z" />
-        </svg>
-      )}
-      <span className="tt-label">{next}</span>
-    </button>
-  );
+  const next = theme === 'dark' ? 'light' : 'dark';
+  return <IconButton icon={theme === 'dark' ? 'sun' : 'moon'} label={`Switch to ${next} theme (F10)`} onClick={() => toggleTheme()} className="themetoggle" />;
 }
 
 export function latencyClass(ms: number | null | undefined) {

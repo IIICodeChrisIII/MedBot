@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { api, go, openBoardWindow, type Config, type Preset, type Station } from '../api';
-import { Face, TopBar } from '../components';
+import { Face, IconButton, TopBar } from '../components';
+import { GradientOrb } from '../gradient-orb';
+import { TextureOrb } from '../texture-orb';
 import { STATIONS, isStation } from '../../engine/station';
 import { GoalChip } from './Learn';
 import { prewarmVoice } from '../voice';
@@ -39,10 +41,12 @@ export function Picker() {
   const [mock, setMock] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<Record<string, string>>({});
 
   useEffect(() => {
     api.presets().then(setPresets).catch((e) => setErr(String(e)));
     api.config().then(setConfig).catch(() => undefined);
+    api.avatarPreviews().then(setPhotos).catch(() => undefined);
   }, []);
   useEffect(() => localStorage.setItem(MODE_KEY, mode), [mode]);
   useEffect(() => localStorage.setItem('frank.mini', mini ? '1' : '0'), [mini]);
@@ -117,7 +121,6 @@ export function Picker() {
   return (
     <div className="page">
       <TopBar
-        left={<span className="hide-sm">Virtual interview patient</span>}
         right={
           <>
             {/* Not judged, so only in debug mode: goals, the learn path, peer roleplay, replay of the last interview. */}
@@ -138,126 +141,203 @@ export function Picker() {
                 </button>
               </>
             ) : null}
-            <a className="btn small ghost" href="#/create">New patient</a>
-            <a className="btn small ghost" href="#/sessions">Past sessions</a>
-            <a className="btn small ghost" href="#/proof">Proof</a>
+            <IconButton icon="plus" label="New patient" href="#/create" />
+            <IconButton icon="history" label="Past sessions" href="#/sessions" />
+            <IconButton icon="chart" label="Proof: stress-test results" href="#/proof" />
+            <IconButton icon="board" label="Open the iceberg board in its own window (F8)" onClick={openBoardWindow} className="hide-sm" />
           </>
         }
       />
       <main className="picker">
-        <div className="hero">
-          <p className="kicker">History-taking practice</p>
-          <h1>Who would you like to interview?</h1>
-          <p className="lead">Each patient knows their whole story but only tells what you ask for, the way you ask for it. Kindness opens them up. Jargon shuts them down.</p>
-        </div>
-
-        <section className="areabar" aria-labelledby="medical-area-heading">
-          <div className="areabar-head">
-            <h2 id="medical-area-heading" className="label">Medical area</h2>
-            {presets.length > 0 ? (
-              <span className="areabar-meta">
-                {area === 'all'
-                  ? `${presets.length} ${presets.length === 1 ? 'patient' : 'patients'} across ${areas.length} ${areas.length === 1 ? 'area' : 'areas'}`
-                  : `${visiblePresets.length} ${visiblePresets.length === 1 ? 'patient' : 'patients'} in ${areas.find((a) => a.id === area)?.label ?? area}`}
-              </span>
-            ) : null}
-          </div>
-          <div className="areapills" role="group" aria-label="Medical area">
-            <button type="button" className="areapill" aria-pressed={area === 'all'} onClick={() => selectArea('all')}>
-              <span>All areas</span>
-              {presets.length > 0 ? <span className="count num">{presets.length}</span> : null}
+        <section className="stage" aria-label="Choose a patient">
+          <div className="stagetabs" role="tablist" aria-label="Medical area">
+            <button type="button" role="tab" aria-selected={area === 'all'} onClick={() => selectArea('all')}>
+              <span className="tabdot all" aria-hidden="true" />
+              All patients
             </button>
             {areas.map((a) => (
-              <button key={a.id} type="button" className="areapill" aria-pressed={area === a.id} onClick={() => selectArea(a.id)}>
-                <span>{a.label}</span>
-                <span className="count num">{a.count}</span>
+              <button key={a.id} type="button" role="tab" aria-selected={area === a.id} onClick={() => selectArea(a.id)}>
+                <GradientOrb caseId={presets.find((p) => (p.specialty || 'general_medicine') === a.id)?.caseId} className="tabdot" />
+                {a.label}
               </button>
             ))}
+          </div>
+
+          <Carousel
+            loaded={presets.length > 0}
+            look={mode}
+            photos={photos}
+            items={visiblePresets}
+            sel={sel}
+            onSelect={setSel}
+            onStart={start}
+            busy={busy}
+            debug={debug}
+          />
+
+          <div className="stagebar">
+            <div className="pillgroup format" role="group" aria-label="Format">
+              {(Object.keys(STATIONS) as Station[]).map((k) => (
+                <button key={k} type="button" className="pill" aria-pressed={station === k} onClick={() => setStation(k)} title={STATIONS[k].description}>
+                  {STATIONS[k].label}
+                </button>
+              ))}
+            </div>
+            <div className="pillgroup modes" role="group" aria-label="How you talk to the patient">
+              {MODES.map((m) => {
+                const off = !!config && (m.id === 'video' ? !videoOk : m.id === 'voice' ? !voiceOk : false);
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={`pill ${off ? 'preview' : ''}`}
+                    aria-pressed={mode === m.id}
+                    onClick={() => setMode(m.id)}
+                    title={off ? `Preview only here: Start opens a ${voiceOk ? 'voice' : 'text'} interview on this machine` : m.id === 'video' ? 'Talk out loud and see the patient’s face' : m.id === 'voice' ? 'Talk out loud, no face' : 'Type your questions'}
+                  >
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+            <button className="pill go" onClick={start} disabled={busy || visiblePresets.length === 0}>
+              {busy ? 'Starting…' : 'Start interview'}
+            </button>
           </div>
         </section>
 
-        <div className="people" role="group" aria-label="Patients">
-          {visiblePresets.map((p) => (
-            <button key={p.id} type="button" className="pcard" aria-pressed={sel === p.id} onClick={() => setSel(p.id)} onDoubleClick={start}>
-              <div className="facewrap">
-                <Face persona={p.personaId} sex={p.sex} caseId={p.caseId} age={p.age} />
-                <div>
-                  <h3>{p.label}</h3>
-                  <div className="tags" style={{ marginTop: 6 }}>
-                    {p.specialtyLabel ? <span className="tag area">{p.specialtyLabel}</span> : null}
-                    <span className="tag">{p.personaLabel.replace(/^The /, '')}</span>
-                    {p.swap ? <span className="tag teal">persona swap</span> : null}
-                    {p.focus?.length ? <span className="tag teal">made for you</span> : null}
-                    {debug && !p.reviewed ? <span className="tag warn">case not yet reviewed</span> : null}
-                  </div>
-                </div>
-              </div>
-              <p className="say">“{p.openingLine}”</p>
-              <p className="meta">{p.blurb}</p>
-              {debug ? <p className="meta">Voice: {p.voice}</p> : null}
-            </button>
-          ))}
-        </div>
-
-        <div className="stations" role="group" aria-label="Format">
-          {(Object.keys(STATIONS) as Station[]).map((k) => (
-            <button key={k} type="button" className="station" aria-pressed={station === k} onClick={() => setStation(k)}>
-              <b>{STATIONS[k].label}</b>
-              <span>{STATIONS[k].description}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="startbar">
-          <button className="btn primary big" onClick={start} disabled={busy || visiblePresets.length === 0}>
-            {busy ? 'Starting…' : MODES.find((m) => m.id === effective)!.start}
-          </button>
-          <div className="seg tiny modeswitch" role="group" aria-label="How you talk to the patient">
-            {MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                aria-pressed={effective === m.id}
-                onClick={() => setMode(m.id)}
-                disabled={!!config && (m.id === 'video' ? !videoOk : m.id === 'voice' ? !voiceOk : false)}
-                title={m.id === 'video' ? 'Talk out loud and see the patient’s face' : m.id === 'voice' ? 'Talk out loud, no face' : 'Type your questions'}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-          <span className="grow" />
-          <button
-            type="button"
-            className="btn small ghost hide-sm"
-            onClick={openBoardWindow}
-            title="Open the live iceberg board in its own window, for a second screen or the projector (F8)"
-          >
-            Board window ↗
-          </button>
-          {debug ? (
-            <>
-              {effective !== 'text' ? (
-                <label className="check">
-                  <input type="checkbox" checked={mini} onChange={(e) => setMini(e.target.checked)} /> cheaper voice model (rehearsal)
-                </label>
-              ) : null}
-              <label className="check" title="Deterministic offline patient, no API calls">
-                <input type="checkbox" checked={useMock} disabled={offlineOnly} onChange={(e) => setMock(e.target.checked)} /> offline mode
-              </label>
-              <span className="label hide-sm">{config ? `${config.provider.kind === 'mock' ? 'offline' : config.provider.model} · prompts ${config.promptVersion}` : ''}</span>
-            </>
-          ) : null}
-        </div>
-        {debug && effective === 'video' ? <p className="muted" style={{ fontSize: 14, margin: 0 }}>Video uses the team's Anam minutes for as long as the interview is open. Rehearse with Voice only.</p> : null}
-        {config && mode !== 'text' && !voiceOk ? <div className="notice">Voice needs the API key and online mode. Text always works.</div> : null}
         {err ? <div className="notice err">{err}</div> : null}
         {debug ? (
-          <p className="muted hide-sm" style={{ fontSize: 14 }}>
-            Demo keys: <span className="kbd">F8</span> open board window · <span className="kbd">F9</span> reset to this screen · <span className="kbd">F10</span> theme · type “debug” to leave debug mode
-          </p>
+          <div className="debugrow">
+            {effective !== 'text' ? (
+              <label className="check">
+                <input type="checkbox" checked={mini} onChange={(e) => setMini(e.target.checked)} /> cheaper voice model (rehearsal)
+              </label>
+            ) : null}
+            <label className="check" title="Deterministic offline patient, no API calls">
+              <input type="checkbox" checked={useMock} disabled={offlineOnly} onChange={(e) => setMock(e.target.checked)} /> offline mode
+            </label>
+            <span className="label">{config ? `${config.provider.kind === 'mock' ? 'offline' : config.provider.model} · prompts ${config.promptVersion}` : ''}</span>
+            {effective === 'video' ? <span className="label">Video uses the team's Anam minutes. Rehearse with Voice only.</span> : null}
+            <span className="label">
+              <span className="kbd">F8</span> board · <span className="kbd">F9</span> reset · <span className="kbd">F10</span> theme
+            </span>
+          </div>
         ) : null}
       </main>
     </div>
   );
+}
+
+/** The caption under a sphere: the first two sentences of the blurb ("41, engineer. A headache that started at the gym."). */
+function caption(x: Preset): string {
+  const parts = x.blurb.match(/[^.!?]+[.!?]+/g) ?? [x.blurb];
+  return parts.slice(0, 2).join('').trim();
+}
+
+/** How far item i sits from the selected one (the row stops at both ends, like elevenlabs.io). */
+function offsetOf(i: number, c: number): number {
+  return i - c;
+}
+
+/** The patients as a row of spheres: the chosen one large in the middle, its neighbours smaller to each side. */
+function Carousel(p: { loaded: boolean; look: Mode; photos: Record<string, string>; items: Preset[]; sel: string; onSelect: (id: string) => void; onStart: () => void; busy: boolean; debug: boolean }) {
+  const n = p.items.length;
+  const c = Math.max(0, p.items.findIndex((x) => x.id === p.sel));
+  const step = (d: number) => {
+    const next = c + d;
+    if (next >= 0 && next < n) p.onSelect(p.items[next]!.id);
+  };
+  const drag = useRef<number | null>(null);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === 'ArrowLeft') step(-1);
+      else if (e.key === 'ArrowRight') step(1);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  });
+  return (
+    <div
+      className={`carousel ${p.loaded ? 'ready' : ''}`}
+      onPointerDown={(e) => (drag.current = e.clientX)}
+      onPointerUp={(e) => {
+        if (drag.current == null) return;
+        const dx = e.clientX - drag.current;
+        drag.current = null;
+        if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+      }}
+    >
+      <div className="ctrack">
+      {p.items.map((x, i) => {
+        const off = offsetOf(i, c);
+        const pos = off === 0 ? 'center' : Math.abs(off) === 1 ? 'near' : Math.abs(off) === 2 ? 'far' : 'gone';
+        return (
+          <div key={x.id} className={`citem ${pos}`} style={{ '--off': off } as CSSProperties} aria-hidden={pos === 'gone' || pos === 'far'}>
+            <button
+              type="button"
+              className={`corb ${p.look === 'text' ? '' : 'withpfp'}`}
+              onClick={() => (off === 0 ? p.onStart() : p.onSelect(x.id))}
+              disabled={off === 0 && p.busy}
+              aria-label={off === 0 ? `Start the interview with ${x.name}` : `Choose ${x.name}`}
+              tabIndex={pos === 'center' || pos === 'near' ? 0 : -1}
+              title={off === 0 ? `“${x.openingLine}”` : undefined}
+            >
+              <Portrait x={x} look={p.look} photo={p.photos[x.caseId]} still={pos === 'gone'} />
+              {off === 0 ? (
+                <span className="play" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M8.5 6.2v11.6a1 1 0 0 0 1.5.86l9.3-5.8a1 1 0 0 0 0-1.72L10 5.34a1 1 0 0 0-1.5.86z" />
+                  </svg>
+                </span>
+              ) : null}
+            </button>
+            <div className="ctext">
+              <b>{x.name.split(' ')[0]}</b>
+              <span>
+                {caption(x)}
+                {p.debug && !x.reviewed ? ' (not reviewed)' : ''}
+              </span>
+            </div>
+          </div>
+        );
+      })}
+      </div>
+      <span className="cedge left" aria-hidden="true" />
+      <span className="cedge right" aria-hidden="true" />
+      {n > 1 ? (
+        <>
+          <button type="button" className="carrow prev" onClick={() => step(-1)} disabled={c === 0} aria-label="Previous patient">
+            <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg>
+          </button>
+          <button type="button" className="carrow next" onClick={() => step(1)} disabled={c === n - 1} aria-label="Next patient">
+            <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/** What stands for the patient in the row: the living sphere (text), the drawn face (voice), the video face's photo (video). */
+function Portrait({ x, look, photo, still }: { x: Preset; look: Mode; photo?: string; still: boolean }) {
+  if (look === 'video' && photo) {
+    return (
+      <span className="pfp photo">
+        <img src={photo} alt="" draggable={false} loading="lazy" />
+      </span>
+    );
+  }
+  if (look === 'voice' || look === 'video') {
+    return (
+      <span className="pfp drawn">
+        <Face persona={x.personaId} sex={x.sex} caseId={x.caseId} age={x.age} />
+      </span>
+    );
+  }
+  return still ? <GradientOrb caseId={x.caseId} /> : <TextureOrb caseId={x.caseId} />;
 }

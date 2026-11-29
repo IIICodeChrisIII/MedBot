@@ -77,8 +77,7 @@ export function Create() {
     <div className="page">
       <TopBar left={<span>Case creator · for teachers</span>} right={<a className="btn small ghost" href="#/">Back</a>} />
       <main className="proof">
-        <p className="kicker">New patient in minutes</p>
-        <h2>Describe a patient in two sentences. The engine drafts the rest.</h2>
+        <h2>New patient</h2>
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <label className="label" htmlFor="brief">
             Brief
