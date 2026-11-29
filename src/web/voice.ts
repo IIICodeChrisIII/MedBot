@@ -71,8 +71,11 @@ function setPref(key: string, on: boolean) {
 /** "Fast answers": the patient's facts are decided before each answer (pre-recall). */
 export const prerecallWanted = () => pref('medbot.prerecall', true);
 export const setPrerecallWanted = (on: boolean) => setPref('medbot.prerecall', on);
-/** "Fast face": with the face on, the voice comes over a WebSocket and goes straight into the face. */
-export const fastFaceWanted = () => pref('medbot.fastFace', false);
+/**
+ * "Fast face" (on unless switched off): with the face on, the voice comes over a WebSocket and goes straight into the
+ * face, which fills its lip-sync look-ahead at once instead of in real time.
+ */
+export const fastFaceWanted = () => pref('medbot.fastFace', true);
 export const setFastFaceWanted = (on: boolean) => setPref('medbot.fastFace', on);
 /** Subtitles under the patient's face. */
 export const subtitlesWanted = () => pref('medbot.subtitles', true);
@@ -549,8 +552,8 @@ export class VoiceClient {
             await this.onEvent({ type: 'output_audio_buffer.started', response_id: id });
           }
           r.samples += (ev.delta.length * 3) / 8;
-          // Kept until the face has started saying it: if it never does, the player says it instead.
-          if (this.heardStart == null || this.replyId !== id) r.chunks.push(ev.delta);
+          // Kept while it goes through the face: if the face never says it, or drops, the player says the rest.
+          r.chunks.push(ev.delta);
           if (this.viaFace && this.replyId === id) this.avatar?.pushPcm?.(ev.delta);
         } else {
           const pcm = base64ToInt16(ev.delta);
@@ -986,6 +989,8 @@ export class VoiceClient {
     if (!this.viaFace) return;
     this.viaFace = false;
     this.setDirect(true);
+    // Over a WebSocket nothing else plays the face's audio: the player says what the face has not said yet.
+    if (this.ws && this.replayThroughPlayer()) return;
     if (this.patientSpeaking) {
       if (this.faceWatch) clearTimeout(this.faceWatch);
       this.faceWatch = null;
@@ -996,6 +1001,37 @@ export class VoiceClient {
     } else {
       this.replyHeardOut();
     }
+  }
+
+  /**
+   * Over a WebSocket, the current reply was going to the face only: queue the part the face has not said yet (all of
+   * it if the face never started) in the player, and send the rest of the reply there too. The player then reports
+   * started / stopped as for any reply. False when nothing is left to say.
+   */
+  private replayThroughPlayer(): boolean {
+    const id = this.replyId;
+    const r = id ? this.wsReplies.get(id) : undefined;
+    if (!id || !r || !r.viaFace || !this.player || this.dropAudio.has(id)) return false;
+    r.viaFace = false;
+    let skip = this.heardStart != null ? Math.round(((performance.now() - this.heardStart) / 1000) * 24000) : 0;
+    let queued = false;
+    for (const c of r.chunks) {
+      const pcm = base64ToInt16(c);
+      if (skip >= pcm.length) {
+        skip -= pcm.length;
+        continue;
+      }
+      this.player.push(id, skip ? pcm.subarray(skip) : pcm);
+      skip = 0;
+      queued = true;
+    }
+    r.chunks = [];
+    if (!queued && r.done) return false;
+    // Whatever was waiting on the face is replaced by the player's own started / stopped.
+    this.clearFaceTimers();
+    if (r.done) this.player.end(id);
+    this.cb.log(`face: ${queued ? 'playing the rest of the reply directly' : 'the rest of the reply plays directly'}`);
+    return true;
   }
 
   /** The face never started saying this reply: play it directly and stop using the face (Retry brings it back). */

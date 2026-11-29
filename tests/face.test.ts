@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { VoiceClient } from '../src/web/voice';
+import { VoiceClient, fastFaceWanted } from '../src/web/voice';
 import type { AvatarSink } from '../src/web/face';
-import { Chunker, PcmResampler, int16ToBytes, toInt16 } from '../src/web/pcm';
+import { Chunker, PcmResampler, bytesToBase64, int16ToBytes, toInt16 } from '../src/web/pcm';
 import { AVATARS, avatarFor, directorNotesFor, mintAnamToken } from '../src/server/avatar';
 
 /** Drives VoiceClient with realtime server events and a fake face; records what is saved and what the face is told. */
@@ -108,6 +108,89 @@ describe('patient face', () => {
     await t.ev({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'u1', transcript: 'It could be your heart.' });
     await t.settle();
     expect(t.calls).toContain('cue:concerned');
+  });
+});
+
+/** The same, over a WebSocket ("fast face"): raw PCM goes into the face; a fake player stands in for the speaker. */
+function setupWs() {
+  const t = setup();
+  const faceAudio: string[] = [];
+  t.sink.pushPcm = (b64) => faceAudio.push(b64);
+  const played: { id: string; samples: number }[] = [];
+  const ended: string[] = [];
+  const player = { push: (id: string, pcm: Int16Array) => played.push({ id, samples: pcm.length }), end: (id: string) => ended.push(id), clear: () => 0 };
+  (t.client as any).ws = {};
+  (t.client as any).player = player;
+  const sock = (e: Record<string, unknown>) => (t.client as any).onSocketEvent(e) as Promise<void>;
+  /** `ms` of audio at 24 kHz as a realtime audio delta. */
+  const audio = (ms: number) => ({ type: 'response.output_audio.delta', response_id: 'r1', delta: bytesToBase64(int16ToBytes(new Int16Array((ms * 24000) / 1000).fill(500))) });
+  const sampleSum = () => played.reduce((a, p) => a + p.samples, 0);
+  return { ...t, faceAudio, played, ended, sock, audio, sampleSum };
+}
+
+async function askWs(t: ReturnType<typeof setupWs>, question: string) {
+  await t.ev({ type: 'input_audio_buffer.committed', item_id: 'u1', previous_item_id: null });
+  await t.ev({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'u1', transcript: question });
+  await t.ev({ type: 'response.output_item.added', response_id: 'r1', item: { id: 'a1', type: 'message', role: 'assistant' } });
+}
+
+describe('patient face over a WebSocket (fast face)', () => {
+  it('is on unless switched off', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
+    expect(fastFaceWanted()).toBe(true);
+    store.set('medbot.fastFace', '0');
+    expect(fastFaceWanted()).toBe(false);
+  });
+
+  it('sends the raw audio into the face, not the speaker', async () => {
+    const t = setupWs();
+    await askWs(t, 'What brings you in?');
+    await t.sock(t.audio(200));
+    await t.sock(t.audio(200));
+    expect(t.calls).toContain('begin');
+    expect(t.faceAudio).toHaveLength(2);
+    expect(t.played).toHaveLength(0);
+  });
+
+  it('plays the whole reply directly when the face never starts saying it', async () => {
+    const t = setupWs();
+    await askWs(t, 'Do you smoke?');
+    await t.sock(t.audio(200));
+    await t.sock(t.audio(300));
+    // The server sent everything before the face said a word (it arrives faster than it is spoken).
+    await t.sock({ type: 'response.output_audio.done', response_id: 'r1' });
+    (t.client as any).faceGaveNoVoice();
+    expect(t.calls).toContain('interrupt');
+    expect(t.sampleSum()).toBe(24000 * 0.5);
+    expect(t.ended).toEqual(['r1']);
+    // Not saved as heard yet: the player has not played it.
+    await t.ev({ type: 'response.output_audio_transcript.done', item_id: 'a1', transcript: 'No, never have.' });
+    await t.ev({ type: 'response.done', response: { status: 'completed', output: [{ id: 'a1', type: 'message', role: 'assistant' }] } });
+    await t.settle();
+    expect(t.turnPosts()).toEqual(['S:Do you smoke?']);
+    // The player reports it the way WebRTC would; then it is saved.
+    await t.ev({ type: 'output_audio_buffer.started', response_id: 'r1' });
+    expect(t.speaking.at(-1)).toBe('patient');
+    await t.ev({ type: 'output_audio_buffer.stopped', response_id: 'r1' });
+    await t.settle();
+    expect(t.turnPosts()).toEqual(['S:Do you smoke?', 'P:No, never have.']);
+  });
+
+  it('when the face drops mid-reply, the player picks up where the face was, and later audio follows', async () => {
+    const t = setupWs();
+    await askWs(t, 'When did it start?');
+    await t.sock(t.audio(400));
+    t.faceSpeech(true);
+    // The face has said about 100 ms of it.
+    (t.client as any).heardStart = performance.now() - 100;
+    (t.client as any).onFaceLost();
+    expect(t.sampleSum()).toBeGreaterThan(24000 * 0.28);
+    expect(t.sampleSum()).toBeLessThanOrEqual(24000 * 0.3);
+    const before = t.faceAudio.length;
+    await t.sock(t.audio(200));
+    expect(t.faceAudio).toHaveLength(before);
+    expect(t.played.at(-1)?.samples).toBe(24000 * 0.2);
   });
 });
 

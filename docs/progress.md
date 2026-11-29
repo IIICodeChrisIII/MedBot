@@ -395,6 +395,21 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - Top bar: icons only (new patient, past sessions, proof, slides, theme), no divider. Explanatory sentences cut
   on the diagnosis, note, proof, case creator and login screens. The drawn faces stay on the board and roleplay.
 
+### Sun 29 Nov: fast face on by default (Video latency)
+- **"Fast face" is now on by default** (`medbot.fastFace`; a browser that switched it off keeps it off). Video
+  interviews send the realtime voice over a WebSocket as raw 24 kHz PCM straight into Anam, instead of WebRTC →
+  browser tap → resampling, so Anam's ~0.5 s lip-sync look-ahead fills at once. **Measured with the real face**
+  (Daniel, in-app browser, about 25 s of face minutes, human OK): face connected in 1.4 s, video in 2.1 s, and the
+  face started saying the greeting **329 ms after the voice** (was 1.0–1.6 s per answer on WebRTC). Only the
+  greeting was measured: Video hides the text box and the Browser pane has no microphone, so a real question still
+  needs a headset run.
+- **Bug fixed on that path**: the audio kept for a fallback was never played. If the face never started (3.5 s) or
+  dropped mid-reply, the patient went silent for that answer, and a short reply was saved as heard. Now the player
+  says what the face has not said yet (all of it, or from where the face was) and the rest of the reply follows
+  there. Tests in `tests/face.test.ts` (WebSocket section).
+- Considered and dropped: a "thinking" Director Note cue when the student stops. Anam documents cues for an active
+  persona turn and has no neutral tag to return to, so it could leave a calm patient looking curious.
+
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.
 
