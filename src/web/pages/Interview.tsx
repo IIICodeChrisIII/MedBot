@@ -77,10 +77,16 @@ export function Interview({ sessionId }: { sessionId: string }) {
   // The face: on when the server offers it and the student has not switched it off. The video element is in the
   // page before this runs (effects run after the render that shows it).
   const showFace = !!isVoice && faceAvail && faceOn && s?.status === 'active' && reading === false;
+  // Every new message (a question, the patient thinking, the reply) locks the view to the bottom again; while a
+  // reply streams in it keeps following, unless the student scrolled up in between to reread something.
+  const lastPatientKey = [...rows].reverse().find((r) => r.role === 'patient')?.key;
+  useLayoutEffect(() => {
+    stick.current = true;
+  }, [rows.length, pending, lastPatientKey]);
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [rows.length, lastRow?.text, pending, showFace]);
+  }, [rows.length, lastRow?.text, pending, showFace, lastPatientKey]);
   useEffect(() => localStorage.setItem('frank.mic', mic), [mic]);
   useEffect(() => setPttWanted(ptt), [ptt]);
   useEffect(() => setFaceWanted(faceOn), [faceOn]);
