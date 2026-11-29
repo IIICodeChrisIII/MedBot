@@ -21,11 +21,11 @@
       "BR-Klassik is on from seven o'clock every morning with my tea. Mozart makes washing up go twice as fast."
     ]
   },
-  "openingLine": "Good morning, dear! You must be the young doctor. Honestly, I only came because my son Stefan made such a fuss about a little check-up — he's waiting out in the corridor, bless him — though I feel perfectly well myself.",
+  "openingLine": "Good morning, dear!",
   "openingByPersona": {
-    "downplayer": "Good morning. My son Stefan insisted I come in for a check-up. I'm fine, honestly, I don't know what all the fuss is about.",
-    "worrier": "Good morning. My son Stefan brought me in for a check-up, and to be honest I've been lying awake wondering if something is really wrong with my memory.",
-    "stoic": "Good morning. My son Stefan arranged this appointment for a check-up. I feel quite well myself, so please ask whatever you need to."
+    "downplayer": "Morning.",
+    "worrier": "Oh. Good morning.",
+    "stoic": "Good morning."
   },
   "hiddenDiagnosis": "Early-stage Alzheimer's disease (progressive amnestic mild-to-moderate dementia) with emerging safety red flags (unattended stove with smoke alarm, getting lost in a familiar park, duplicate bill payment, medication dosing errors, and continued local driving).",
   "riskFactors": [

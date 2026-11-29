@@ -924,7 +924,8 @@ function Diagnose({ sessionId, name, caseId, previous, onDone }: { sessionId: st
           }}
         >
           <TextureOrb caseId={caseId} className="dxorb" />
-          <h1>What’s wrong with {name}?</h1>
+          <h1>Working diagnosis</h1>
+          <p className="dxsub">{name}</p>
           <input
             id="dx"
             type="text"
@@ -933,8 +934,8 @@ function Diagnose({ sessionId, name, caseId, previous, onDone }: { sessionId: st
             maxLength={300}
             value={dx}
             onChange={(e) => setDx(e.target.value)}
-            placeholder="Your diagnosis"
-            aria-label="Your diagnosis"
+            placeholder="Most likely diagnosis"
+            aria-label="Most likely diagnosis"
           />
           {showWhy ? (
             <textarea
@@ -943,13 +944,13 @@ function Diagnose({ sessionId, name, caseId, previous, onDone }: { sessionId: st
               maxLength={1500}
               value={why}
               onChange={(e) => setWhy(e.target.value)}
-              placeholder="What points to it? Findings, urgency"
-              aria-label="What points to it (optional)"
+              placeholder="Key findings, differentials, urgency"
+              aria-label="Clinical reasoning (optional)"
               autoFocus={!previous?.reasoning}
             />
           ) : (
             <button type="button" className="dxmore" onClick={() => setShowWhy(true)}>
-              + Add your reasoning
+              + Add clinical reasoning
             </button>
           )}
           <button className="dxgo" type="submit" disabled={!dx.trim() || busy}>

@@ -21,10 +21,10 @@
       "Lena says I'm stubborn. Her mother says the same. I say I'm consistent."
     ]
   },
-  "openingLine": "My daughter made the appointment. It's nothing, really.",
+  "openingLine": "Morning.",
   "openingByPersona": {
-    "storyteller": "Ah, hello, hello! My daughter made the appointment, you know how daughters are. Where do I even start?",
-    "worrier": "My daughter made the appointment. Honestly, I'm glad she did. I haven't been sleeping well, thinking about it."
+    "storyteller": "Ah, hello, hello!",
+    "worrier": "Hi. Thanks for seeing me."
   },
   "hiddenDiagnosis": "Stable angina pectoris; suspected coronary artery disease.",
   "riskFactors": [

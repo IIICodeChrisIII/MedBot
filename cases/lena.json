@@ -21,11 +21,11 @@
       "Sven said we should hire movers. I said we could do it ourselves. So, yes, this is my fault."
     ]
   },
-  "openingLine": "Sorry, my head is splitting and I'm really scared. Is it something bad?",
+  "openingLine": "Hi… sorry, my head.",
   "openingByPersona": {
-    "downplayer": "It's probably just a headache. My partner made me come in.",
-    "stoic": "I have a very bad headache. My partner drove me in.",
-    "storyteller": "Oh, hello. What a morning. I've got this awful headache, and my partner drove me straight here."
+    "downplayer": "Hi.",
+    "stoic": "Hello.",
+    "storyteller": "Oh, hello! What a morning."
   },
   "hiddenDiagnosis": "Thunderclap headache with neck stiffness after exertion (carrying heavy boxes upstairs): suspected subarachnoid haemorrhage until proven otherwise (needs urgent CT and, if negative, lumbar puncture). Her father died of a brain haemorrhage at 52.",
   "riskFactors": [

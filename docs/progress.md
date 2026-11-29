@@ -374,6 +374,12 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - The diagnosis after the interview is one small centred card (same on a phone): the patient's sphere, "What's
   wrong with Lena?", one pill input, "+ Add your reasoning" for the optional box, and a full-width "Show my
   report". The report's loading line is centred too.
+- Patients start the conversation with a few words that fit them, not a speech (Frank "Morning.", Daniel
+  "Hello.", Margot "Good morning, dear!", Lena "Hi… sorry, my head.", Sabine "Hi. Sorry, I'm a bit nervous.";
+  persona swaps too). In voice and video the patient says it aloud once the voice is live (with the face, once
+  the face is ready), once per new interview, without saving or showing it twice (`greet` in `src/web/voice.ts`).
+  The opening line reveals no facts, so disclosure is unchanged. The diagnosis card reads "Working diagnosis",
+  "Most likely diagnosis" and "+ Add clinical reasoning".
 - Switch medium mid-interview: a sliding Video · Voice · Text pill above the patient (also swipeable). Text and
   voice switch the live session (`POST /api/sessions/:id/mode`, `Session.setMode`): the conversation, the clock
   (OSCE timer too) and the patient's state carry on; video is voice with the face on. Options the server cannot

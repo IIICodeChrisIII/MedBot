@@ -303,7 +303,7 @@ export function mockReply(ctx: PatientContext, plan: TurnPlan, seed: number): st
   } else if (other.length > 0) {
     parts.push(...other.slice(0, 2));
   } else if (!plan.tags.empathy && !plan.tags.heartAttackCold) {
-    if (plan.tags.greeting) parts.push(`Hello. ${c.openingByPersona[ctx.persona.id] ?? c.openingLine}`);
+    if (plan.tags.greeting) parts.push('Hello.');
     else if (plan.tags.offTopic) parts.push(pick(L.offTopic, s));
     else if (plan.tags.questionType !== 'none') parts.push(L.unknown);
     else parts.push(pick(L.filler, s));

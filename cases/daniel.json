@@ -21,11 +21,11 @@
       "I was on my third set of deadlifts. I had just added five kilos."
     ]
   },
-  "openingLine": "I have a headache that won't go away. My husband insisted we come in.",
+  "openingLine": "Hello.",
   "openingByPersona": {
-    "downplayer": "Headache. Probably nothing. My husband insisted we come in.",
-    "worrier": "I have the most awful headache and it won't go away. I'm really frightened, to be honest.",
-    "storyteller": "Well, hello. So, I was at the gym, minding my own business, and then this headache. My husband insisted we come in."
+    "downplayer": "Hi.",
+    "worrier": "Hi. Sorry, it’s my head.",
+    "storyteller": "Oh, hello there!"
   },
   "hiddenDiagnosis": "Thunderclap headache with neck stiffness after exertion: suspected subarachnoid haemorrhage until proven otherwise (needs urgent CT and, if negative, lumbar puncture).",
   "riskFactors": [

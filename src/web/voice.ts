@@ -143,6 +143,11 @@ export interface VoiceOptions {
   prerecall?: boolean;
   /** 'ws': raw PCM over a WebSocket (fastest with the face); 'webrtc' (default). */
   transport?: 'webrtc' | 'ws';
+  /**
+   * A new interview: the patient says this greeting aloud as soon as the voice is live (with the face, once the face
+   * is ready). It is already the first line of the transcript, so it is neither shown nor saved a second time.
+   */
+  greet?: string;
 }
 
 /** One student question in pre-recall mode, from the moment they start talking until its answer is asked for. */
@@ -362,6 +367,10 @@ export class VoiceClient {
   private lastSpec = '';
   private noteId: string | null = null;
   private noteNo = 0;
+  // The spoken greeting (see VoiceOptions.greet)
+  private greetSent = false;
+  private greetPending = false;
+  private greetResponseId: string | null = null;
   // Subtitles
   private subTimer: ReturnType<typeof setInterval> | null = null;
   private subClear: ReturnType<typeof setTimeout> | null = null;
@@ -440,6 +449,7 @@ export class VoiceClient {
       this.dc = dc;
       dc.onopen = () => {
         this.cb.status('live');
+        this.greet();
         this.cb.log(`connected · ${this.model} · transcriber ${String(this.transcription?.model ?? '?')}`);
       };
       dc.onclose = () => {
@@ -515,6 +525,7 @@ export class VoiceClient {
       if (!this.closed) void this.onSocketEvent(JSON.parse(String(e.data)));
     };
     this.cb.status('live');
+    this.greet();
     this.cb.log(`connected · ${this.model} · WebSocket audio · transcriber ${String(this.transcription?.model ?? '?')}`);
   }
 
@@ -615,9 +626,30 @@ export class VoiceClient {
 
   // ---------------------------------------------------------------- items
 
+  private isGreeting(i: Item): boolean {
+    return i.role === 'patient' && !!this.greetResponseId && i.responseId === this.greetResponseId;
+  }
+
+  /** Say the greeting once the voice is live; with the face on, wait (up to 6 s) until the face can say it too. */
+  private greet(waitedMs = 0) {
+    const text = this.opts.greet?.trim();
+    if (!text || this.greetSent || this.closed) return;
+    if (this.face && !this.avatar?.ready && waitedMs < 6000) {
+      setTimeout(() => this.greet(waitedMs + 250), 250);
+      return;
+    }
+    this.greetSent = true;
+    this.greetPending = true;
+    this.cb.log(`greeting: "${text}"`);
+    this.requestResponse({
+      instructions: `The student has just come in. Say only these words, exactly, in your own voice and mood, then stop and wait: "${text}"`,
+      tool_choice: 'none',
+    });
+  }
+
   private emitItems() {
     if (this.closed) return;
-    this.cb.items(this.list.filter((i) => !(i.failed && !i.text)).map(({ id, role, text, final, interrupted, failed, serverIndex }) => ({ id, role, text, final, interrupted, failed, serverIndex })));
+    this.cb.items(this.list.filter((i) => !(i.failed && !i.text) && !this.isGreeting(i)).map(({ id, role, text, final, interrupted, failed, serverIndex }) => ({ id, role, text, final, interrupted, failed, serverIndex })));
   }
 
   /** Add an item at its place in the conversation (after previous_item_id when we know that item). */
@@ -721,7 +753,7 @@ export class VoiceClient {
           break;
         }
         next.posted = true;
-        if (next.failed || !next.text) continue;
+        if (next.failed || !next.text || this.isGreeting(next)) continue;
         try {
           if (next.role === 'student') {
             const r = await api.post<{ instructions: string; index?: number; avatarCue?: string | null; delivery?: { wpm?: number; fillers: number; fast: boolean } | null; paceNote?: string | null }>(
@@ -1219,6 +1251,10 @@ export class VoiceClient {
         break;
       case 'response.created':
         this.responseActive = true;
+        if (this.greetPending) {
+          this.greetPending = false;
+          this.greetResponseId = ev.response?.id ?? null;
+        }
         this.responseCreatedAt = performance.now();
         // A reply started (noise, a new utterance) while the patient's facts are still on their way: without them the
         // model talks about waiting. The answer comes once the recall is back.

@@ -126,6 +126,14 @@ export function Interview({ sessionId }: { sessionId: string }) {
     if (!isVoice || !s || s.status !== 'active' || reading !== false) return;
     setLive([]);
     setLiveBase(turns.reduce((m, t) => Math.max(m, t.index + 1), 0));
+    // A new interview: the patient says its greeting aloud, once (not after a reconnect or a switch back to voice).
+    const greeting = () => {
+      const key = `medbot.greeted.${sessionId}`;
+      const fresh = turns.length === 1 && turns[0]!.role === 'patient' && s.studentTurns === 0;
+      if (!fresh || sessionStorage.getItem(key) === '1') return undefined;
+      sessionStorage.setItem(key, '1');
+      return turns[0]!.text;
+    };
     const client = new VoiceClient(
       sessionId,
       {
@@ -136,6 +144,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
         // The WebSocket path only pays off with the face (its audio goes straight in); voice alone keeps WebRTC.
         // (localStorage medbot.transport=ws forces it, for testing the player without spending face minutes.)
         transport: (fastFace && faceOn && faceAvail) || localStorage.getItem('medbot.transport') === 'ws' ? 'ws' : 'webrtc',
+        greet: greeting(),
       },
       {
         status: (st, d) => {
