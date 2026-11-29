@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { api, go, openBoardWindow, rememberSession, useSessionStream, fmtClock, type TurnView } from '../api';
-import { TopBar, latencyClass } from '../components';
+import { IconButton, TopBar, latencyClass } from '../components';
 import { Orb, orbColors, orbSeed, type AgentState } from '../orb-lazy';
 import { VoiceClient, pttWanted, setPttWanted, prerecallWanted, setPrerecallWanted, fastFaceWanted, setFastFaceWanted, subtitlesWanted, setSubtitlesWanted, type LiveItem, type MicKind, type VoiceStatus } from '../voice';
 import '../subtitles.css';
@@ -355,9 +355,7 @@ export function Interview({ sessionId }: { sessionId: string }) {
                 </span>
               ) : null}
             </span>
-            <button className="btn small ghost hide-sm" onClick={openBoardWindow}>
-              Board ↗
-            </button>
+            <IconButton icon="board" label="Open the iceberg board in its own window (F8)" onClick={openBoardWindow} className="hide-sm" />
             {s.status === 'active' ? (
               <button className="btn small danger" onClick={end}>
                 End interview

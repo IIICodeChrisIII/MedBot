@@ -1140,3 +1140,134 @@ pre.note { font: 400 13px/1.6 var(--f-mono); background: var(--card-2); border-r
 /* Dark: missed red flags stay readable on the stripes */
 :root[data-theme='dark'] .chip.t-flag.missed { color: oklch(0.88 0.07 22); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .chip.t-flag.missed { color: oklch(0.88 0.07 22); } }
+
+/* ======================================================================================================
+   Picker as the elevenlabs.io voice carousel: one rounded panel with tabs on top (medical areas), a row of
+   gradient spheres (the chosen patient large in the middle) and a pill bar at the bottom (format, mode, Start).
+   ====================================================================================================== */
+:root { --panel: oklch(0.975 0.002 75); --panel-tab: oklch(1 0 0); }
+:root[data-theme='dark'] { --panel: oklch(0.19 0 0); --panel-tab: oklch(0.269 0 0); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --panel: oklch(0.19 0 0); --panel-tab: oklch(0.269 0 0); } }
+
+/* Top bar: no divider, round icon buttons */
+.chead { border-bottom: 0; min-height: 64px; }
+.iconbtn {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; border: 0; padding: 0;
+  background: transparent; color: var(--ink); cursor: pointer; text-decoration: none; transition: background-color 0.15s;
+}
+.iconbtn:hover { background: var(--hover); }
+.iconbtn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }
+.iconbtn .icon { width: 18px; height: 18px; }
+.chead .right { gap: 4px; }
+
+.picker { max-width: 1360px; padding-top: 12px; gap: 16px; }
+.stage { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 6px; display: flex; flex-direction: column; overflow: hidden; }
+.stagetabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.stagetabs button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0 14px; min-width: 0;
+  border: 1px solid transparent; border-radius: 14px; background: transparent; color: var(--ink); opacity: 0.72;
+  font: 400 17px/1 var(--f-body); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+  transition: background-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+}
+.stagetabs button:hover { opacity: 1; }
+.stagetabs button[aria-selected='true'] { background: var(--panel-tab); border-color: var(--line); box-shadow: var(--shadow-xs); opacity: 1; }
+.stagetabs button:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }
+.tabdot { width: 14px !important; height: 14px; flex: none; }
+.tabdot.all { display: inline-block; border-radius: 50%; background: conic-gradient(from 200deg, #f2662b, #f0a6dc, #6f93cf, #b9d1c4, #fbd7b4, #f2662b); }
+
+/* Gradient sphere: blurred colour blobs drifting inside a circle */
+.gorb {
+  position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; isolation: isolate;
+  background: var(--o3); container-type: inline-size; transform: translateZ(0);
+}
+.gorb-blob { position: absolute; border-radius: 50%; filter: blur(9cqw); animation: 22s ease-in-out infinite alternate; animation-delay: var(--odelay, 0s); will-change: transform; }
+.gorb-blob.b1 { width: 80%; height: 80%; left: -22%; top: -12%; background: var(--o1); animation-name: drift1; }
+.gorb-blob.b2 { width: 70%; height: 75%; right: -24%; top: 4%; background: var(--o2); animation-name: drift2; animation-duration: 26s; }
+.gorb-blob.b3 { width: 85%; height: 70%; left: 8%; bottom: -30%; background: var(--o2); opacity: 0.85; animation-name: drift3; animation-duration: 19s; }
+.gorb-blob.b4 { width: 48%; height: 44%; left: 30%; top: 18%; background: var(--o4); opacity: 0.9; animation-name: drift4; animation-duration: 17s; }
+.gorb-shade {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background:
+    radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.32), transparent 42%),
+    radial-gradient(circle at 72% 82%, rgb(0 0 0 / 0.16), transparent 58%);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.03), inset -6cqw -8cqw 16cqw rgb(0 0 0 / 0.08);
+}
+@keyframes drift1 { from { transform: translate(0, 0) rotate(0deg); } to { transform: translate(22%, 18%) rotate(40deg); } }
+@keyframes drift2 { from { transform: translate(0, 0) scale(1); } to { transform: translate(-26%, 22%) scale(1.15); } }
+@keyframes drift3 { from { transform: translate(0, 0); } to { transform: translate(14%, -28%); } }
+@keyframes drift4 { from { transform: translate(0, 0) scale(1); } to { transform: translate(-30%, 34%) scale(0.8); } }
+@media (prefers-reduced-motion: reduce) { .gorb-blob { animation: none; } }
+
+/* Carousel */
+.carousel {
+  --osz: clamp(190px, 22vw, 296px); --step: clamp(200px, 26vw, 360px);
+  position: relative; height: calc(var(--osz) + 190px); margin: 6px -6px 0; overflow: hidden; touch-action: pan-y; user-select: none;
+}
+.citem {
+  position: absolute; top: 56px; left: 50%; width: var(--osz); display: flex; flex-direction: column; align-items: center;
+  transform: translateX(calc(-50% + var(--off) * var(--step))); transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s;
+}
+.citem.far { transform: translateX(calc(-50% + var(--off) * var(--step) * 0.83)); opacity: 0.5; }
+.citem.gone { opacity: 0; pointer-events: none; transform: translateX(calc(-50% + var(--off) * var(--step) * 0.83)); }
+.corb { position: relative; display: block; width: var(--osz); padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.citem.near .corb { transform: scale(0.79); }
+.citem.far .corb, .citem.gone .corb { transform: scale(0.57); }
+.corb:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 60%, transparent); }
+.corb .play {
+  position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+  display: grid; place-items: center; background: #fff; box-shadow: 0 4px 16px rgb(0 0 0 / 0.14); transition: transform 0.2s;
+}
+.corb .play svg { width: 26px; height: 26px; fill: #0a0a0a; margin-left: 3px; }
+.corb:hover .play { transform: scale(1.06); }
+.ctext { margin-top: 44px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; width: max-content; max-width: min(300px, calc(var(--step) - 40px)); transition: opacity 0.4s; }
+.ctext b { font: 400 19px/1.2 var(--f-body); letter-spacing: -0.01em; color: var(--ink); }
+.ctext span { font-size: 15px; line-height: 1.4; color: var(--muted); }
+.citem.near .ctext b { color: var(--muted); }
+.citem.near .ctext span { opacity: 0.75; }
+.citem.far .ctext, .citem.gone .ctext { opacity: 0; }
+.carrow {
+  position: absolute; top: calc(56px + var(--osz) + 52px); width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: transparent; color: var(--ink); cursor: pointer; transform: translateX(-50%);
+}
+.carrow:hover { background: var(--hover); }
+.carrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.carrow.prev { left: calc(50% - var(--step) / 2); }
+.carrow.next { left: calc(50% + var(--step) / 2); }
+
+/* Pill bar */
+.stagebar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 26px 22px; }
+.pillgroup { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.pill {
+  height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: var(--ink);
+  font: 400 16px/1 var(--f-body); letter-spacing: -0.01em; cursor: pointer; opacity: 0.8; white-space: nowrap; transition: background-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+}
+.pill:hover:not([disabled]) { opacity: 1; }
+.pill[aria-pressed='true'] { background: var(--panel-tab); border-color: var(--line); box-shadow: var(--shadow-xs); opacity: 1; }
+.pill[disabled] { opacity: 0.35; cursor: default; }
+.pill:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }
+.pill.go { background: var(--primary); color: var(--primary-fg); opacity: 1; padding: 0 22px; }
+.pill.go:hover:not([disabled]) { background: color-mix(in oklab, var(--primary) 88%, transparent); }
+.pilldiv { width: 1px; height: 20px; background: var(--line-strong); }
+.stagebar .grow { flex: 1; }
+.debugrow { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+
+@media (max-width: 760px) {
+  .carousel { --osz: 200px; --step: 230px; height: 390px; }
+  .citem { top: 28px; }
+  .carrow { top: calc(28px + var(--osz) + 52px); }
+  .stagetabs { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stagetabs button { height: 42px; font-size: 15px; }
+  .stagebar { padding: 8px 12px 14px; }
+  .pill { height: 38px; padding: 0 12px; font-size: 14px; }
+  .pilldiv { display: none; }
+  .pill.go { width: 100%; }
+}
+/* Sphere tuning: more marbled colour, no white hot spot in the middle */
+.gorb-blob { filter: blur(6.5cqw); }
+.gorb-blob.b4 { width: 38%; height: 34%; left: 12%; top: 10%; opacity: 0.55; }
+.gorb-blob.b3 { background: var(--o1); opacity: 0.55; }
+.gorb-shade { background: radial-gradient(circle at 30% 22%, rgb(255 255 255 / 0.18), transparent 38%), radial-gradient(circle at 74% 84%, rgb(0 0 0 / 0.14), transparent 60%); }
+.gorb { background: radial-gradient(circle at 40% 40%, var(--o2), color-mix(in oklab, var(--o1) 60%, var(--o2))); }
+.gorb-blob.b2 { background: var(--o3); }
+.carrow:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }
+.picker { flex: 1; justify-content: center; padding-bottom: 4vh; }

@@ -789,7 +789,6 @@ function NoteStep({ data, sessionId, note, xp }: { data: ReportResponse; session
         <div className="notehead">
           <div>
             <p className="label">Clinical note, from what you found {note?.source === 'llm' ? '(drafted by the tutor)' : ''}</p>
-            <p className="muted sub">Built only from what you elicited: structured case in, structured history out.</p>
           </div>
           <span className="notetools">
             <span className="seg tiny" role="group" aria-label="Note format">
@@ -821,7 +820,6 @@ function NoteStep({ data, sessionId, note, xp }: { data: ReportResponse; session
         </div>
         {text ? <pre className={`note ${view}`}>{text}</pre> : <p className="muted">Writing the note…</p>}
         <p className="muted foot">
-          The export has the shape of a FHIR R4 Composition (teaching artefact, not a validated resource).{' '}
           <a href={`/api/sessions/${sessionId}/history`} download>
             Export history (JSON)
           </a>{' '}
@@ -913,25 +911,21 @@ function Diagnose({ sessionId, name, previous, onDone }: { sessionId: string; na
           }
         }}
       >
-        <p className="kicker">Before the water drains</p>
         <h2>What do you think is wrong with {name}?</h2>
         <label className="q" htmlFor="dx">
           Your diagnosis
         </label>
         <input id="dx" type="text" autoFocus autoComplete="off" maxLength={300} value={dx} onChange={(e) => setDx(e.target.value)} placeholder="Your working diagnosis" />
         <label className="q" htmlFor="why">
-          What points to it? <span className="muted">(optional, earns extra points)</span>
+          What points to it? <span className="muted">(optional)</span>
         </label>
-        <textarea id="why" rows={4} maxLength={1500} value={why} onChange={(e) => setWhy(e.target.value)} placeholder={'What you found in the interview that supports it, and how urgent it is.'} />
+        <textarea id="why" rows={4} maxLength={1500} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Findings, urgency" />
         <div>
           <button className="btn primary big" type="submit" disabled={!dx.trim() || busy}>
             {busy ? 'Grading your diagnosis…' : 'Show my report'}
           </button>
         </div>
         {err ? <div className="notice err">{err}</div> : null}
-        <p className="muted" style={{ fontSize: 14, margin: 0 }}>
-          Your diagnosis is graded against the case and counts towards your score. Only what you found in the interview counts as evidence.
-        </p>
       </form>
     </div>
   );

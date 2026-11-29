@@ -342,7 +342,12 @@ Every milestone is a git commit; `git log --oneline` shows the history.
   thinking / Listening" under it. Text: a small orb next to the name. Video: the orb stands in while the face
   connects. Each patient has an orb colour of their own (`src/web/orb-colors.ts`). three.js loads only on the
   interview screen (`orb-lazy.tsx`), and without WebGL a CSS gradient disc stands in.
-- The drawn faces stay on the picker cards, the board and roleplay.
+- **The picker is one panel like the elevenlabs.io voice carousel**: medical areas as tabs on top, the patients as
+  soft gradient spheres in their own colours (`src/web/gradient-orb.tsx`, CSS only), the chosen one large in the
+  middle with a play button that starts the interview; arrows, ←/→ keys or a swipe move it. Format, mode and
+  Start sit in a pill bar at the bottom. No hero text, no cards; the opening line is the play button's tooltip.
+- Top bar: icons only (new patient, past sessions, proof, board, theme), no divider. Explanatory sentences cut
+  on the diagnosis, note, proof, case creator and login screens. The drawn faces stay on the board and roleplay.
 
 ## Stress-test results (Proof page)
 Final run on prompts **v7**: 100 simulated interviews (both patients, five student styles), 1,936 turns, $1.45.

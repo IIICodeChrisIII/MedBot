@@ -33,9 +33,7 @@ function Login() {
     <div className="page">
       <TopBar left={<span>Virtual interview patient</span>} />
       <main className="picker" style={{ maxWidth: 560 }}>
-        <p className="kicker">Team access</p>
         <h1>Enter the access code</h1>
-        <p className="lead">Ask the team for the code. You only need it once per browser.</p>
         <form onSubmit={submit} style={{ display: 'flex', gap: 10 }}>
           <input
             type="password"
