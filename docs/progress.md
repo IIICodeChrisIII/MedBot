@@ -374,9 +374,9 @@ Every milestone is a git commit; `git log --oneline` shows the history.
 - The diagnosis after the interview is one small centred card (same on a phone): the patient's sphere, "What's
   wrong with Lena?", one pill input, "+ Add your reasoning" for the optional box, and a full-width "Show my
   report". The report's loading line is centred too.
-- Slides: a "Receipts" slide (every harness run saved, failures included): 16 runs, 367 simulated interviews,
-  6,792 answers checked, 48/48 trick probes, $8.23 in total; the leak rate per prompt version with the
-  regressions in red (v8, v9 personas) and the failures we kept. The deck has light and dark mode (follows the
+- Slides: an "Iterations" slide: six prompt versions on a line (v2, v3, v7, v9, v11, v12), each with what
+  changed and one number (leaks, character breaks, first audio), the worse ones in red; every one of the 16 test
+  runs is saved. The deck has light and dark mode (follows the
   app's theme, T or the corner button toggles); the small pills on the title and next to slide titles are gone.
 - Deck spheres are the app's living WebGL spheres (same shader as the picker; only the current slide's are drawn),
   and every content slide wraps its boxes and centres them under the title instead of stretching them.
